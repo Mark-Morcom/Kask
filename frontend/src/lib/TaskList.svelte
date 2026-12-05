@@ -1,0 +1,191 @@
+<script>
+  import { TaskService } from './api.js'
+  import Self from './TaskList.svelte'
+
+  let {
+    listID,
+    parentID = null,
+    depth = 0,
+    tasks = null,          // null → load own
+    onOpenDetail,          // (task) => {}
+    onChanged,             // () => {} — bubble refresh
+    showAdd = true,
+  } = $props()
+
+  let items = $state(tasks ?? [])
+  let expanded = $state({})       // taskID -> bool
+  let childrenOf = $state({})     // taskID -> Task[]
+  let adding = $state(false)
+  let newTitle = $state('')
+  let dragID = $state(null)
+  let dropPos = $state(null)      // {id, before:bool}
+  let err = $state('')
+
+  $effect(() => {
+    if (tasks === null) load()
+    else items = tasks
+  })
+
+  async function load() {
+    items = await TaskService.TasksIn(listID, parentID)
+  }
+
+  async function toggle(task) {
+    expanded[task.id] = !expanded[task.id]
+    if (expanded[task.id] && !childrenOf[task.id]) {
+      childrenOf[task.id] = await TaskService.TasksIn(listID, task.id)
+    }
+  }
+
+  async function refresh() {
+    if (tasks === null) await load()
+    // refresh expanded children
+    for (const id of Object.keys(childrenOf)) {
+      if (expanded[id]) childrenOf[id] = await TaskService.TasksIn(listID, +id)
+    }
+    onChanged?.()
+  }
+
+  async function complete(task) {
+    err = ''
+    try { await TaskService.CompleteTask(task.id) }
+    catch (e) { err = `“${task.title}” has incomplete subtasks — finish or remove them first.` ; return }
+    await refresh()
+  }
+
+  async function add() {
+    const title = newTitle.trim()
+    if (!title) { adding = false; return }
+    await TaskService.CreateTask(listID, parentID, title)
+    newTitle = ''
+    await refresh()
+    // keep entry open for rapid capture
+  }
+
+  function dragStart(e, t) {
+    dragID = t.id
+    e.dataTransfer.effectAllowed = 'move'
+    e.stopPropagation()
+  }
+  function dragOver(e, t, before) {
+    if (dragID == null || dragID === t.id) return
+    e.preventDefault()
+    e.stopPropagation()
+    dropPos = { id: t.id, before }
+  }
+  async function drop(e, t, before) {
+    e.preventDefault(); e.stopPropagation()
+    if (dragID == null) return
+    const ids = items.map(i => i.id).filter(id => id !== dragID)
+    let at = ids.indexOf(t.id) + (before ? 0 : 1)
+    ids.splice(at, 0, dragID)
+    try {
+      if (items.find(i => i.id === dragID)) {
+        await TaskService.ReorderTasks(listID, parentID, ids)
+      } else {
+        // task dragged in from another sibling set
+        await TaskService.MoveTask(dragID, listID, parentID, at)
+      }
+    } catch (e2) { err = String(e2?.message ?? e2) }
+    dragID = null; dropPos = null
+    await refresh()
+  }
+  function dragEnd() { dragID = null; dropPos = null }
+
+  function dueBadge(t) {
+    if (!t.dueDate) return null
+    return t.dueDate
+  }
+  const prioMark = { 0: '', 1: '', 2: '!' }
+</script>
+
+<div class="tasklist" style:--depth={depth}>
+  {#if err}<div class="err">{err} <button class="mini" onclick={() => err=''}>×</button></div>{/if}
+
+  {#each items as t (t.id)}
+    <div class="row-wrap">
+      {#if dropPos?.id === t.id && dropPos.before}<div class="dropline"></div>{/if}
+      <div class="task-row"
+        draggable="true"
+        ondragstart={(e) => dragStart(e, t)}
+        ondragover={(e) => { const r = e.currentTarget.getBoundingClientRect(); dragOver(e, t, e.clientY < r.top + r.height/2) }}
+        ondrop={(e) => { const r = e.currentTarget.getBoundingClientRect(); drop(e, t, e.clientY < r.top + r.height/2) }}
+        ondragend={dragEnd}>
+        <button class="exp" class:hidden={!t.childCount} onclick={() => toggle(t)}
+          title={expanded[t.id] ? 'Collapse' : 'Expand'}>
+          {expanded[t.id] ? '▾' : '▸'}
+        </button>
+        <input type="checkbox" title="Complete" onchange={() => complete(t)} />
+        <button class="title" class:high={t.priority === 2} onclick={() => onOpenDetail(t)} title={t.title}>
+          {#if t.priority === 2}<span class="bang">!</span>{/if}{t.title}
+        </button>
+        {#if t.dueDate}<span class="due" class:overdue={t.dueDate < today()}>{t.dueDate}</span>{/if}
+        {#if t.childCount}
+          <span class="prog">{t.completedChildCount}/{t.childCount}</span>
+        {/if}
+      </div>
+      {#if dropPos?.id === t.id && !dropPos.before}<div class="dropline"></div>{/if}
+
+      {#if expanded[t.id] && childrenOf[t.id]}
+        <Self listID={listID} parentID={t.id} tasks={childrenOf[t.id]}
+          depth={depth + 1} {onOpenDetail} onChanged={refresh} />
+      {/if}
+    </div>
+  {/each}
+
+  {#if showAdd}
+    {#if adding}
+      <input class="add-input" style="margin-left:{24 + depth*18}px"
+        placeholder="Task name…" bind:value={newTitle} autofocus
+        onkeydown={(e) => { if (e.key === 'Enter') add(); if (e.key === 'Escape') { adding=false; newTitle='' } }}
+        onblur={() => { if (!newTitle.trim()) adding = false; else add() }} />
+    {:else}
+      <button class="add-btn" style="margin-left:{depth*18}px" onclick={() => { adding = true }}>
+        + Add task
+      </button>
+    {/if}
+  {/if}
+</div>
+
+<script module>
+  function today() {
+    const d = new Date()
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
+  }
+</script>
+
+<style>
+  .tasklist { display: flex; flex-direction: column; }
+  .task-row {
+    display: flex; align-items: center; gap: 6px; padding: 3px 6px 3px 0;
+    border-radius: 5px; cursor: default;
+  }
+  .task-row:hover { background: #f0efe9; }
+  .exp { width: 18px; border: 0; background: none; cursor: pointer; color: var(--color-mute); font-size: 11px; padding: 0; }
+  .exp.hidden { visibility: hidden; }
+  .title {
+    flex: 1; text-align: left; border: 0; background: none; cursor: pointer;
+    padding: 1px 0; font-size: 13.5px; color: var(--color-ink);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .title.high { font-weight: 600; }
+  .bang { color: #b3352b; margin-right: 3px; }
+  .due { font-size: 11px; color: var(--color-mute); }
+  .due.overdue { color: #b3352b; }
+  .prog { font-size: 11px; color: var(--color-mute); }
+  .dropline { height: 2px; background: var(--color-accent); margin-left: 24px; }
+  .add-btn {
+    border: 0; background: none; color: var(--color-mute); cursor: pointer;
+    padding: 3px 6px 3px 24px; text-align: left; font-size: 13px; border-radius: 5px;
+  }
+  .add-btn:hover { color: var(--color-accent); background: #f0efe9; }
+  .add-input {
+    padding: 4px 8px; border: 1px solid var(--color-accent); border-radius: 5px;
+    font-size: 13px; outline: none; background: #fff; margin-top: 2px;
+  }
+  .err {
+    background: #fdf0ee; border: 1px solid #ecc7c0; color: #8f2d23;
+    padding: 6px 10px; border-radius: 6px; font-size: 12px; margin: 4px 0;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+</style>

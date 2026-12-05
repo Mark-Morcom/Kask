@@ -1,0 +1,10 @@
+bin/
+frontend/dist/
+frontend/node_modules/
+frontend/bindings/
+build/linux/appimage/build/
+*.db
+*.db-wal
+*.db-shm
+*.pre-migration-backup
+*.pre-restore-backup

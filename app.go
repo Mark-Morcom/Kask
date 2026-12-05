@@ -1,0 +1,118 @@
+package main
+
+import (
+	"fmt"
+	"time"
+
+	"kask/internal/db"
+	"kask/internal/tasks"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+)
+
+// TaskService is the Go service bound to the frontend. All methods are
+// callable from JS as TaskService.<Method>.
+type TaskService struct {
+	svc *tasks.Service
+}
+
+func NewTaskService(svc *tasks.Service) *TaskService { return &TaskService{svc: svc} }
+
+func (s *TaskService) Lists() ([]tasks.List, error)         { return s.svc.Lists() }
+func (s *TaskService) CreateList(name, description string) (tasks.List, error) {
+	return s.svc.CreateList(name, description)
+}
+func (s *TaskService) RenameList(id int64, name string) error { return s.svc.RenameList(id, name) }
+func (s *TaskService) DeleteList(id int64) error              { return s.svc.DeleteList(id) }
+func (s *TaskService) ReorderLists(ids []int64) error         { return s.svc.ReorderLists(ids) }
+func (s *TaskService) UpdateListDescription(id int64, d string) error {
+	return s.svc.UpdateListDescription(id, d)
+}
+
+func (s *TaskService) GetTask(id int64) (tasks.Task, error) { return s.svc.GetTask(id) }
+func (s *TaskService) TasksIn(listID int64, parentID *int64) ([]tasks.Task, error) {
+	return s.svc.TasksIn(listID, parentID)
+}
+func (s *TaskService) AllTasks() ([]tasks.Task, error)           { return s.svc.AllTasks() }
+func (s *TaskService) Completed() ([]tasks.Task, error)          { return s.svc.Completed() }
+func (s *TaskService) CompletedChildren(p int64) ([]tasks.Task, error) {
+	return s.svc.CompletedChildren(p)
+}
+func (s *TaskService) Detail(id int64) (tasks.TaskDetail, error) { return s.svc.Detail(id) }
+func (s *TaskService) Search(q string) ([]tasks.SearchResult, error) {
+	return s.svc.Search(q)
+}
+func (s *TaskService) TodayTasks() ([]tasks.Task, error)   { return s.svc.DueOnOrBefore(todayStr(), false) }
+func (s *TaskService) OverdueTasks() ([]tasks.Task, error) { return s.svc.DueOnOrBefore(todayStr(), true) }
+func (s *TaskService) Today() string                       { return todayStr() }
+
+func (s *TaskService) CreateTask(listID int64, parentID *int64, title string) (tasks.Task, error) {
+	return s.svc.CreateTask(listID, parentID, title)
+}
+func (s *TaskService) UpdateTask(id int64, title, description string, dueDate *string, priority int) error {
+	return s.svc.UpdateTask(id, title, description, dueDate, tasks.Priority(priority))
+}
+func (s *TaskService) CompleteTask(id int64) error { return s.svc.CompleteTask(id) }
+func (s *TaskService) ReopenTask(id int64) error   { return s.svc.ReopenTask(id) }
+func (s *TaskService) DeleteTask(id int64) error   { return s.svc.DeleteTask(id) }
+func (s *TaskService) MoveTask(id, listID int64, parentID *int64, index int) error {
+	return s.svc.MoveTask(id, listID, parentID, index)
+}
+func (s *TaskService) ReorderTasks(listID int64, parentID *int64, ids []int64) error {
+	return s.svc.ReorderTasks(listID, parentID, ids)
+}
+
+func todayStr() string { return time.Now().Format("2006-01-02") }
+
+// BackupService exposes local backup/restore with native file dialogs.
+type BackupService struct {
+	db  *db.DB
+	app *application.App
+}
+
+func NewBackupService(d *db.DB, app *application.App) *BackupService {
+	return &BackupService{db: d, app: app}
+}
+
+// DatabasePath returns the location of tasks.db for display in settings.
+func (b *BackupService) DatabasePath() string { return b.db.Path() }
+
+// CreateBackup shows a save dialog and writes a consistent backup.
+// Returns the written path, or "" if the user cancelled.
+func (b *BackupService) CreateBackup() (string, error) {
+	path, err := b.app.Dialog.SaveFile().
+		SetMessage("Choose a location for the tasks backup").
+		SetFilename(fmt.Sprintf("kask-backup-%s.db", time.Now().Format("2006-01-02-150405"))).
+		AddFilter("SQLite database", "*.db").
+		CanCreateDirectories(true).
+		PromptForSingleSelection()
+	if err != nil {
+		return "", err
+	}
+	if path == "" {
+		return "", nil
+	}
+	if err := b.db.BackupTo(path); err != nil {
+		return "", err
+	}
+	return path, nil
+}
+
+// RestoreBackup shows an open dialog, validates the file, takes a safety
+// backup of the current database, and restores. Returns "" on cancel.
+func (b *BackupService) RestoreBackup() (string, error) {
+	path, err := b.app.Dialog.OpenFile().
+		SetTitle("Restore tasks database").
+		AddFilter("SQLite database", "*.db;*.db-pre-backup;*.backup").
+		PromptForSingleSelection()
+	if err != nil {
+		return "", err
+	}
+	if path == "" {
+		return "", nil
+	}
+	if err := b.db.Restore(path); err != nil {
+		return "", fmt.Errorf("restore failed: %w", err)
+	}
+	return path, nil
+}

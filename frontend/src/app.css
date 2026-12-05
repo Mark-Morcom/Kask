@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Segoe UI", "SF Pro Text", system-ui, sans-serif;
+  --color-paper: #fafaf8;
+  --color-ink: #2b2b28;
+  --color-mute: #8a8a83;
+  --color-line: #e6e4de;
+  --color-accent: #3f6fae;
+  --color-accent-soft: #e8eff7;
+}
+
+html, body, #app {
+  height: 100%;
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+}
+
+* { box-sizing: border-box; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #d8d6cf; border-radius: 4px; }
+
+input[type="checkbox"] { accent-color: var(--color-accent); }

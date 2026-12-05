@@ -1,0 +1,38 @@
+version: '3'
+
+vars:
+  APP_NAME: kask
+  BIN_DIR: bin
+  ROOT_DIR: .
+  PACKAGE_MANAGER: pnpm
+  ICON: appicon.png
+
+includes:
+  linux: ./build/linux/Taskfile.yml
+
+tasks:
+  default:
+    cmds:
+      - task: linux:build
+
+  build:
+    cmds:
+      - task: linux:build
+        vars:
+          DEV: '{{.DEV}}'
+          OUTPUT: '{{.OUTPUT}}'
+          EXTRA_TAGS: '{{.EXTRA_TAGS}}'
+          CGO_ENABLED: '{{.CGO_ENABLED}}'
+          OBFUSCATED: '{{.OBFUSCATED}}'
+
+  package:
+    cmds:
+      - task: linux:package
+
+  run:
+    cmds:
+      - task: linux:run
+
+  generate:bindings:
+    cmds:
+      - task: linux:common:generate:bindings

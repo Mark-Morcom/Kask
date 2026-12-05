@@ -1,0 +1,200 @@
+<script>
+  import { TaskService } from './api.js'
+
+  let {
+    view,
+    lists,
+    selectedListID,
+    collapsed = false,
+    onNavigate,      // (viewName) => {}
+    onSelectList,    // (list) => {}
+    onListsChanged,  // () => {}  refresh
+  } = $props()
+
+  let addingList = $state(false)
+  let newListName = $state('')
+  let renamingID = $state(null)
+  let renameText = $state('')
+  let confirmDeleteID = $state(null)
+  let dragListID = $state(null)
+  let dropIndex = $state(null)
+
+  const nav = [
+    { id: 'dashboard', label: 'Dashboard' },
+    { id: 'all', label: 'All Tasks' },
+    { id: 'today', label: 'Today' },
+    { id: 'completed', label: 'Completed' },
+    { id: 'search', label: 'Search' },
+  ]
+
+  async function addList() {
+    const name = newListName.trim()
+    if (!name) { addingList = false; return }
+    await TaskService.CreateList(name, '')
+    newListName = ''; addingList = false
+    onListsChanged()
+  }
+
+  async function commitRename(l) {
+    const name = renameText.trim()
+    renamingID = null
+    if (name && name !== l.name) {
+      await TaskService.RenameList(l.id, name)
+      onListsChanged()
+    }
+  }
+
+  async function deleteList(l) {
+    await TaskService.DeleteList(l.id)
+    confirmDeleteID = null
+    onListsChanged()
+    if (selectedListID === l.id) onNavigate('dashboard')
+  }
+
+  function onListDragStart(e, l) {
+    dragListID = l.id
+    e.dataTransfer.effectAllowed = 'move'
+  }
+  function onListDragOver(e, i) {
+    if (dragListID == null) return
+    e.preventDefault()
+    dropIndex = i
+  }
+  async function onListDrop(e, i) {
+    e.preventDefault()
+    if (dragListID == null) return
+    const ids = lists.map(l => l.id).filter(id => id !== dragListID)
+    let at = i
+    const from = lists.findIndex(l => l.id === dragListID)
+    if (from < i) at = i - 1
+    ids.splice(at, 0, dragListID)
+    dragListID = null; dropIndex = null
+    await TaskService.ReorderLists(ids)
+    onListsChanged()
+  }
+  function onListDragEnd() { dragListID = null; dropIndex = null }
+</script>
+
+<aside class="sidebar" class:collapsed>
+  <div class="brand">Kask</div>
+
+  <nav>
+    {#each nav as item}
+      <button
+        class="nav-item" class:active={view === item.id}
+        onclick={() => onNavigate(item.id)}>
+        {item.label}
+      </button>
+    {/each}
+  </nav>
+
+  <div class="section-head">
+    <span>Lists</span>
+    <button class="mini" title="New list" onclick={() => { addingList = true }}>+</button>
+  </div>
+
+  <div class="lists" role="list">
+    {#each lists as l, i (l.id)}
+      <div
+        class="list-row"
+        class:drop-above={dropIndex === i && dragListID !== l.id}
+        draggable={renamingID !== l.id}
+        ondragstart={(e) => onListDragStart(e, l)}
+        ondragover={(e) => onListDragOver(e, i)}
+        ondrop={(e) => onListDrop(e, i)}
+        ondragend={onListDragEnd}
+        role="listitem">
+        {#if renamingID === l.id}
+          <input class="rename" bind:value={renameText} autofocus
+            onblur={() => commitRename(l)}
+            onkeydown={(e) => { if (e.key === 'Enter') commitRename(l); if (e.key === 'Escape') renamingID = null }} />
+        {:else}
+          <button class="list-btn" class:active={view === 'list' && selectedListID === l.id}
+            onclick={() => onSelectList(l)}
+            ondblclick={() => { renamingID = l.id; renameText = l.name }}>
+            <span class="name">{l.name}</span>
+            {#if l.outstanding > 0}<span class="count">{l.outstanding}</span>{/if}
+          </button>
+          <span class="row-actions">
+            <button class="mini" title="Rename" onclick={() => { renamingID = l.id; renameText = l.name }}>✎</button>
+            <button class="mini danger" title="Delete" onclick={() => confirmDeleteID = l.id}>×</button>
+          </span>
+        {/if}
+        {#if confirmDeleteID === l.id}
+          <div class="confirm">
+            <p>Delete “{l.name}” and all its tasks? Completed tasks are removed too.</p>
+            <button class="danger" onclick={() => deleteList(l)}>Delete</button>
+            <button onclick={() => confirmDeleteID = null}>Cancel</button>
+          </div>
+        {/if}
+      </div>
+    {/each}
+    <div class="drop-end" ondragover={(e) => onListDragOver(e, lists.length)} ondrop={(e) => onListDrop(e, lists.length)}></div>
+  </div>
+
+  {#if addingList}
+    <input class="new-list" placeholder="List name…" bind:value={newListName} autofocus
+      onkeydown={(e) => { if (e.key === 'Enter') addList(); if (e.key === 'Escape') { addingList = false; newListName = '' } }}
+      onblur={addList} />
+  {/if}
+
+  <div class="spacer"></div>
+  <button class="nav-item settings" class:active={view === 'settings'} onclick={() => onNavigate('settings')}>
+    Settings
+  </button>
+</aside>
+
+<style>
+  .sidebar {
+    width: 210px; flex-shrink: 0; display: flex; flex-direction: column;
+    border-right: 1px solid var(--color-line); background: #f4f3ef;
+    padding: 10px 8px; gap: 4px; height: 100%; overflow-y: auto;
+  }
+  .brand { font-weight: 700; font-size: 15px; padding: 2px 8px 10px; letter-spacing: .2px; }
+  nav { display: flex; flex-direction: column; gap: 1px; }
+  .nav-item {
+    text-align: left; padding: 5px 8px; border: 0; border-radius: 5px;
+    background: transparent; cursor: pointer; font-size: 13px; color: var(--color-ink);
+  }
+  .nav-item:hover { background: #eceae4; }
+  .nav-item.active { background: var(--color-accent-soft); color: var(--color-accent); font-weight: 600; }
+  .section-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin: 14px 8px 4px; font-size: 11px; text-transform: uppercase;
+    letter-spacing: .6px; color: var(--color-mute);
+  }
+  .lists { display: flex; flex-direction: column; }
+  .list-row { position: relative; border-top: 2px solid transparent; }
+  .list-row.drop-above { border-top-color: var(--color-accent); }
+  .list-btn {
+    display: flex; width: 100%; align-items: center; gap: 6px; padding: 5px 8px;
+    border: 0; border-radius: 5px; background: transparent; cursor: pointer; font-size: 13px;
+  }
+  .list-btn:hover { background: #eceae4; }
+  .list-btn.active { background: var(--color-accent-soft); font-weight: 600; }
+  .list-btn .name { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .count { font-size: 11px; color: var(--color-mute); }
+  .row-actions { position: absolute; right: 4px; top: 4px; display: none; gap: 2px; }
+  .list-row:hover .row-actions { display: inline-flex; }
+  .mini {
+    border: 0; background: transparent; cursor: pointer; color: var(--color-mute);
+    font-size: 12px; padding: 1px 4px; border-radius: 3px;
+  }
+  .mini:hover { background: #e0ded7; color: var(--color-ink); }
+  .mini.danger:hover { color: #b3352b; }
+  .rename, .new-list {
+    width: 100%; padding: 5px 8px; border: 1px solid var(--color-accent);
+    border-radius: 5px; font-size: 13px; outline: none; background: #fff;
+  }
+  .new-list { margin-top: 4px; }
+  .confirm {
+    margin: 2px 4px 6px; padding: 8px; border: 1px solid #e2c6c2; border-radius: 6px;
+    background: #fdf6f5; font-size: 12px;
+  }
+  .confirm p { margin: 0 0 6px; }
+  .confirm button { margin-right: 6px; padding: 3px 10px; border-radius: 4px; border: 1px solid var(--color-line); background: #fff; cursor: pointer; }
+  .confirm button.danger { background: #b3352b; color: #fff; border-color: #b3352b; }
+  .drop-end { height: 6px; }
+  .spacer { flex: 1; }
+  .settings { margin-top: 8px; border-top: 1px solid var(--color-line); border-radius: 0; padding-top: 10px; }
+</style>

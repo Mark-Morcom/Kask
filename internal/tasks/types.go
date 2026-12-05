@@ -1,0 +1,76 @@
+package tasks
+
+import "database/sql"
+
+type Priority int
+
+const (
+	PriorityLow    Priority = 0
+	PriorityNormal Priority = 1
+	PriorityHigh   Priority = 2
+)
+
+type List struct {
+	ID          int64  `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	SortOrder   int64  `json:"sortOrder"`
+	CreatedAt   int64  `json:"createdAt"`
+	UpdatedAt   int64  `json:"updatedAt"`
+	// Outstanding is the count of active (incomplete, undeleted) tasks.
+	Outstanding int64 `json:"outstanding"`
+}
+
+type Task struct {
+	ID          int64     `json:"id"`
+	ListID      int64     `json:"listId"`
+	ParentID    *int64    `json:"parentId"`
+	Title       string    `json:"title"`
+	Description string    `json:"description"`
+	DueDate     *string   `json:"dueDate"` // YYYY-MM-DD
+	Priority    Priority  `json:"priority"`
+	SortOrder   int64     `json:"sortOrder"`
+	CompletedAt *int64    `json:"completedAt"`
+	CreatedAt   int64     `json:"createdAt"`
+	UpdatedAt   int64     `json:"updatedAt"`
+	// Aggregates for display (direct children only)
+	ChildCount          int64 `json:"childCount"`
+	CompletedChildCount int64  `json:"completedChildCount"`
+}
+
+type TaskDetail struct {
+	Task       Task   `json:"task"`
+	Breadcrumb []Task `json:"breadcrumb"` // ancestors, root first (excludes self)
+	Children   []Task `json:"children"`   // active children
+	Completed  []Task `json:"completed"`  // completed children
+	ListName   string `json:"listName"`
+}
+
+type SearchResult struct {
+	Task       Task   `json:"task"`
+	ListName   string `json:"listName"`
+	Breadcrumb []Task `json:"breadcrumb"`
+}
+
+func ns(v sql.NullInt64) *int64 {
+	if !v.Valid {
+		return nil
+	}
+	x := v.Int64
+	return &x
+}
+
+func nsStr(v sql.NullString) *string {
+	if !v.Valid {
+		return nil
+	}
+	s := v.String
+	return &s
+}
+
+func ni(v *int64) sql.NullInt64 {
+	if v == nil {
+		return sql.NullInt64{}
+	}
+	return sql.NullInt64{Int64: *v, Valid: true}
+}
