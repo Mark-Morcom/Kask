@@ -152,6 +152,10 @@ build/                icons + packaging assets (AppImage, deb, Flatpak, NSIS…)
 
 ## Roadmap
 
+Versioned milestones toward v1.0 — see
+[docs/ROADMAP.md](docs/ROADMAP.md) and
+[docs/VERSIONING.md](docs/VERSIONING.md).
+
 Cognitive support is the foundation of Kask (see
 [docs/MISSION.md](docs/MISSION.md) and [docs/AUDIT.md](docs/AUDIT.md)).
 Implemented so far: cognitive home, capacity selector, focus picks, Focus
