@@ -53,6 +53,12 @@
     await refresh()
   }
 
+  async function toggleFocus(task) {
+    task.isFocus = !task.isFocus
+    await TaskService.SetFocus(task.id, task.isFocus)
+    onChanged?.() // Home may care; don't rebuild this list
+  }
+
   async function add() {
     const title = newTitle.trim()
     if (!title) { adding = false; return }
@@ -119,6 +125,8 @@
         <button class="title" class:high={t.priority === 2} onclick={() => onOpenDetail(t)} title={t.title}>
           {#if t.priority === 2}<span class="bang">!</span>{/if}{t.title}
         </button>
+        <button class="star" class:on={t.isFocus} title={t.isFocus ? 'Remove from today’s focus' : 'Focus on this today'}
+          onclick={() => toggleFocus(t)}>{t.isFocus ? '★' : '☆'}</button>
         {#if t.dueDate}<span class="due" class:overdue={t.dueDate < today()}>{t.dueDate}</span>{/if}
         {#if t.childCount}
           <span class="prog">{t.completedChildCount}/{t.childCount}</span>
@@ -170,6 +178,9 @@
   }
   .title.high { font-weight: 600; }
   .bang { color: var(--danger); margin-right: 3px; }
+  .star { border: 0; background: none; cursor: pointer; color: var(--dash-line); font-size: 13px; padding: 0 2px; }
+  .star:hover { color: var(--accent); }
+  .star.on { color: var(--accent); }
   .due { font-size: 11px; color: var(--mute); }
   .due.overdue { color: var(--danger); }
   .prog { font-size: 11px; color: var(--mute); }

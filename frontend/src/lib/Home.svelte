@@ -10,9 +10,35 @@
   let home = $state(null)
   let capture = $state('')
   let captured = $state(false)
+  let prompt = $state(null)   // { text, action? } — one gentle prompt at a time
 
   $effect(() => { load() })
-  async function load() { home = await TaskService.Home() }
+  async function load() {
+    home = await TaskService.Home()
+    await maybePrompt()
+  }
+
+  // Gentle prompts: at most one per configured interval, contextual,
+  // dismissible, globally disableable. Never guilt-based.
+  async function maybePrompt() {
+    const s = await TaskService.Settings()
+    if (s.prompts_enabled !== '1') { prompt = null; return }
+    const everyH = parseInt(s.prompt_every_hours || '4') || 4
+    const last = parseInt(s.prompt_last_shown || '0') || 0
+    if (Date.now() - last * 1000 < everyH * 3600e3) return
+
+    if (home.lastOpened) {
+      prompt = { text: 'Would you like to continue where you left off?',
+                 action: () => onEnterFocus(home.lastOpened.id), label: 'Continue' }
+    } else if ((home.dueToday?.length || 0) > 0) {
+      prompt = { text: "Would you like to review today's tasks?", action: null }
+    } else {
+      prompt = { text: 'Is there anything you need to remember?', action: null }
+    }
+    await TaskService.SetSetting('prompt_last_shown', String(Math.floor(Date.now() / 1000)))
+  }
+
+  function dismissPrompt() { prompt = null }
 
   async function setCapacity(v) {
     await TaskService.SetCapacity(v)
@@ -55,6 +81,16 @@
 {#if home}
 <div class="home">
   <h1>Hello.</h1>
+
+  {#if prompt}
+    <div class="prompt">
+      <span>{prompt.text}</span>
+      {#if prompt.action}
+        <button class="ghost" onclick={prompt.action}>{prompt.label}</button>
+      {/if}
+      <button class="mini" onclick={dismissPrompt}>Not now</button>
+    </div>
+  {/if}
 
   {#if home.lastOpened}
     <section class="continue card">
@@ -172,6 +208,12 @@
   }
   .cap-btn:hover { border-color: var(--accent); }
   .cap-btn.sel { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .prompt {
+    display: flex; align-items: center; gap: 10px; margin: 6px 0 14px;
+    padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); font-size: 13.5px;
+  }
+  .prompt span { flex: 1; }
   .capture { margin-top: 24px; }
   .capture-row { display: flex; gap: 8px; }
   .capture-in {

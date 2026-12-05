@@ -117,6 +117,7 @@
 
   async function navigate(v) {
     view = v
+    TaskService.SetSetting('last_view', v)
     if (v === 'dashboard') await loadDashboard()
     if (v === 'all') allTasks = await TaskService.AllTasks()
     if (v === 'completed') archived = await TaskService.Completed()
@@ -129,6 +130,8 @@
   function selectList(l) {
     selectedListID = l.id
     view = 'list'
+    TaskService.SetSetting('last_view', 'list')
+    TaskService.SetSetting('last_list', String(l.id))
   }
 
   function openDetail(t) { detailID = t.id }
@@ -186,6 +189,19 @@
     if (taskId) TaskService.SetFocusTaskID(taskId)
     focusMode = true
   }
+
+  // Continuity: reopen where the user left off (only on first load).
+  let restored = $state(false)
+  $effect(() => {
+    if (restored || !lists.length || !Object.keys(appSettings).length) return
+    restored = true
+    const v = appSettings.last_view
+    if (v === 'list' && appSettings.last_list) {
+      const l = lists.find(x => String(x.id) === appSettings.last_list)
+      if (l) { selectedListID = l.id; view = 'list'; return }
+    }
+    if (v && v !== 'home' && v !== 'list') navigate(v) // navigate() also loads the view's data
+  })
 
   $effect(() => { refreshLists(); loadSettings() })
 </script>
@@ -306,6 +322,25 @@
             <option value="xlarge">Extra large</option>
           </select>
         </label>
+
+        <h2>Gentle prompts</h2>
+        <label class="srow">Occasional prompts
+          <input type="checkbox" checked={appSettings.prompts_enabled === '1'}
+            onchange={(e) => setPref('prompts_enabled', e.target.checked ? '1' : '0')} />
+        </label>
+        {#if appSettings.prompts_enabled === '1'}
+          <label class="srow">At most every
+            <select value={appSettings.prompt_every_hours || '4'}
+              onchange={(e) => setPref('prompt_every_hours', e.target.value)}>
+              <option value="2">2 hours</option>
+              <option value="4">4 hours</option>
+              <option value="8">8 hours</option>
+              <option value="24">24 hours</option>
+            </select>
+          </label>
+          <p class="hint">One calm suggestion at a time, on the Home screen — e.g. “would you
+            like to continue where you left off?”. Always dismissible, never repeated.</p>
+        {/if}
 
         <h2>Break reminders</h2>
         <label class="srow">Suggest a break
