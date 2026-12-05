@@ -7,7 +7,6 @@
     view,
     lists,
     selectedListID,
-    collapsed = false,
     onNavigate,      // (viewName) => {}
     onSelectList,    // (list) => {}
     onListsChanged,  // () => {}  refresh
@@ -82,7 +81,7 @@
   function onListDragEnd() { dragListID = null; dropIndex = null }
 </script>
 
-<aside class="sidebar" class:collapsed>
+<aside class="sidebar">
   <div class="brand">Kask</div>
 
   <nav>
@@ -147,7 +146,7 @@
 
   <div class="spacer"></div>
   <div class="foot">
-    <button class="nav-item theme" onclick={flipTheme} title="Toggle light/dark">
+    <button class="nav-item theme" onclick={flipTheme} title={t('lists.theme')}>
       {theme === 'dark' ? t('lists.dark') : t('lists.light')}
     </button>
     <button class="nav-item settings" class:active={view === 'settings'} onclick={() => onNavigate('settings')}>

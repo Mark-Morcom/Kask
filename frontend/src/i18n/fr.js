@@ -156,4 +156,8 @@ export default {
   'undo.completed': '« {title} » terminée',
   'undo.deleted': '« {title} » supprimée',
   'undo.undo': 'Annuler',
+  'lists.theme': 'Basculer clair/sombre',
+  'common.close': 'Fermer',
+  'common.collapse': 'Réduire',
+  'common.expand': 'Développer',
 }

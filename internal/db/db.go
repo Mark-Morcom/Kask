@@ -181,8 +181,6 @@ func (w *DB) BackupTo(dest string) error {
 	return w.backupToLocked(dest)
 }
 
-func (w *DB) backupTo(dest string) error { return w.backupToLocked(dest) }
-
 func (w *DB) backupToLocked(dest string) error {
 	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 		return err

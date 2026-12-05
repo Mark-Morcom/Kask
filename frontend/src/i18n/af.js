@@ -156,4 +156,8 @@ export default {
   'undo.completed': '“{title}” voltooi',
   'undo.deleted': '“{title}” geskrap',
   'undo.undo': 'Ontdoen',
+  'lists.theme': 'Wissel lig/donker',
+  'common.close': 'Sluit',
+  'common.collapse': 'Vou toe',
+  'common.expand': 'Vou oop',
 }

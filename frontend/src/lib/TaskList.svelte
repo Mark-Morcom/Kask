@@ -11,7 +11,6 @@
     onOpenDetail,          // (task) => {}
     onChanged,             // () => {} — bubble refresh
     offerUndo,             // (label, fn) => {} — optional undo affordance
-    showAdd = true,
   } = $props()
 
   let items = $state(tasks ?? [])
@@ -101,11 +100,6 @@
   }
   function dragEnd() { dragID = null; dropPos = null }
 
-  function dueBadge(t) {
-    if (!t.dueDate) return null
-    return t.dueDate
-  }
-  const prioMark = { 0: '', 1: '', 2: '!' }
 </script>
 
 <div class="tasklist" style:--depth={depth}>
@@ -121,7 +115,7 @@
         ondrop={(e) => { const r = e.currentTarget.getBoundingClientRect(); drop(e, t, e.clientY < r.top + r.height/2) }}
         ondragend={dragEnd}>
         <button class="exp" class:hidden={!t.childCount} onclick={() => toggle(t)}
-          title={expanded[t.id] ? 'Collapse' : 'Expand'}>
+          title={expanded[t.id] ? tr('common.collapse') : tr('common.expand')}>
           {expanded[t.id] ? '▾' : '▸'}
         </button>
         <input type="checkbox" title={tr('tasklist.complete')} onchange={() => complete(t)} />
@@ -144,17 +138,15 @@
     </div>
   {/each}
 
-  {#if showAdd}
-    {#if adding}
-      <input class="add-input" style="margin-left:{24 + depth*18}px"
-        placeholder={tr('tasklist.placeholder')} bind:value={newTitle} autofocus
-        onkeydown={(e) => { if (e.key === 'Enter') add(); if (e.key === 'Escape') { adding=false; newTitle='' } }}
-        onblur={() => { if (!newTitle.trim()) adding = false; else add() }} />
-    {:else}
-      <button class="add-btn" style="margin-left:{depth*18}px" onclick={() => { adding = true }}>
-        {tr('tasklist.add')}
-      </button>
-    {/if}
+  {#if adding}
+    <input class="add-input" style="margin-left:{24 + depth*18}px"
+      placeholder={tr('tasklist.placeholder')} bind:value={newTitle} autofocus
+      onkeydown={(e) => { if (e.key === 'Enter') add(); if (e.key === 'Escape') { adding=false; newTitle='' } }}
+      onblur={() => { if (!newTitle.trim()) adding = false; else add() }} />
+  {:else}
+    <button class="add-btn" style="margin-left:{depth*18}px" onclick={() => { adding = true }}>
+      {tr('tasklist.add')}
+    </button>
   {/if}
 </div>
 

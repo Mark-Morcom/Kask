@@ -27,7 +27,8 @@ type Task struct {
 	ParentID    *int64    `json:"parentId"`
 	Title       string    `json:"title"`
 	Description string    `json:"description"`
-	DueDate     *string   `json:"dueDate"` // YYYY-MM-DD
+	// DueDate is "YYYY-MM-DD", or "YYYY-MM-DD HH:MM" when a time was given.
+	DueDate     *string   `json:"dueDate"`
 	Priority    Priority  `json:"priority"`
 	SortOrder   int64     `json:"sortOrder"`
 	CompletedAt *int64    `json:"completedAt"`

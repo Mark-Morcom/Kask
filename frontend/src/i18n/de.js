@@ -156,4 +156,8 @@ export default {
   'undo.completed': '„{title}“ erledigt',
   'undo.deleted': '„{title}“ gelöscht',
   'undo.undo': 'Rückgängig',
+  'lists.theme': 'Hell/Dunkel umschalten',
+  'common.close': 'Schließen',
+  'common.collapse': 'Einklappen',
+  'common.expand': 'Ausklappen',
 }

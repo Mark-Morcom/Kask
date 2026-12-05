@@ -102,7 +102,7 @@
   {/if}
 
   {#if home.lastOpened}
-    <section class="continue card">
+    <section class="continue">
       <p class="lead">{tr('home.lastOpened')}</p>
       <div class="row">
         <button class="task-link" onclick={() => onOpenDetail(home.lastOpened)}>

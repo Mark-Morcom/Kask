@@ -26,35 +26,18 @@ func (s *TaskService) CreateList(name, description string) (tasks.List, error) {
 func (s *TaskService) RenameList(id int64, name string) error { return s.svc.RenameList(id, name) }
 func (s *TaskService) DeleteList(id int64) error              { return s.svc.DeleteList(id) }
 func (s *TaskService) ReorderLists(ids []int64) error         { return s.svc.ReorderLists(ids) }
-func (s *TaskService) UpdateListDescription(id int64, d string) error {
-	return s.svc.UpdateListDescription(id, d)
-}
 
-func (s *TaskService) GetTask(id int64) (tasks.Task, error) { return s.svc.GetTask(id) }
 func (s *TaskService) TasksIn(listID int64, parentID *int64) ([]tasks.Task, error) {
 	return s.svc.TasksIn(listID, parentID)
 }
 func (s *TaskService) AllTasks() ([]tasks.Task, error)           { return s.svc.AllTasks() }
 func (s *TaskService) Completed() ([]tasks.Task, error)          { return s.svc.Completed() }
-func (s *TaskService) CompletedChildren(p int64) ([]tasks.Task, error) {
-	return s.svc.CompletedChildren(p)
-}
 func (s *TaskService) Detail(id int64) (tasks.TaskDetail, error) { return s.svc.Detail(id) }
 func (s *TaskService) Search(q string) ([]tasks.SearchResult, error) {
 	return s.svc.Search(q)
 }
 func (s *TaskService) TodayTasks() ([]tasks.Task, error)   { return s.svc.DueOnOrBefore(todayStr(), false) }
 func (s *TaskService) OverdueTasks() ([]tasks.Task, error) { return s.svc.DueOnOrBefore(todayStr(), true) }
-func (s *TaskService) Today() string                       { return todayStr() }
-
-// ParseDueDate resolves a natural-language date phrase to the stored format
-// ("" if unparseable) so the frontend can preview what will be saved.
-func (s *TaskService) ParseDueDate(text string) string {
-	if d := tasks.ParseDue(text); d != nil {
-		return *d
-	}
-	return ""
-}
 
 // ---- cognitive support ----
 

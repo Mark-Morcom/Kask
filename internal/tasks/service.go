@@ -233,28 +233,6 @@ ORDER BY t.completed_at DESC`)
 	return out, rows.Err()
 }
 
-// CompletedChildren returns completed direct children of a task (for the
-// archive expansion and the detail panel's completed section).
-func (s *Service) CompletedChildren(parentID int64) ([]Task, error) {
-	rows, err := s.db.DB().QueryContext(s.ctx(), `
-SELECT `+taskCols+` FROM tasks t
-WHERE t.parent_id=? AND t.deleted_at IS NULL AND t.completed_at IS NOT NULL
-ORDER BY t.completed_at DESC`, parentID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []Task{}
-	for rows.Next() {
-		t, err := scanTask(rows)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, t)
-	}
-	return out, rows.Err()
-}
-
 func (s *Service) Detail(id int64) (TaskDetail, error) {
 	var d TaskDetail
 	var err error

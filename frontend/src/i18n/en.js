@@ -169,4 +169,8 @@ export default {
   'undo.completed': 'Completed “{title}”',
   'undo.deleted': 'Deleted “{title}”',
   'undo.undo': 'Undo',
+  'lists.theme': 'Toggle light/dark',
+  'common.close': 'Close',
+  'common.collapse': 'Collapse',
+  'common.expand': 'Expand',
 }

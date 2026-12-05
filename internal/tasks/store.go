@@ -40,12 +40,6 @@ func scanTask(row interface{ Scan(...any) error }) (Task, error) {
 
 func now() int64 { return time.Now().Unix() }
 
-// touch updates updated_at on a task.
-func touchTx(ctx context.Context, tx *sql.Tx, id int64) error {
-	_, err := tx.ExecContext(ctx, `UPDATE tasks SET updated_at=? WHERE id=?`, now(), id)
-	return err
-}
-
 // ancestors returns ancestor ids of task id, parent first, root last.
 func ancestorIDs(ctx context.Context, q interface {
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
