@@ -24,6 +24,19 @@
   let query = $state('')
   let results = $state(null)
 
+  // dashboard quick add
+  let newListName = $state('')
+  let addingList = $state(false)
+
+  async function quickAddList() {
+    const name = newListName.trim()
+    if (!name) { addingList = false; return }
+    const l = await TaskService.CreateList(name, '')
+    newListName = ''; addingList = false
+    await refresh()
+    selectList(l)
+  }
+
   // settings
   let dbPath = $state('')
   let msg = $state('')
@@ -135,15 +148,22 @@
       <h1>Dashboard</h1>
       <div class="dash">
         <section>
-          <h2>Lists</h2>
+          <h2>Lists <button class="hbtn" onclick={() => addingList = true}>+ New list</button></h2>
           {#each lists as l}
             <button class="dash-list" onclick={() => selectList(l)}>
               <span>{l.name}</span>
               <span class="count">{l.outstanding} open</span>
             </button>
           {:else}
-            <p class="empty">No lists yet — create one in the sidebar.</p>
+            <p class="empty">No lists yet — create your first one below.</p>
           {/each}
+          {#if addingList}
+            <input class="add-input" placeholder="List name…" bind:value={newListName} autofocus
+              onkeydown={(e) => { if (e.key === 'Enter') quickAddList(); if (e.key === 'Escape') { addingList = false; newListName = '' } }}
+              onblur={() => { if (!newListName.trim()) addingList = false }} />
+          {:else}
+            <button class="dash-newlist" onclick={() => addingList = true}>＋ New list</button>
+          {/if}
         </section>
         <section>
           <h2>Today</h2>
@@ -173,7 +193,7 @@
         <h2 class="group">{g.list.name}</h2>
         {#key refreshKey}
           <TaskList listID={g.list.id} tasks={g.roots}
-            onOpenDetail={openDetail} onChanged={refresh} showAdd={false} />
+            onOpenDetail={openDetail} onChanged={refresh} />
         {/key}
       {:else}
         <p class="empty">No active tasks.</p>
@@ -281,4 +301,17 @@
   .settings .row button:hover { border-color: var(--color-accent); color: var(--color-accent); }
   .msg { background: #eef6ee; border: 1px solid #cfe5cf; padding: 7px 12px; border-radius: 6px; font-size: 12.5px; }
   .hint { font-size: 12px; color: var(--color-mute); }
+  .hbtn {
+    float: right; border: 0; background: none; color: var(--color-accent);
+    font-size: 11px; text-transform: none; letter-spacing: 0; cursor: pointer;
+  }
+  .dash-newlist {
+    margin-top: 6px; border: 1px dashed #cfccc2; background: none; border-radius: 6px;
+    color: var(--color-accent); padding: 7px 10px; width: 100%; cursor: pointer; font-size: 13px;
+  }
+  .dash-newlist:hover { background: var(--color-accent-soft); border-color: var(--color-accent); }
+  .add-input {
+    margin-top: 6px; width: 100%; padding: 6px 10px; font-size: 13px;
+    border: 1px solid var(--color-accent); border-radius: 6px; outline: none;
+  }
 </style>

@@ -141,7 +141,7 @@
         onblur={() => { if (!newTitle.trim()) adding = false; else add() }} />
     {:else}
       <button class="add-btn" style="margin-left:{depth*18}px" onclick={() => { adding = true }}>
-        + Add task
+        ＋ Add task
       </button>
     {/if}
   {/if}
@@ -175,10 +175,11 @@
   .prog { font-size: 11px; color: var(--color-mute); }
   .dropline { height: 2px; background: var(--color-accent); margin-left: 24px; }
   .add-btn {
-    border: 0; background: none; color: var(--color-mute); cursor: pointer;
-    padding: 3px 6px 3px 24px; text-align: left; font-size: 13px; border-radius: 5px;
+    border: 0; background: none; color: var(--color-accent); cursor: pointer;
+    padding: 4px 6px 4px 24px; text-align: left; font-size: 13px; border-radius: 5px;
+    font-weight: 500;
   }
-  .add-btn:hover { color: var(--color-accent); background: #f0efe9; }
+  .add-btn:hover { background: var(--color-accent-soft); }
   .add-input {
     padding: 4px 8px; border: 1px solid var(--color-accent); border-radius: 5px;
     font-size: 13px; outline: none; background: #fff; margin-top: 2px;
