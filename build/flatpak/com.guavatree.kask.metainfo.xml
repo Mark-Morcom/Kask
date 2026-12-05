@@ -4,7 +4,7 @@
   <name>Kask</name>
   <summary>Local-first hierarchical task manager</summary>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>MIT</project_license>
+  <project_license>Apache-2.0</project_license>
   <description>
     <p>
       Kask is a lightweight, single-user desktop task manager. Organise tasks
