@@ -129,7 +129,8 @@
 
     <div class="fields">
       <label>Due
-        <input type="date" bind:value={dueDate} onchange={() => { dirty = true; save() }} />
+        <input type="text" class="due-in" placeholder="e.g. next friday 6pm" bind:value={dueDate}
+          onchange={() => { dirty = true; save() }} />
       </label>
       <label>Priority
         <select bind:value={priority} onchange={() => { dirty = true; save() }}>

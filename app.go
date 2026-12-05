@@ -46,6 +46,15 @@ func (s *TaskService) TodayTasks() ([]tasks.Task, error)   { return s.svc.DueOnO
 func (s *TaskService) OverdueTasks() ([]tasks.Task, error) { return s.svc.DueOnOrBefore(todayStr(), true) }
 func (s *TaskService) Today() string                       { return todayStr() }
 
+// ParseDueDate resolves a natural-language date phrase to the stored format
+// ("" if unparseable) so the frontend can preview what will be saved.
+func (s *TaskService) ParseDueDate(text string) string {
+	if d := tasks.ParseDue(text); d != nil {
+		return *d
+	}
+	return ""
+}
+
 func (s *TaskService) CreateTask(listID int64, parentID *int64, title string) (tasks.Task, error) {
 	return s.svc.CreateTask(listID, parentID, title)
 }

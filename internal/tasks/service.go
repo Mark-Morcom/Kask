@@ -307,7 +307,7 @@ func (s *Service) DueOnOrBefore(today string, overdueOnly bool) ([]Task, error) 
 	rows, err := s.db.DB().QueryContext(s.ctx(), `
 SELECT `+taskCols+` FROM tasks t
 WHERE t.deleted_at IS NULL AND t.completed_at IS NULL AND t.due_date IS NOT NULL
-  AND t.due_date `+op+` ?
+  AND date(t.due_date) `+op+` ?
 ORDER BY t.due_date, t.sort_order`, today)
 	if err != nil {
 		return nil, err
@@ -383,6 +383,7 @@ func (s *Service) CreateTask(listID int64, parentID *int64, title string) (Task,
 	if title == "" {
 		return Task{}, ErrTitleRequired
 	}
+	title, parsedDue := ParseTitle(title)
 	var t Task
 	err := s.db.Tx(s.ctx(), func(tx *sql.Tx) error {
 		var siblingScope string
@@ -403,10 +404,10 @@ func (s *Service) CreateTask(listID int64, parentID *int64, title string) (Task,
 			args = []any{*parentID}
 		}
 		res, err := tx.ExecContext(s.ctx(), `
-INSERT INTO tasks(list_id, parent_id, title, sort_order, created_at, updated_at)
-VALUES(?, ?, ?, COALESCE((SELECT MAX(sort_order)+1 FROM tasks WHERE `+siblingScope+
+INSERT INTO tasks(list_id, parent_id, title, due_date, sort_order, created_at, updated_at)
+VALUES(?, ?, ?, ?, COALESCE((SELECT MAX(sort_order)+1 FROM tasks WHERE `+siblingScope+
 			` AND deleted_at IS NULL),0), ?, ?)`,
-			append([]any{listID, ni(parentID), title}, append(args, now(), now())...)...)
+			append([]any{listID, ni(parentID), title, parsedDue}, append(args, now(), now())...)...)
 		if err != nil {
 			return err
 		}
@@ -450,11 +451,10 @@ func (s *Service) UpdateTask(id int64, title, description string, dueDate *strin
 		d := strings.TrimSpace(*dueDate)
 		if d == "" {
 			dueDate = nil
+		} else if parsed := ParseDue(d); parsed != nil {
+			dueDate = parsed
 		} else {
-			if _, err := time.Parse("2006-01-02", d); err != nil {
-				return fmt.Errorf("invalid due date %q (want YYYY-MM-DD)", d)
-			}
-			dueDate = &d
+			return fmt.Errorf("unrecognised due date %q (try YYYY-MM-DD or e.g. 'next friday at 6pm')", d)
 		}
 	}
 	res, err := s.db.DB().ExecContext(s.ctx(),
