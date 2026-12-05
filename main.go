@@ -12,6 +12,7 @@ import (
 	"kask/internal/tasks"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 )
 
 //go:embed all:frontend/dist
@@ -70,6 +71,7 @@ func main() {
 		Description: "Hierarchical task manager",
 		Services: []application.Service{
 			application.NewService(NewTaskService(svc)),
+			application.NewService(notifications.New()),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),

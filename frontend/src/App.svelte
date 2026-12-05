@@ -1,5 +1,5 @@
 <script>
-  import { TaskService, BackupService } from './lib/api.js'
+  import { TaskService, BackupService, NotificationService } from './lib/api.js'
   import Sidebar from './lib/Sidebar.svelte'
   import TaskList from './lib/TaskList.svelte'
   import DetailPanel from './lib/DetailPanel.svelte'
@@ -70,8 +70,17 @@
     breakTimer = null
     if (appSettings.break_enabled !== '1') return
     const mins = parseInt(appSettings.break_interval_min || '45') || 45
-    breakTimer = setInterval(() => {
-      if (!focusMode || appSettings.break_in_focus === '1') breakMsg = true
+    breakTimer = setInterval(async () => {
+      if (focusMode && appSettings.break_in_focus !== '1') return
+      if (appSettings.notify_native === '1') {
+        try {
+          await NotificationService.SendNotification({
+            id: 'kask-break', title: 'Kask', body: 'Would you like to take a break?',
+          })
+          return
+        } catch { /* fall back to in-app toast */ }
+      }
+      breakMsg = true
     }, mins * 60000)
   }
   function postponeBreak() {
@@ -317,7 +326,15 @@
             <input type="checkbox" checked={appSettings.break_in_focus === '1'}
               onchange={(e) => setPref('break_in_focus', e.target.checked ? '1' : '0')} />
           </label>
-          <p class="hint">Breaks are gentle, in-app suggestions — never mandatory.</p>
+          <label class="srow">Show as system notification
+            <input type="checkbox" checked={appSettings.notify_native === '1'}
+              onchange={(e) => setPref('notify_native', e.target.checked ? '1' : '0')} />
+          </label>
+          <button class="mini-btn" onclick={async () => {
+            try { await NotificationService.SendNotification({ id: 'kask-test', title: 'Kask', body: 'Notifications are working.' }) }
+            catch { msg = 'System notifications are not available on this system.' }
+          }}>Send test notification</button>
+          <p class="hint">Breaks are gentle suggestions — never mandatory.</p>
         {/if}
 
         <h2>Data</h2>
@@ -401,6 +418,11 @@
   }
   .srow select { border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; font-size: 12.5px; background: var(--card); }
   .version { margin-top: 24px; font-size: 11.5px; color: var(--mute); }
+  .mini-btn {
+    border: 1px solid var(--line); background: none; border-radius: 5px;
+    padding: 3px 12px; font-size: 12px; cursor: pointer; color: var(--mute);
+  }
+  .mini-btn:hover { border-color: var(--accent); color: var(--accent); }
   .break-toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
     display: flex; align-items: center; gap: 10px; z-index: 30;
