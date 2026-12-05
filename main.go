@@ -65,12 +65,13 @@ func main() {
 	defer database.Close()
 
 	svc := tasks.NewService(database)
+	taskSvc := NewTaskService(svc)
 
 	app := application.New(application.Options{
 		Name:        "Kask",
 		Description: "Hierarchical task manager",
 		Services: []application.Service{
-			application.NewService(NewTaskService(svc)),
+			application.NewService(taskSvc),
 			application.NewService(notifications.New()),
 		},
 		Assets: application.AssetOptions{
@@ -89,7 +90,7 @@ func main() {
 	// Backup service needs the app handle for dialogs.
 	app.RegisterService(application.NewService(NewBackupService(database, app)))
 
-	app.Window.NewWithOptions(application.WebviewWindowOptions{
+	win := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:         "Kask",
 		Width:         1100,
 		Height:        720,
@@ -98,6 +99,7 @@ func main() {
 		URL:           "/",
 		BackgroundColour: application.NewRGB(250, 250, 248),
 	})
+	taskSvc.window = win
 
 	if err := app.Run(); err != nil {
 		log.Fatal(err)

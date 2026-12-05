@@ -72,3 +72,32 @@ input, textarea, select { color-scheme: inherit; }
 /* Adjustable text size (cognitive accessibility) */
 html[data-textsize="large"] body { font-size: 15.5px; }
 html[data-textsize="xlarge"] body { font-size: 17.5px; }
+
+/* Reduced information density option: more whitespace, larger hit areas */
+html[data-density="spacious"] body { letter-spacing: .01em; }
+html[data-density="spacious"] .task-row,
+html[data-density="spacious"] .list-btn,
+html[data-density="spacious"] .nav-item { padding-top: 9px; padding-bottom: 9px; }
+html[data-density="spacious"] main { max-width: 640px; }
+
+/* Respect OS-level reduced motion: no transitions or animation */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Clear keyboard focus indicator everywhere */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: none;
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}

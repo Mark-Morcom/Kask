@@ -14,6 +14,9 @@
   </description>
   <launchable type="desktop-id">com.guavatree.kask.desktop</launchable>
   <releases>
+    <release version="0.5.0" date="2026-12-05">
+      <description><p>Accessibility deepening: spacious density mode, keyboard focus states, reduced-motion support, theme-aware window.</p></description>
+    </release>
     <release version="0.4.0" date="2026-12-05">
       <description><p>Undo for complete/delete, one-click postpone, richer task notes.</p></description>
     </release>

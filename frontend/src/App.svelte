@@ -49,17 +49,30 @@
   async function loadSettings() {
     appSettings = await TaskService.Settings()
     applyTextSize(appSettings.text_size || 'default')
+    applyDensity(appSettings.density || 'default')
   }
 
   function applyTextSize(v) {
     if (v === 'default') document.documentElement.removeAttribute('data-textsize')
     else document.documentElement.setAttribute('data-textsize', v)
   }
+  function applyDensity(v) {
+    if (v === 'default') document.documentElement.removeAttribute('data-density')
+    else document.documentElement.setAttribute('data-density', v)
+  }
 
   async function setPref(key, value) {
     appSettings = { ...appSettings, [key]: value }
     await TaskService.SetSetting(key, value)
     if (key === 'text_size') applyTextSize(value)
+    if (key === 'density') applyDensity(value)
+  }
+
+  // Keyboard: Escape backs out of whatever is open.
+  function onKey(e) {
+    if (e.key !== 'Escape') return
+    if (focusMode) { focusMode = false; refresh(); return }
+    if (detailID) { detailID = null; return }
   }
 
   // Gentle in-app break reminder (optional, user-configured, dismissible).
@@ -221,6 +234,8 @@
   $effect(() => { refreshLists(); loadSettings() })
 </script>
 
+<svelte:window onkeydown={onKey} />
+
 <div class="app">
   <Sidebar
     {view} {lists} {selectedListID}
@@ -335,6 +350,13 @@
             <option value="default">Default</option>
             <option value="large">Large</option>
             <option value="xlarge">Extra large</option>
+          </select>
+        </label>
+        <label class="srow">Spacing
+          <select value={appSettings.density || 'default'}
+            onchange={(e) => setPref('density', e.target.value)}>
+            <option value="default">Default</option>
+            <option value="spacious">Spacious — larger, calmer</option>
           </select>
         </label>
 

@@ -10,6 +10,8 @@ export function currentTheme() {
 
 export function applyTheme(t) {
   document.documentElement.dataset.theme = t
+  // Native window frame follows the theme (best effort; service exists after startup).
+  import('../../bindings/kask/taskservice.js').then(m => m.SetThemeMode(t === 'dark')).catch(() => {})
 }
 
 export function toggleTheme() {

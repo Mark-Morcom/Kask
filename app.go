@@ -13,7 +13,8 @@ import (
 // TaskService is the Go service bound to the frontend. All methods are
 // callable from JS as TaskService.<Method>.
 type TaskService struct {
-	svc *tasks.Service
+	svc    *tasks.Service
+	window *application.WebviewWindow
 }
 
 func NewTaskService(svc *tasks.Service) *TaskService { return &TaskService{svc: svc} }
@@ -69,6 +70,18 @@ func (s *TaskService) Breakdown(parentID int64, steps []string) ([]tasks.Task, e
 }
 func (s *TaskService) Settings() (map[string]string, error) { return s.svc.AllSettings() }
 func (s *TaskService) SetSetting(k, v string) error         { return s.svc.SetSetting(k, v) }
+
+// SetThemeMode adjusts the native window background to match the UI theme.
+func (s *TaskService) SetThemeMode(dark bool) {
+	if s.window == nil {
+		return
+	}
+	if dark {
+		s.window.SetBackgroundColour(application.NewRGB(28, 27, 25))
+	} else {
+		s.window.SetBackgroundColour(application.NewRGB(250, 250, 248))
+	}
+}
 func (s *TaskService) RestoreTask(id int64) error           { return s.svc.RestoreDeleted(id) }
 func (s *TaskService) PostponeTask(id int64, days int) error {
 	return s.svc.PostponeTask(id, days)

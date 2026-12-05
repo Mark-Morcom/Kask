@@ -31,17 +31,21 @@ Each milestone is a shippable `0.x.0` version; patches become `0.x.y`.
 
 ## v0.5.0 — Fatigue & accessibility deepening
 
-- **Reduced information density** option — larger rows, more whitespace,
-  fewer competing elements.
-- **Full keyboard workflows** and visible focus states (accessibility audit).
-- **`prefers-reduced-motion` support** — disable non-essential animation.
+- **Reduced information density** option — "Spacious" spacing mode in
+  Settings (larger rows, more whitespace, narrower content). Done.
+- **Keyboard support** — visible `:focus-visible` rings everywhere and
+  Escape backs out of panels and Focus Mode. Done. (Full keyboard
+  task-management workflows remain open — arrow-key task navigation.)
+- **`prefers-reduced-motion`** — all transitions/animations collapse to
+  near-instant when the OS requests it. Done.
+- **Theme-aware window frame** — native window background follows the
+  light/dark toggle. Done.
 
 ## Polish backlog (any milestone)
 
 - Empty states that guide ("nothing due — capture something?")
-- Focus indicator on tasks in list rows
 - Window title reflects current view
-- Window frame colour follows theme toggle
+- Arrow-key task navigation (full keyboard workflows)
 - Rebuild `.deb`/AppImage; add a `release` task that builds all artifacts
   from `VERSION`
 
