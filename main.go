@@ -70,6 +70,11 @@ func main() {
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
+		Linux: application.LinuxOptions{
+			// Must match the flatpak app-id so WebKit's sandboxed web
+			// process may own its a11y bus name.
+			ApplicationID: "com.guavatree.kask",
+		},
 	})
 
 	// Backup service needs the app handle for dialogs.

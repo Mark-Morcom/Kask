@@ -51,7 +51,17 @@ backup/restore/validate, persistence across restarts, migration idempotency.
 ```sh
 wails3 build                    # → bin/kask (native, embedded frontend)
 wails3 task linux:package       # → bin/kask-x86_64.AppImage, bin/kask.deb
+wails3 task package:flatpak     # → bin/kask-0.1.0-x86_64.flatpak
 ```
+
+Flatpak notes (`build/flatpak/com.guavatree.kask.yml`):
+- Requires `flatpak-builder` and `org.gnome.Platform`/`Sdk` 49 from flathub.
+- `Linux.ApplicationID` in `main.go` (`com.guavatree.kask`) **must** match the
+  flatpak `app-id` — otherwise WebKit's sandboxed web process is refused its
+  a11y bus name and the app aborts on startup.
+- Install: `flatpak install bin/kask-0.1.0-x86_64.flatpak` · run: `flatpak run com.guavatree.kask`
+- Sandboxed app data lives under `~/.var/app/com.guavatree.kask/data/taskmanager/`.
+  `--filesystem=home` is granted for backup/restore file dialogs.
 
 Cross-compile binaries (experimental `-tags purego` backend):
 

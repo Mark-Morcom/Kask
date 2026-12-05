@@ -33,6 +33,14 @@ tasks:
     cmds:
       - task: linux:run
 
+  package:flatpak:
+    summary: Build the Flatpak bundle (requires flatpak-builder + GNOME Platform/Sdk 49)
+    deps:
+      - task: build
+    cmds:
+      - flatpak-builder --force-clean --user --repo=build/flatpak/repo build/flatpak/build-dir build/flatpak/com.guavatree.kask.yml
+      - flatpak build-bundle build/flatpak/repo bin/kask-{{.VERSION | default "0.1.0"}}-x86_64.flatpak com.guavatree.kask
+
   generate:bindings:
     cmds:
       - task: linux:common:generate:bindings

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Kask
+GenericName=Task Manager
+Comment=Local-first hierarchical task manager
+Exec=kask
+Icon=com.guavatree.kask
+Categories=Utility;
+Terminal=false
+StartupNotify=true
