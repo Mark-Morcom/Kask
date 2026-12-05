@@ -1,39 +1,85 @@
 # Kask
 
-A lightweight, local-first desktop task manager with unlimited hierarchical
-task nesting. Single-user, fully offline, SQLite-backed.
+A lightweight, local-first, cross-platform desktop task manager — inspired by
+Remember The Milk — built around **unlimited hierarchical task nesting** and a
+calm, cognitively-accessible interface.
 
-Stack: Wails v3 (Go) · Svelte 5 + Vite + Tailwind CSS 4 · SQLite via
-`modernc.org/sqlite` (pure Go, no CGO dependency for the database).
+Single-user. Fully offline. No accounts, no cloud, no subscriptions. All data
+lives in a local SQLite database on your machine.
 
-## Layout
+> **Status:** early development. The core task engine is complete and tested;
+> a cognitive-accessibility layer is in active development.
 
-```
-main.go                 desktop entrypoint, per-OS data dir resolution, embed
-app.go                  Go→JS bridge services (TaskService, BackupService)
-internal/db/            SQLite open/pragmas/migrations/backup/restore
-internal/tasks/         hierarchy + completion engine + all queries (tested)
-frontend/               Svelte app (src/), generated bindings (bindings/)
-build/                  icons, packaging assets, per-OS Taskfiles
-Taskfile.yml            build orchestration (wails3 task ...)
-```
+## Features
 
-## Requirements
+- **Lists** — create, rename, delete and reorder lists; counts of open work.
+- **Unlimited nesting** — every task can have subtasks, to any depth.
+- **Reliable completion engine** — a parent completes automatically when its
+  children are done; reopening a child reopens its ancestors; adding a child
+  to a completed parent reopens it. All transactional, all tested.
+- **Manual ordering** — drag-and-drop ordering of lists, tasks and subtasks.
+- **Natural-language due dates** — type `Pay rent tomorrow` or
+  `Call the bank friday at 6pm` and the date is parsed out of the title.
+- **Archive** — completed tasks disappear from active views but stay
+  restorable, with hierarchy preserved.
+- **Search** — across titles, descriptions, all levels, active and completed.
+- **Dashboard** — lists with open counts, tasks due today, overdue items.
+- **Detail panel** — breadcrumbs, description, due date (accepts plain
+  language), priority, subtask progress, completed-subtask section.
+- **Light & dark themes** — follows your OS preference until you choose.
+- **Local backup & restore** — one consistent SQLite file, validated restore,
+  automatic safety copies.
+- **Offline-first** — works with no network at all.
 
-- Go ≥ 1.24, Node ≥ 20, pnpm, `wails3` CLI (`go install github.com/wailsapp/wails/v3/cmd/wails3@latest`)
-- Linux build deps: `libgtk-4-dev libwebkitgtk-6.0-dev`
-- Windows/macOS need no system deps to *cross-compile* (`-tags purego`), but
-  producing installers requires the native toolchains (see Packaging).
+## Install
 
-## Develop
+Prebuilt packages are produced by the build system (`bin/`):
+
+| Package | Notes |
+|---|---|
+| `kask-0.1.0-x86_64.flatpak` | Flatpak bundle (GNOME runtime 49) — install with `flatpak install kask-0.1.0-x86_64.flatpak` |
+| `kask.deb` | Debian/Ubuntu package |
+| `kask-x86_64.AppImage` | Self-contained AppImage |
+| `kask` | Raw Linux binary |
+
+Windows (`kask-windows-amd64.exe`) and macOS (`kask-darwin-arm64`) binaries are
+cross-compiled with the experimental `purego` backend and are **untested** —
+proper installers require building on the target OS (see below).
+
+### Data location
+
+| OS | Path |
+|---|---|
+| Linux | `~/.local/share/taskmanager/tasks.db` (Flatpak: `~/.var/app/com.guavatree.kask/data/taskmanager/`) |
+| Windows | `%APPDATA%\TaskManager\tasks.db` |
+| macOS | `~/Library/Application Support/TaskManager/tasks.db` |
+
+Your data survives app upgrades and reinstalls; uninstalling never deletes it.
+A safety copy is written next to the database before every migration and
+restore.
+
+## Build from source
+
+Requirements: Go ≥ 1.24, Node ≥ 20, pnpm, `wails3` CLI.
+Linux GUI build deps: `libgtk-4-dev libwebkitgtk-6.0-dev`.
 
 ```sh
-export PATH=$PATH:~/go/bin
-cd frontend && pnpm install && pnpm build   # first time / after UI changes
-wails3 dev                                  # live-reload dev mode
-# or plain:
-go run .                                    # after pnpm build
+cd frontend && pnpm install && pnpm build
+wails3 build                    # → bin/kask
+wails3 task linux:package       # → AppImage + .deb
+wails3 task package:flatpak     # → .flatpak bundle (needs flatpak-builder
+                                #   + org.gnome.Platform/Sdk 49)
 ```
+
+Cross-compiled binaries (experimental, untested):
+
+```sh
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags purego -o bin/kask-windows-amd64.exe .
+GOOS=darwin  GOARCH=arm64 CGO_ENABLED=0 go build -tags purego -o bin/kask-darwin-arm64 .
+```
+
+Windows installers (NSIS/MSIX) and signed macOS `.app`/`.dmg` must be produced
+on those OSes via `wails3 task windows:package` / `darwin:package`.
 
 ## Test
 
@@ -41,92 +87,35 @@ go run .                                    # after pnpm build
 go test ./internal/...
 ```
 
-Covers: completion cascade at depth, reopen cascades, rule 6 (adding a child
-reopens a completed parent), cycle prevention, descendant-preserving moves,
-reorder persistence, archive roots/restoration, search, due-date filters,
-backup/restore/validate, persistence across restarts, migration idempotency.
+Covers the completion engine at arbitrary depth, reopen cascades,
+reopen-on-new-child, cycle prevention, subtree-preserving moves, ordering,
+archive/restore, search, due-date filters (including datetimes),
+natural-language parsing, backup/restore and cross-restart persistence.
 
-## Build & package
+## Architecture
 
-```sh
-wails3 build                    # → bin/kask (native, embedded frontend)
-wails3 task linux:package       # → bin/kask-x86_64.AppImage, bin/kask.deb
-wails3 task package:flatpak     # → bin/kask-0.1.0-x86_64.flatpak
+```
+main.go               Wails v3 entrypoint, per-OS data dir, asset embed
+app.go                Go→JS bridge services (TaskService, BackupService)
+internal/db/          SQLite: pragmas, migrations, VACUUM INTO backups, restore
+internal/tasks/       hierarchy + completion engine + queries + NL date parsing
+frontend/             Svelte 5 + Vite + Tailwind 4; generated Wails bindings
+build/                icons + packaging assets (AppImage, deb, Flatpak, NSIS…)
 ```
 
-Flatpak notes (`build/flatpak/com.guavatree.kask.yml`):
-- Requires `flatpak-builder` and `org.gnome.Platform`/`Sdk` 49 from flathub.
-- `Linux.ApplicationID` in `main.go` (`com.guavatree.kask`) **must** match the
-  flatpak `app-id` — otherwise WebKit's sandboxed web process is refused its
-  a11y bus name and the app aborts on startup.
-- Install: `flatpak install bin/kask-0.1.0-x86_64.flatpak` · run: `flatpak run com.guavatree.kask`
-- Sandboxed app data lives under `~/.var/app/com.guavatree.kask/data/taskmanager/`.
-  `--filesystem=home` is granted for backup/restore file dialogs.
+- Database: SQLite via `modernc.org/sqlite` (pure Go) — WAL mode, foreign
+  keys, versioned migrations, adjacency-list hierarchy + recursive CTEs.
+- All hierarchy mutations are transactional in Go; the frontend can never set
+  parent completion directly.
+- Flatpak note: `Linux.ApplicationID` in `main.go` must match the flatpak
+  `app-id` or WebKit's sandboxed web process is refused its bus name.
 
-Cross-compile binaries (experimental `-tags purego` backend):
+## Roadmap
 
-```sh
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags purego -o bin/kask-windows-amd64.exe .
-GOOS=darwin  GOARCH=arm64 CGO_ENABLED=0 go build -tags purego -o bin/kask-darwin-arm64 .
-```
+A cognitive-support layer is in development (see the v1 accessibility brief):
+optional simplified mode, daily capacity selection, focus mode, guided task
+breakdown, gentle prompts and break reminders — all optional, all offline.
 
-Proper installers (`.msi`/NSIS, signed `.dmg`) must be produced on the target
-OS: `wails3 task windows:package` / `darwin:package` (or Docker cross images for
-Linux). Signing/notarisation requires your own certificates; see
-`wails3 signing --help`.
+## License
 
-## Data location
-
-| OS      | Path                                        |
-|---------|---------------------------------------------|
-| Linux   | `~/.local/share/taskmanager/tasks.db`       |
-| Windows | `%APPDATA%\TaskManager\tasks.db`            |
-| macOS   | `~/Library/Application Support/TaskManager/tasks.db` |
-
-Data survives app restarts, upgrades and reinstalls (the data dir is never
-deleted by uninstall). Before every migration and every restore a `*.backup`
-safety copy is written next to the database.
-
-## Backup & restore
-
-Settings → *Create backup…* / *Restore from backup…*.
-
-- Backups use SQLite `VACUUM INTO` — a consistent, portable single file.
-- Restore validates the file (`PRAGMA integrity_check` + schema check),
-  writes a `tasks.db.pre-restore-backup` safety copy, then swaps the file.
-- A backup file can be copied between Linux/Windows/macOS.
-
-## Bridge API (Go → JS)
-
-Bindings are generated into `frontend/bindings/` (`wails3 generate bindings -b`).
-
-`TaskService`: `Lists, CreateList, RenameList, DeleteList, ReorderLists,
-UpdateListDescription, GetTask, TasksIn, AllTasks, Completed,
-CompletedChildren, Detail, Search, TodayTasks, OverdueTasks, Today,
-CreateTask, UpdateTask, CompleteTask, ReopenTask, DeleteTask, MoveTask,
-ReorderTasks`.
-
-`BackupService`: `DatabasePath, CreateBackup, RestoreBackup`.
-
-All hierarchy mutations (complete/reopen/move/reorder) are transactional in
-Go. Parent completion is derived — the UI cannot set it directly.
-
-## Completion rules (spec §9)
-
-1. Leaf tasks complete freely. 2. A task with open children can't be
-completed. 3–4. Completing the last open child cascades completion up
-through eligible ancestors. 5. Reopening a child reopens affected
-ancestors. 6. Adding/moving an active child under a completed parent
-reopens it. 7. All verified at arbitrary depth by tests.
-
-## Known limitations
-
-- Windows `.exe` and macOS binaries are cross-compiled with the experimental
-  `purego` backend and are **untested** on those platforms; real installers
-  require building on the target OS.
-- The `.deb`/`AppImage` were built and the app was smoke-tested on Linux only.
-- App icon is the generated placeholder (`build/appicon.png`).
-- No keyboard navigation beyond Enter/Escape in inputs; drag-and-drop is
-  mouse-driven.
-- Completed archive shows subtree roots; descendants are inspected via the
-  detail panel.
+MIT — see [LICENSE](LICENSE).
