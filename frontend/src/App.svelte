@@ -44,6 +44,7 @@
   let dbPath = $state('')
   let msg = $state('')
   let appSettings = $state({})
+  let appVersion = $state('')
 
   async function loadSettings() {
     appSettings = await TaskService.Settings()
@@ -111,7 +112,7 @@
     if (v === 'all') allTasks = await TaskService.AllTasks()
     if (v === 'completed') archived = await TaskService.Completed()
     if (v === 'today') await loadToday()
-    if (v === 'settings') { dbPath = await BackupService.DatabasePath(); await loadSettings() }
+    if (v === 'settings') { dbPath = await BackupService.DatabasePath(); await loadSettings(); appVersion = await TaskService.Version() }
     if (v === 'search') { results = null; query = '' }
     if (v === 'focus') { focusMode = true; view = 'home' }
   }
@@ -328,6 +329,7 @@
         {#if msg}<p class="msg">{msg}</p>{/if}
         <p class="hint">Backups are single SQLite files and can be moved between machines.
           A safety copy is made automatically before every restore.</p>
+        <p class="version">Kask v{appVersion}</p>
       </div>
     {/if}
   </main>
@@ -398,6 +400,7 @@
     font-size: 13px; padding: 6px 0; max-width: 320px;
   }
   .srow select { border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; font-size: 12.5px; background: var(--card); }
+  .version { margin-top: 24px; font-size: 11.5px; color: var(--mute); }
   .break-toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
     display: flex; align-items: center; gap: 10px; z-index: 30;

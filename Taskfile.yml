@@ -2,6 +2,8 @@ version: '3'
 
 vars:
   APP_NAME: kask
+  APP_VERSION:
+    sh: cat VERSION
   BIN_DIR: bin
   ROOT_DIR: .
   PACKAGE_MANAGER: pnpm
@@ -39,7 +41,7 @@ tasks:
       - task: build
     cmds:
       - flatpak-builder --force-clean --user --repo=build/flatpak/repo build/flatpak/build-dir build/flatpak/com.guavatree.kask.yml
-      - flatpak build-bundle build/flatpak/repo bin/kask-{{.VERSION | default "0.1.0"}}-x86_64.flatpak com.guavatree.kask
+      - flatpak build-bundle build/flatpak/repo bin/kask-{{.APP_VERSION}}-x86_64.flatpak com.guavatree.kask
 
   generate:bindings:
     cmds:

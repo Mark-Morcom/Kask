@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 
 	"kask/internal/db"
 	"kask/internal/tasks"
@@ -15,6 +16,12 @@ import (
 
 //go:embed all:frontend/dist
 var assets embed.FS
+
+//go:embed VERSION
+var version string
+
+// Version returns the application version (embedded at build time).
+func (s *TaskService) Version() string { return strings.TrimSpace(version) }
 
 // dataDir resolves the per-OS application data directory.
 func dataDir() (string, error) {

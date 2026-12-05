@@ -15,6 +15,22 @@ lives in a local SQLite database on your machine.
 > the cognitive-support experience is in active development — see
 > [docs/MISSION.md](docs/MISSION.md).
 
+## Why Kask exists
+
+For someone living with encephalitis, an acquired or traumatic brain injury,
+stroke, or another condition affecting memory, attention, executive function
+or processing speed, everyday task management can take real effort — and
+difficulty completing tasks is not a failure of motivation or discipline.
+
+Kask acts as an external support for the cognitive work of daily life. It
+remembers so you don't have to, helps you get started when the backlog is
+overwhelming, and adapts to days when your capacity is low rather than
+expecting you to adapt to it.
+
+It is an everyday assistive tool — not a medical application and not a
+rehabilitation treatment. No diagnosis is needed to use it, and there are no
+productivity scores, streaks or guilt mechanics.
+
 ## Features
 
 - **Lists** — create, rename, delete and reorder lists; counts of open work.
