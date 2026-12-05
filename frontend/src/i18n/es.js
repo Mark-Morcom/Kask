@@ -160,4 +160,9 @@ export default {
   'common.close': 'Cerrar',
   'common.collapse': 'Contraer',
   'common.expand': 'Expandir',
+  'focus.elapsed.now': 'Acabas de empezar',
+  'focus.elapsed.min': '{n} min en esta tarea',
+  'focus.elapsed.hr': '{h}h en esta tarea',
+  'focus.elapsed.hrmin': '{h}h {m}m en esta tarea',
+  'focus.position': 'Tarea {i} de {n}',
 }

@@ -160,4 +160,9 @@ export default {
   'common.close': 'Sluit',
   'common.collapse': 'Vou toe',
   'common.expand': 'Vou oop',
+  'focus.elapsed.now': 'Net begin',
+  'focus.elapsed.min': '{n} min op hierdie taak',
+  'focus.elapsed.hr': '{h}u op hierdie taak',
+  'focus.elapsed.hrmin': '{h}u {m}m op hierdie taak',
+  'focus.position': 'Taak {i} van {n}',
 }

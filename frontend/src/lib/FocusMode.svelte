@@ -10,8 +10,36 @@
   let detail = $state(null)
   let queue = $state([])
   let err = $state('')
+  let focusedSecs = $state(0)
 
   $effect(() => { init() })
+
+  // Gentle elapsed-time indicator — persisted so leaving and returning
+  // continues the count rather than resetting it.
+  let tickTimer = null
+  $effect(() => () => clearInterval(tickTimer))
+
+  async function startClock(id) {
+    const s = await TaskService.Settings()
+    const key = `focus_started_${id}`
+    let started = parseInt(s[key] || '0') || 0
+    if (!started) {
+      started = Math.floor(Date.now() / 1000)
+      await TaskService.SetSetting(key, String(started))
+    }
+    clearInterval(tickTimer)
+    const update = () => focusedSecs = Math.max(0, Math.floor(Date.now() / 1000) - started)
+    update()
+    tickTimer = setInterval(update, 30000)
+  }
+
+  function fmtElapsed() {
+    const m = Math.round(focusedSecs / 60)
+    if (m < 1) return tr('focus.elapsed.now')
+    if (m < 60) return tr('focus.elapsed.min', { n: m })
+    const h = Math.floor(m / 60), r = m % 60
+    return tr(r ? 'focus.elapsed.hrmin' : 'focus.elapsed.hr', { h, m: r })
+  }
 
   async function init() {
     const h = await TaskService.Home()
@@ -33,6 +61,7 @@
     try {
       detail = await TaskService.Detail(id)
       await TaskService.SetFocusTaskID(id)
+      startClock(id)
       if (!queue.includes(id)) queue = [id, ...queue]
     } catch (e) {
       // Task was deleted or completed elsewhere — step off it.
@@ -54,8 +83,10 @@
   async function complete() {
     err = ''
     try {
-      await TaskService.CompleteTask(detail.task.id)
-      queue = queue.filter(x => x !== detail.task.id)
+      const doneId = detail.task.id
+      await TaskService.CompleteTask(doneId)
+      TaskService.SetSetting(`focus_started_${doneId}`, '') // clear its clock
+      queue = queue.filter(x => x !== doneId)
       onChanged?.()
       if (queue.length) await show(queue[Math.min(idx(), queue.length - 1)] ?? queue[0])
       else { detail = null; await TaskService.SetFocusTaskID(0) }
@@ -94,6 +125,8 @@
       <div class="meta">
         {#if detail.task.dueDate}<span class="chip">{tr('focus.due', { date: detail.task.dueDate })}</span>{/if}
         {#if detail.task.priority === 2}<span class="chip">{tr('focus.highPriority')}</span>{/if}
+        <span class="chip calm">{fmtElapsed()}</span>
+        {#if queue.length > 1}<span class="chip calm">{tr('focus.position', { i: idx() + 1, n: queue.length })}</span>{/if}
       </div>
 
       {#if detail.children.length}
@@ -119,7 +152,6 @@
         <button class="done-btn" onclick={complete}>{tr('focus.markComplete')}</button>
         <button class="nav" onclick={prev} disabled={idx() <= 0}>{tr('focus.previous')}</button>
         <button class="nav" onclick={next}>{tr('focus.next')}</button>
-        <button class="nav" onclick={next} title={tr('prompt.notNow')}>{tr('focus.notNow')}</button>
       </div>
     </div>
   {:else}
@@ -153,6 +185,7 @@
     font-size: 12px; color: var(--mute); border: 1px solid var(--line);
     border-radius: 999px; padding: 2px 10px;
   }
+  .chip.calm { border-style: dashed; }
   .steps { margin-top: 18px; }
   h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--mute); margin: 0 0 6px; }
   .step { display: flex; align-items: center; gap: 8px; padding: 4px 0; }

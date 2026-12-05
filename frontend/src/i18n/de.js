@@ -160,4 +160,9 @@ export default {
   'common.close': 'Schließen',
   'common.collapse': 'Einklappen',
   'common.expand': 'Ausklappen',
+  'focus.elapsed.now': 'Gerade begonnen',
+  'focus.elapsed.min': '{n} Min. bei dieser Aufgabe',
+  'focus.elapsed.hr': '{h} Std. bei dieser Aufgabe',
+  'focus.elapsed.hrmin': '{h} Std. {m} Min. bei dieser Aufgabe',
+  'focus.position': 'Aufgabe {i} von {n}',
 }

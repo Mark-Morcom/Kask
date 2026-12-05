@@ -160,4 +160,9 @@ export default {
   'common.close': 'Fermer',
   'common.collapse': 'Réduire',
   'common.expand': 'Développer',
+  'focus.elapsed.now': 'Vous venez de commencer',
+  'focus.elapsed.min': '{n} min sur cette tâche',
+  'focus.elapsed.hr': '{h}h sur cette tâche',
+  'focus.elapsed.hrmin': '{h}h {m}m sur cette tâche',
+  'focus.position': 'Tâche {i} sur {n}',
 }

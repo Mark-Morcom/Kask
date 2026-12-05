@@ -173,4 +173,9 @@ export default {
   'common.close': 'Close',
   'common.collapse': 'Collapse',
   'common.expand': 'Expand',
+  'focus.elapsed.now': 'Just started',
+  'focus.elapsed.min': '{n} min on this task',
+  'focus.elapsed.hr': '{h}h on this task',
+  'focus.elapsed.hrmin': '{h}h {m}m on this task',
+  'focus.position': 'Task {i} of {n}',
 }
