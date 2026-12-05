@@ -5,6 +5,7 @@
   import DetailPanel from './lib/DetailPanel.svelte'
   import Home from './lib/Home.svelte'
   import FocusMode from './lib/FocusMode.svelte'
+  import { t as tr, setLocale, locales } from './i18n/index.svelte.js'
 
   let view = $state('home')
   let focusMode = $state(false)
@@ -50,11 +51,15 @@
     appSettings = await TaskService.Settings()
     applyTextSize(appSettings.text_size || 'default')
     applyDensity(appSettings.density || 'default')
+    applyLocale(appSettings.language || 'default')
   }
 
   function applyTextSize(v) {
     if (v === 'default') document.documentElement.removeAttribute('data-textsize')
     else document.documentElement.setAttribute('data-textsize', v)
+  }
+  function applyLocale(v) {
+    setLocale(v === 'default' ? (navigator.language || 'en').slice(0, 2) : v)
   }
   function applyDensity(v) {
     if (v === 'default') document.documentElement.removeAttribute('data-density')
@@ -66,6 +71,7 @@
     await TaskService.SetSetting(key, value)
     if (key === 'text_size') applyTextSize(value)
     if (key === 'density') applyDensity(value)
+    if (key === 'language') applyLocale(value)
   }
 
   // Keyboard: Escape backs out of whatever is open.
@@ -88,7 +94,7 @@
       if (appSettings.notify_native === '1') {
         try {
           await NotificationService.SendNotification({
-            id: 'kask-break', title: 'Kask', body: 'Would you like to take a break?',
+            id: 'kask-break', title: 'Kask', body: tr('prompt.break'),
           })
           return
         } catch { /* fall back to in-app toast */ }
@@ -181,7 +187,7 @@
     try {
       const path = await BackupService.RestoreBackup()
       if (path) {
-        msg = `Restored from ${path}`
+        msg = tr('settings.restored', { path })
         detailID = null
         await refresh()
       }
@@ -248,38 +254,38 @@
       <Home onOpenDetail={openDetail} onEnterFocus={enterFocus} onChanged={refresh} {offerUndo} />
 
     {:else if view === 'dashboard'}
-      <h1>Dashboard</h1>
+      <h1>{tr('nav.lists')}</h1>
       <div class="dash">
         <section>
-          <h2>Lists <button class="hbtn" onclick={() => addingList = true}>+ New list</button></h2>
+          <h2>Lists <button class="hbtn" onclick={() => addingList = true}>{tr('dash.newList')}</button></h2>
           {#each lists as l}
             <button class="dash-list" onclick={() => selectList(l)}>
               <span>{l.name}</span>
-              <span class="count">{l.outstanding} open</span>
+              <span class="count">{tr('lists.open', { n: l.outstanding })}</span>
             </button>
           {:else}
-            <p class="empty">No lists yet — create your first one below.</p>
+            <p class="empty">{tr('dash.noLists')}</p>
           {/each}
           {#if addingList}
-            <input class="add-input" placeholder="List name…" bind:value={newListName} autofocus
+            <input class="add-input" placeholder={tr('lists.name')} bind:value={newListName} autofocus
               onkeydown={(e) => { if (e.key === 'Enter') quickAddList(); if (e.key === 'Escape') { addingList = false; newListName = '' } }}
               onblur={() => { if (!newListName.trim()) addingList = false }} />
           {:else}
-            <button class="dash-newlist" onclick={() => addingList = true}>＋ New list</button>
+            <button class="dash-newlist" onclick={() => addingList = true}>{tr('dash.newList')}</button>
           {/if}
         </section>
         <section>
-          <h2>Today</h2>
+          <h2>{tr('dash.today')}</h2>
           {#each todayTasks as t}
             <div class="dash-task"><button onclick={() => openDetail(t)}>{t.title}</button></div>
-          {:else}<p class="empty">Nothing due today.</p>{/each}
-          <h2>Overdue</h2>
+          {:else}<p class="empty">{tr('dash.nothingDue')}</p>{/each}
+          <h2>{tr('dash.overdue')}</h2>
           {#each overdueTasks as t}
             <div class="dash-task overdue">
               <button onclick={() => openDetail(t)}>{t.title}</button>
               <span class="due">{t.dueDate}</span>
             </div>
-          {:else}<p class="empty">Nothing overdue.</p>{/each}
+          {:else}<p class="empty">{tr('dash.nothingOverdue')}</p>{/each}
         </section>
       </div>
 
@@ -291,7 +297,7 @@
       {/key}
 
     {:else if view === 'all'}
-      <h1>All Tasks</h1>
+      <h1>{tr('nav.all')}</h1>
       {#each allByList() as g (g.list.id)}
         <h2 class="group">{g.list.name}</h2>
         {#key refreshKey}
@@ -299,125 +305,130 @@
             onOpenDetail={openDetail} onChanged={refresh} {offerUndo} />
         {/key}
       {:else}
-        <p class="empty">No active tasks.</p>
+        <p class="empty">{tr('tasks.none')}</p>
       {/each}
 
     {:else if view === 'today'}
-      <h1>Today</h1>
-      <h2 class="group">Due today</h2>
+      <h1>{tr('today.title')}</h1>
+      <h2 class="group">{tr('today.dueToday')}</h2>
       {#each todayTasks as t (t.id)}
         <div class="due-row"><button class="t" onclick={() => openDetail(t)}>{t.title}</button><span class="due">{t.dueDate}</span></div>
-      {:else}<p class="empty">Nothing due today.</p>{/each}
-      <h2 class="group">Overdue</h2>
+      {:else}<p class="empty">{tr('dash.nothingDue')}</p>{/each}
+      <h2 class="group">{tr('today.overdue')}</h2>
       {#each overdueTasks as t (t.id)}
         <div class="due-row"><button class="t overdue" onclick={() => openDetail(t)}>{t.title}</button><span class="due over">{t.dueDate}</span></div>
-      {:else}<p class="empty">Nothing overdue.</p>{/each}
+      {:else}<p class="empty">{tr('dash.nothingOverdue')}</p>{/each}
 
     {:else if view === 'completed'}
-      <h1>Completed</h1>
+      <h1>{tr('completed.title')}</h1>
       {#each archived as t (t.id)}
         <div class="arch-row">
           <button class="t done" onclick={() => openDetail(t)}>{t.title}</button>
           <span class="due">{t.completedAt ? new Date(t.completedAt*1000).toLocaleDateString() : ''}</span>
-          <button class="mini" onclick={() => restoreFromArchive(t)}>Restore</button>
+          <button class="mini" onclick={() => restoreFromArchive(t)}>{tr('completed.restore')}</button>
         </div>
-      {:else}<p class="empty">Nothing completed yet.</p>{/each}
+      {:else}<p class="empty">{tr('completed.empty')}</p>{/each}
 
     {:else if view === 'search'}
-      <h1>Search</h1>
-      <input class="search" placeholder="Search tasks…" bind:value={query} oninput={doSearch} autofocus />
+      <h1>{tr('search.title')}</h1>
+      <input class="search" placeholder={tr('search.placeholder')} bind:value={query} oninput={doSearch} autofocus />
       {#if results}
         {#each results as r (r.task.id)}
           <div class="hit" onclick={() => openDetail(r.task)}>
             <div class="hit-title" class:done={r.task.completedAt}>{r.task.title}</div>
             <div class="hit-meta">
               {r.listName}{#each r.breadcrumb as b} / {b.title}{/each}
-              {#if r.task.completedAt} · completed{/if}
+              {#if r.task.completedAt} · {tr('completed.done')}{/if}
             </div>
           </div>
         {:else}
-          <p class="empty">No matches.</p>
+          <p class="empty">{tr('search.empty')}</p>
         {/each}
       {/if}
 
     {:else if view === 'settings'}
-      <h1>Settings</h1>
+      <h1>{tr('settings.title')}</h1>
       <div class="settings">
-        <h2>Comfort</h2>
-        <label class="srow">Text size
+        <h2>{tr('settings.comfort')}</h2>
+        <label class="srow">{tr('settings.textSize')}
           <select value={appSettings.text_size || 'default'}
             onchange={(e) => setPref('text_size', e.target.value)}>
-            <option value="default">Default</option>
-            <option value="large">Large</option>
-            <option value="xlarge">Extra large</option>
+            <option value="default">{tr('settings.textSize.default')}</option>
+            <option value="large">{tr('settings.textSize.large')}</option>
+            <option value="xlarge">{tr('settings.textSize.xlarge')}</option>
           </select>
         </label>
-        <label class="srow">Spacing
+        <label class="srow">{tr('settings.spacing')}
           <select value={appSettings.density || 'default'}
             onchange={(e) => setPref('density', e.target.value)}>
-            <option value="default">Default</option>
-            <option value="spacious">Spacious — larger, calmer</option>
+            <option value="default">{tr('settings.spacing.default')}</option>
+            <option value="spacious">{tr('settings.spacing.spacious')}</option>
+          </select>
+        </label>
+        <label class="srow">{tr('settings.language')}
+          <select value={appSettings.language || 'default'}
+            onchange={(e) => setPref('language', e.target.value)}>
+            <option value="default">{tr('settings.language.default')}</option>
+            {#each locales as l}<option value={l.id}>{l.label}</option>{/each}
           </select>
         </label>
 
-        <h2>Gentle prompts</h2>
-        <label class="srow">Occasional prompts
+        <h2>{tr('settings.prompts')}</h2>
+        <label class="srow">{tr('settings.prompts.enabled')}
           <input type="checkbox" checked={appSettings.prompts_enabled === '1'}
             onchange={(e) => setPref('prompts_enabled', e.target.checked ? '1' : '0')} />
         </label>
         {#if appSettings.prompts_enabled === '1'}
-          <label class="srow">At most every
+          <label class="srow">{tr('settings.prompts.every')}
             <select value={appSettings.prompt_every_hours || '4'}
               onchange={(e) => setPref('prompt_every_hours', e.target.value)}>
-              <option value="2">2 hours</option>
-              <option value="4">4 hours</option>
-              <option value="8">8 hours</option>
-              <option value="24">24 hours</option>
+              <option value="2">{tr('settings.prompts.h2')}</option>
+              <option value="4">{tr('settings.prompts.h4')}</option>
+              <option value="8">{tr('settings.prompts.h8')}</option>
+              <option value="24">{tr('settings.prompts.h24')}</option>
             </select>
           </label>
-          <p class="hint">One calm suggestion at a time, on the Home screen — e.g. “would you
-            like to continue where you left off?”. Always dismissible, never repeated.</p>
+          <p class="hint">{tr('settings.prompts.hint')}</p>
         {/if}
 
-        <h2>Break reminders</h2>
-        <label class="srow">Suggest a break
+        <h2>{tr('settings.breaks')}</h2>
+        <label class="srow">{tr('settings.breaks.enabled')}
           <input type="checkbox" checked={appSettings.break_enabled === '1'}
             onchange={(e) => setPref('break_enabled', e.target.checked ? '1' : '0')} />
         </label>
         {#if appSettings.break_enabled === '1'}
-          <label class="srow">Every
+          <label class="srow">{tr('settings.breaks.every')}
             <select value={appSettings.break_interval_min || '45'}
               onchange={(e) => setPref('break_interval_min', e.target.value)}>
-              <option value="25">25 minutes</option>
-              <option value="45">45 minutes</option>
-              <option value="60">60 minutes</option>
-              <option value="90">90 minutes</option>
+              <option value="25">{tr('settings.breaks.m25')}</option>
+              <option value="45">{tr('settings.breaks.m45')}</option>
+              <option value="60">{tr('settings.breaks.m60')}</option>
+              <option value="90">{tr('settings.breaks.m90')}</option>
             </select>
           </label>
-          <label class="srow">Remind me during Focus Mode
+          <label class="srow">{tr('settings.breaks.inFocus')}
             <input type="checkbox" checked={appSettings.break_in_focus === '1'}
               onchange={(e) => setPref('break_in_focus', e.target.checked ? '1' : '0')} />
           </label>
-          <label class="srow">Show as system notification
+          <label class="srow">{tr('settings.breaks.native')}
             <input type="checkbox" checked={appSettings.notify_native === '1'}
               onchange={(e) => setPref('notify_native', e.target.checked ? '1' : '0')} />
           </label>
           <button class="mini-btn" onclick={async () => {
-            try { await NotificationService.SendNotification({ id: 'kask-test', title: 'Kask', body: 'Notifications are working.' }) }
-            catch { msg = 'System notifications are not available on this system.' }
-          }}>Send test notification</button>
-          <p class="hint">Breaks are gentle suggestions — never mandatory.</p>
+            try { await NotificationService.SendNotification({ id: 'kask-test', title: 'Kask', body: tr('settings.breaks.testBody') }) }
+            catch { msg = tr('settings.breaks.nativeUnavailable') }
+          }}>{tr('settings.breaks.test')}</button>
+          <p class="hint">{tr('settings.breaks.hint')}</p>
         {/if}
 
-        <h2>Data</h2>
-        <p class="path">Database: <code>{dbPath}</code></p>
+        <h2>{tr('settings.data')}</h2>
+        <p class="path">{tr('settings.dbPath')} <code>{dbPath}</code></p>
         <div class="row">
-          <button onclick={backup}>Create backup…</button>
-          <button onclick={restore}>Restore from backup…</button>
+          <button onclick={backup}>{tr('settings.backup')}</button>
+          <button onclick={restore}>{tr('settings.restore')}</button>
         </div>
         {#if msg}<p class="msg">{msg}</p>{/if}
-        <p class="hint">Backups are single SQLite files and can be moved between machines.
-          A safety copy is made automatically before every restore.</p>
+        <p class="hint">{tr('settings.backupHint')}</p>
         <p class="version">Kask v{appVersion}</p>
       </div>
     {/if}
@@ -435,16 +446,16 @@
   {#if undo}
     <div class="undo-toast">
       <span>{undo.label}</span>
-      <button class="undo-btn" onclick={doUndo}>Undo</button>
+      <button class="undo-btn" onclick={doUndo}>{tr('undo.undo')}</button>
       <button class="mini-x" onclick={() => undo = null}>×</button>
     </div>
   {/if}
 
   {#if breakMsg && !focusMode}
     <div class="break-toast">
-      <span>Would you like to take a break?</span>
-      <button onclick={postponeBreak}>Later</button>
-      <button onclick={() => breakMsg = false}>Dismiss</button>
+      <span>{tr('prompt.break')}</span>
+      <button onclick={postponeBreak}>{tr('prompt.later')}</button>
+      <button onclick={() => breakMsg = false}>{tr('prompt.dismiss')}</button>
     </div>
   {/if}
 </div>

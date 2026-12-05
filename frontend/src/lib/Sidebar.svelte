@@ -1,6 +1,7 @@
 <script>
   import { TaskService } from './api.js'
   import { currentTheme, toggleTheme } from './theme.js'
+  import { t } from '../i18n/index.svelte.js'
 
   let {
     view,
@@ -24,13 +25,13 @@
   function flipTheme() { theme = toggleTheme() }
 
   const nav = [
-    { id: 'home', label: 'Home' },
-    { id: 'focus', label: 'Focus Mode' },
-    { id: 'today', label: 'Today' },
-    { id: 'all', label: 'All Tasks' },
-    { id: 'completed', label: 'Completed' },
-    { id: 'search', label: 'Search' },
-    { id: 'dashboard', label: 'Lists' },
+    { id: 'home', label: 'nav.home' },
+    { id: 'focus', label: 'nav.focus' },
+    { id: 'today', label: 'nav.today' },
+    { id: 'all', label: 'nav.all' },
+    { id: 'completed', label: 'nav.completed' },
+    { id: 'search', label: 'nav.search' },
+    { id: 'dashboard', label: 'nav.lists' },
   ]
 
   async function addList() {
@@ -89,14 +90,14 @@
       <button
         class="nav-item" class:active={view === item.id}
         onclick={() => onNavigate(item.id)}>
-        {item.label}
+        {t(item.label)}
       </button>
     {/each}
   </nav>
 
   <div class="section-head">
-    <span>Lists</span>
-    <button class="mini" title="New list" onclick={() => { addingList = true }}>+</button>
+    <span>{t('nav.lists')}</span>
+    <button class="mini" title={t('nav.newList')} onclick={() => { addingList = true }}>+</button>
   </div>
 
   <div class="lists" role="list">
@@ -122,15 +123,15 @@
             {#if l.outstanding > 0}<span class="count">{l.outstanding}</span>{/if}
           </button>
           <span class="row-actions">
-            <button class="mini" title="Rename" onclick={() => { renamingID = l.id; renameText = l.name }}>✎</button>
-            <button class="mini danger" title="Delete" onclick={() => confirmDeleteID = l.id}>×</button>
+            <button class="mini" title={t('lists.rename')} onclick={() => { renamingID = l.id; renameText = l.name }}>✎</button>
+            <button class="mini danger" title={t('lists.delete')} onclick={() => confirmDeleteID = l.id}>×</button>
           </span>
         {/if}
         {#if confirmDeleteID === l.id}
           <div class="confirm">
-            <p>Delete “{l.name}” and all its tasks? Completed tasks are removed too.</p>
-            <button class="danger" onclick={() => deleteList(l)}>Delete</button>
-            <button onclick={() => confirmDeleteID = null}>Cancel</button>
+            <p>{t('lists.deleteTitle', { name: l.name })}</p>
+            <button class="danger" onclick={() => deleteList(l)}>{t('lists.delete')}</button>
+            <button onclick={() => confirmDeleteID = null}>{t('lists.cancel')}</button>
           </div>
         {/if}
       </div>
@@ -139,7 +140,7 @@
   </div>
 
   {#if addingList}
-    <input class="new-list" placeholder="List name…" bind:value={newListName} autofocus
+    <input class="new-list" placeholder={t('lists.name')} bind:value={newListName} autofocus
       onkeydown={(e) => { if (e.key === 'Enter') addList(); if (e.key === 'Escape') { addingList = false; newListName = '' } }}
       onblur={addList} />
   {/if}
@@ -147,10 +148,10 @@
   <div class="spacer"></div>
   <div class="foot">
     <button class="nav-item theme" onclick={flipTheme} title="Toggle light/dark">
-      {theme === 'dark' ? '☾ Dark' : '☀ Light'}
+      {theme === 'dark' ? t('lists.dark') : t('lists.light')}
     </button>
     <button class="nav-item settings" class:active={view === 'settings'} onclick={() => onNavigate('settings')}>
-      Settings
+      {t('nav.settings')}
     </button>
   </div>
 </aside>

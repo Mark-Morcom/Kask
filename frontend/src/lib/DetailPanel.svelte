@@ -1,5 +1,6 @@
 <script>
   import { TaskService } from './api.js'
+  import { t as tr } from '../i18n/index.svelte.js'
 
   let {
     taskId,
@@ -54,7 +55,7 @@
       onChanged?.()
     } catch (e) {
       err = detail.task.completedAt ? String(e?.message ?? e)
-        : 'This task has incomplete subtasks — finish them first.'
+        : tr('detail.blocked')
     }
   }
 
@@ -111,7 +112,7 @@
   async function completeChild(t) {
     err = ''
     try { await TaskService.CompleteTask(t.id) }
-    catch (e) { err = `“${t.title}” has incomplete subtasks.` ; return }
+    catch (e) { err = tr('tasklist.blocked', { title: t.title }); return }
     await load(detail.task.id); onChanged?.()
   }
 
@@ -151,33 +152,33 @@
 
     <div class="title-row">
       <input type="checkbox" checked={!!detail.task.completedAt}
-        title={detail.task.completedAt ? 'Reopen' : 'Complete'}
+        title={detail.task.completedAt ? tr('detail.reopen') : tr('tasklist.complete')}
         onchange={toggleComplete} />
       <input class="title-in" class:done={detail.task.completedAt} bind:value={title}
         oninput={() => dirty = true} onblur={save}
         onkeydown={(e) => e.key === 'Enter' && e.target.blur()} />
     </div>
 
-    <textarea class="desc" placeholder="Notes, instructions to yourself, context…" rows="4"
+    <textarea class="desc" placeholder={tr('detail.description')} rows="4"
       bind:value={description} oninput={() => dirty = true} onblur={save}></textarea>
 
     <div class="fields">
-      <label>Due
+      <label>{tr('detail.due')}
         <span class="due-wrap">
-          <input type="text" class="due-in" placeholder="e.g. next friday 6pm" bind:value={dueDate}
+          <input type="text" class="due-in" placeholder={tr('detail.duePlaceholder')} bind:value={dueDate}
             onchange={() => { dirty = true; save() }} />
-          <button class="post" title="Postpone 1 day" onclick={() => postpone(1)}>+1d</button>
-          <button class="post" title="Postpone 1 week" onclick={() => postpone(7)}>+1w</button>
+          <button class="post" title={tr('detail.postpone1')} onclick={() => postpone(1)}>+1d</button>
+          <button class="post" title={tr('detail.postpone7')} onclick={() => postpone(7)}>+1w</button>
         </span>
       </label>
-      <label>Priority
+      <label>{tr('detail.priority')}
         <select bind:value={priority} onchange={() => { dirty = true; save() }}>
-          <option value={0}>Low</option>
-          <option value={1}>Normal</option>
-          <option value={2}>High</option>
+          <option value={0}>{tr('detail.prio.low')}</option>
+          <option value={1}>{tr('detail.prio.normal')}</option>
+          <option value={2}>{tr('detail.prio.high')}</option>
         </select>
       </label>
-      <label>List
+      <label>{tr('detail.list')}
         <select value={detail.task.listId} onchange={moveToList}>
           {#each lists as l}<option value={l.id}>{l.name}</option>{/each}
         </select>
@@ -185,29 +186,29 @@
     </div>
 
     <button class="focus-toggle" class:on={detail.task.isFocus} onclick={toggleFocus}>
-      {detail.task.isFocus ? '★ In today’s focus' : '☆ Focus on this today'}
+      {detail.task.isFocus ? tr('detail.focusOn') : tr('detail.focusOff')}
     </button>
 
     <div class="sub-head">
-      <span>Subtasks
+      <span>{tr('detail.subtasks')}
         {#if detail.children.length + detail.completed.length > 0}
-          <em>{detail.completed.length}/{detail.children.length + detail.completed.length} done</em>
+          <em>{tr('detail.doneOf', { done: detail.completed.length, total: detail.children.length + detail.completed.length })}</em>
         {/if}
       </span>
       <span>
-        <button class="mini" onclick={() => { breakingDown = true; stepsText = '' }}>Break down…</button>
-        <button class="mini" onclick={() => addingSub = true}>+ Add</button>
+        <button class="mini" onclick={() => { breakingDown = true; stepsText = '' }}>{tr('detail.breakdown')}</button>
+        <button class="mini" onclick={() => addingSub = true}>{tr('detail.add')}</button>
       </span>
     </div>
 
     {#if breakingDown}
       <div class="breakdown">
-        <p class="hint">Write the steps — one per line. Edit or delete lines before saving.</p>
+        <p class="hint">{tr('detail.breakdownHint')}</p>
         <textarea class="steps-in" rows="5" bind:value={stepsText} autofocus
           placeholder="Remove rubbish&#10;Collect dirty laundry&#10;Vacuum floor"></textarea>
         <div class="bd-actions">
-          <button class="save" onclick={saveBreakdown}>Add steps</button>
-          <button class="mini" onclick={() => breakingDown = false}>Cancel</button>
+          <button class="save" onclick={saveBreakdown}>{tr('detail.addSteps')}</button>
+          <button class="mini" onclick={() => breakingDown = false}>{tr('detail.cancel')}</button>
         </div>
       </div>
     {/if}
@@ -222,14 +223,14 @@
       {/each}
 
       {#if addingSub}
-        <input class="add-input" placeholder="Subtask name…" bind:value={newSub} autofocus
+        <input class="add-input" placeholder={tr('detail.subtaskName')} bind:value={newSub} autofocus
           onkeydown={(e) => { if (e.key === 'Enter') addSub(); if (e.key === 'Escape') { addingSub=false; newSub='' } }}
           onblur={() => { if (!newSub.trim()) addingSub = false; else addSub() }} />
       {/if}
 
       {#if detail.completed.length}
         <button class="done-toggle" onclick={() => showCompleted = !showCompleted}>
-          {showCompleted ? '▾' : '▸'} Completed ({detail.completed.length})
+          {showCompleted ? '▾' : '▸'} {tr('detail.completedSection', { n: detail.completed.length })}
         </button>
         {#if showCompleted}
           {#each detail.completed as c (c.id)}
@@ -243,12 +244,12 @@
     </div>
 
     <div class="meta">
-      {#if detail.task.completedAt}<div>Completed {fmt(detail.task.completedAt)}</div>{/if}
-      <div>Created {fmt(detail.task.createdAt)}</div>
+      {#if detail.task.completedAt}<div>{tr('detail.completedAt', { ts: fmt(detail.task.completedAt) })}</div>{/if}
+      <div>{tr('detail.createdAt', { ts: fmt(detail.task.createdAt) })}</div>
     </div>
 
     <div class="actions">
-      <button class="danger" onclick={del}>Delete task</button>
+      <button class="danger" onclick={del}>{tr('detail.delete')}</button>
     </div>
   </div>
 </div>

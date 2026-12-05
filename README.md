@@ -65,8 +65,11 @@ productivity scores, streaks or guilt mechanics.
 - **Focus picks** — mark any task ☆ to surface it on the Home screen.
 - **Guided breakdown** — turn an overwhelming task into ordered steps: one
   line each, editable before saving. No AI, no services.
-- **Adjustable text size** and **gentle, optional break reminders**
-  (in-app, dismissible, configurable — never mandatory interruptions).
+- **Adjustable text size**, **spacious density mode**, and **gentle, optional
+  break reminders** (in-app or as OS notifications — never mandatory).
+- **Localisation** — English, Español, Français, Deutsch, Afrikaans
+  (community-review quality; contributions welcome). UI font is **Noto
+  Sans**, bundled for consistent rendering everywhere including Flatpak.
 
 ## Install
 

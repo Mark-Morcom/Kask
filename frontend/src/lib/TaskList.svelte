@@ -1,5 +1,6 @@
 <script>
   import { TaskService } from './api.js'
+  import { t as tr } from '../i18n/index.svelte.js'
   import Self from './TaskList.svelte'
 
   let {
@@ -50,7 +51,7 @@
   async function complete(task) {
     err = ''
     try { await TaskService.CompleteTask(task.id) }
-    catch (e) { err = `“${task.title}” has incomplete subtasks — finish or remove them first.` ; return }
+    catch (e) { err = tr('tasklist.blocked', { title: task.title }) ; return }
     offerUndo?.(`Completed “${task.title}”`, () => TaskService.ReopenTask(task.id))
     await refresh()
   }
@@ -123,11 +124,11 @@
           title={expanded[t.id] ? 'Collapse' : 'Expand'}>
           {expanded[t.id] ? '▾' : '▸'}
         </button>
-        <input type="checkbox" title="Complete" onchange={() => complete(t)} />
+        <input type="checkbox" title={tr('tasklist.complete')} onchange={() => complete(t)} />
         <button class="title" class:high={t.priority === 2} onclick={() => onOpenDetail(t)} title={t.title}>
           {#if t.priority === 2}<span class="bang">!</span>{/if}{t.title}
         </button>
-        <button class="star" class:on={t.isFocus} title={t.isFocus ? 'Remove from today’s focus' : 'Focus on this today'}
+        <button class="star" class:on={t.isFocus} title={t.isFocus ? tr('tasklist.unfocus') : tr('tasklist.focus')}
           onclick={() => toggleFocus(t)}>{t.isFocus ? '★' : '☆'}</button>
         {#if t.dueDate}<span class="due" class:overdue={t.dueDate < today()}>{t.dueDate}</span>{/if}
         {#if t.childCount}
@@ -146,12 +147,12 @@
   {#if showAdd}
     {#if adding}
       <input class="add-input" style="margin-left:{24 + depth*18}px"
-        placeholder="Task name…" bind:value={newTitle} autofocus
+        placeholder={tr('tasklist.placeholder')} bind:value={newTitle} autofocus
         onkeydown={(e) => { if (e.key === 'Enter') add(); if (e.key === 'Escape') { adding=false; newTitle='' } }}
         onblur={() => { if (!newTitle.trim()) adding = false; else add() }} />
     {:else}
       <button class="add-btn" style="margin-left:{depth*18}px" onclick={() => { adding = true }}>
-        ＋ Add task
+        {tr('tasklist.add')}
       </button>
     {/if}
   {/if}

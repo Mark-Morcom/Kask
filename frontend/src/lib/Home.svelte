@@ -1,5 +1,6 @@
 <script>
   import { TaskService } from './api.js'
+  import { t as tr } from '../i18n/index.svelte.js'
 
   let {
     onOpenDetail,     // (task) => {}
@@ -29,12 +30,12 @@
     if (Date.now() - last * 1000 < everyH * 3600e3) return
 
     if (home.lastOpened) {
-      prompt = { text: 'Would you like to continue where you left off?',
-                 action: () => onEnterFocus(home.lastOpened.id), label: 'Continue' }
+      prompt = { text: tr('prompt.continue'),
+                 action: () => onEnterFocus(home.lastOpened.id), label: tr('home.continue') }
     } else if ((home.dueToday?.length || 0) > 0) {
-      prompt = { text: "Would you like to review today's tasks?", action: null }
+      prompt = { text: tr('prompt.review'), action: null }
     } else {
-      prompt = { text: 'Is there anything you need to remember?', action: null }
+      prompt = { text: tr('prompt.remember'), action: null }
     }
     await TaskService.SetSetting('prompt_last_shown', String(Math.floor(Date.now() / 1000)))
   }
@@ -88,7 +89,7 @@
 
 {#if home}
 <div class="home">
-  <h1>Hello.</h1>
+  <h1>{tr('home.greeting')}</h1>
 
   {#if prompt}
     <div class="prompt">
@@ -96,40 +97,41 @@
       {#if prompt.action}
         <button class="ghost" onclick={prompt.action}>{prompt.label}</button>
       {/if}
-      <button class="mini" onclick={dismissPrompt}>Not now</button>
+      <button class="mini" onclick={dismissPrompt}>{tr('prompt.notNow')}</button>
     </div>
   {/if}
 
   {#if home.lastOpened}
     <section class="continue card">
-      <p class="lead">Last time you were looking at</p>
+      <p class="lead">{tr('home.lastOpened')}</p>
       <div class="row">
         <button class="task-link" onclick={() => onOpenDetail(home.lastOpened)}>
           {home.lastOpened.title}
         </button>
-        <button class="ghost" onclick={() => onEnterFocus(home.lastOpened.id)}>Continue</button>
+        <button class="ghost" onclick={() => onEnterFocus(home.lastOpened.id)}>{tr('home.continue')}</button>
       </div>
     </section>
   {/if}
 
   <section class="cap">
-    <span class="cap-label">How is today?</span>
+    <span class="cap-label">{tr('home.capacity')}</span>
     <div class="cap-btns" role="radiogroup" aria-label="Today's capacity">
-      {#each [['low','Take it slowly'],['normal','Usual day'],['high','Good day']] as [v, label]}
-        <button class="cap-btn" class:sel={capacity === v} onclick={() => setCapacity(v)}>{label}</button>
+      {#each [['low','home.cap.low'],['normal','home.cap.normal'],['high','home.cap.high']] as [v, labelKey]}
+        <button class="cap-btn" class:sel={capacity === v} onclick={() => setCapacity(v)}>{tr(labelKey)}</button>
       {/each}
+
     </div>
   </section>
 
   {#if visibleFocus.length}
     <section>
-      <h2>Your focus</h2>
+      <h2>{tr('home.yourFocus')}</h2>
       {#each visibleFocus as t (t.id)}
         <div class="task-row">
-          <input type="checkbox" title="Complete" onchange={() => complete(t)} />
+          <input type="checkbox" title={tr('home.complete')} onchange={() => complete(t)} />
           <button class="task-link" onclick={() => onOpenDetail(t)}>{t.title}</button>
-          <button class="ghost" onclick={() => onEnterFocus(t.id)}>Focus</button>
-          <button class="mini" title="Remove from focus" onclick={() => unfocus(t)}>×</button>
+          <button class="ghost" onclick={() => onEnterFocus(t.id)}>{tr('home.focus')}</button>
+          <button class="mini" title={tr('home.unfocus')} onclick={() => unfocus(t)}>×</button>
         </div>
       {/each}
     </section>
@@ -137,12 +139,12 @@
 
   {#if visibleDue.length}
     <section>
-      <h2>Due today</h2>
+      <h2>{tr('home.dueToday')}</h2>
       {#each visibleDue as t (t.id)}
         <div class="task-row">
-          <input type="checkbox" title="Complete" onchange={() => complete(t)} />
+          <input type="checkbox" title={tr('home.complete')} onchange={() => complete(t)} />
           <button class="task-link" onclick={() => onOpenDetail(t)}>{t.title}</button>
-          <button class="ghost" onclick={() => onEnterFocus(t.id)}>Focus</button>
+          <button class="ghost" onclick={() => onEnterFocus(t.id)}>{tr('home.focus')}</button>
         </div>
       {/each}
     </section>
@@ -150,13 +152,13 @@
 
   {#if overdue.length}
     <section>
-      <h2>Waiting on you — whenever you're ready</h2>
+      <h2>{tr('home.overdue')}</h2>
       {#each (capacity === 'low' ? overdue.slice(0,2) : overdue) as t (t.id)}
         <div class="task-row">
-          <input type="checkbox" title="Complete" onchange={() => complete(t)} />
+          <input type="checkbox" title={tr('home.complete')} onchange={() => complete(t)} />
           <button class="task-link" onclick={() => onOpenDetail(t)}>{t.title}</button>
           <span class="due">{t.dueDate}</span>
-          <button class="mini" title="Postpone to tomorrow" onclick={() => postpone(t)}>Tomorrow →</button>
+          <button class="mini" title={tr('home.postponeTomorrow')} onclick={() => postpone(t)}>{tr('home.postponeTomorrow')}</button>
         </div>
       {/each}
     </section>
@@ -164,7 +166,7 @@
 
   {#if showUpcoming && upcoming.length}
     <section>
-      <h2>Coming up</h2>
+      <h2>{tr('home.upcoming')}</h2>
       {#each upcoming.slice(0, 8) as t (t.id)}
         <div class="task-row">
           <button class="task-link" onclick={() => onOpenDetail(t)}>{t.title}</button>
@@ -175,14 +177,14 @@
   {/if}
 
   <section class="capture">
-    <h2>Anything to remember?</h2>
+    <h2>{tr('home.capturePrompt')}</h2>
     <div class="capture-row">
-      <input class="capture-in" placeholder="Type it and press Enter — organise it later."
+      <input class="capture-in" placeholder={tr('home.capturePlaceholder')}
         bind:value={capture}
         onkeydown={(e) => e.key === 'Enter' && quickCapture()} />
-      <button class="ghost" onclick={quickCapture}>Save</button>
+      <button class="ghost" onclick={quickCapture}>{tr('home.save')}</button>
     </div>
-    {#if captured}<p class="ok">Saved to your Inbox.</p>{/if}
+    {#if captured}<p class="ok">{tr('home.saved')}</p>{/if}
   </section>
 </div>
 {/if}

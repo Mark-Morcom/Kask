@@ -1,5 +1,6 @@
 <script>
   import { TaskService } from './api.js'
+  import { t as tr } from '../i18n/index.svelte.js'
 
   let {
     onExit,           // () => {}
@@ -59,7 +60,7 @@
       if (queue.length) await show(queue[Math.min(idx(), queue.length - 1)] ?? queue[0])
       else { detail = null; await TaskService.SetFocusTaskID(0) }
     } catch {
-      err = 'This task has incomplete subtasks — finish them first, or break it down further.'
+      err = tr('focus.blocked')
     }
   }
 
@@ -71,7 +72,7 @@
 
 <div class="focus">
   <div class="top">
-    <button class="link" onclick={exit}>← Back to everything</button>
+    <button class="link" onclick={exit}>{tr('focus.back')}</button>
   </div>
 
   {#if detail}
@@ -91,16 +92,16 @@
       {/if}
 
       <div class="meta">
-        {#if detail.task.dueDate}<span class="chip">Due {detail.task.dueDate}</span>{/if}
-        {#if detail.task.priority === 2}<span class="chip">High priority</span>{/if}
+        {#if detail.task.dueDate}<span class="chip">{tr('focus.due', { date: detail.task.dueDate })}</span>{/if}
+        {#if detail.task.priority === 2}<span class="chip">{tr('focus.highPriority')}</span>{/if}
       </div>
 
       {#if detail.children.length}
         <div class="steps">
-          <h2>Steps</h2>
+          <h2>{tr('focus.steps')}</h2>
           {#each detail.children as c (c.id)}
             <div class="step">
-              <input type="checkbox" title="Complete step"
+              <input type="checkbox" title={tr('focus.markComplete')}
                 onchange={async () => {
                   try { await TaskService.CompleteTask(c.id) } catch { return }
                   detail = await TaskService.Detail(detail.task.id)
@@ -115,17 +116,17 @@
       {#if err}<p class="err">{err}</p>{/if}
 
       <div class="actions">
-        <button class="done-btn" onclick={complete}>Mark complete</button>
-        <button class="nav" onclick={prev} disabled={idx() <= 0}>← Previous</button>
-        <button class="nav" onclick={next}>Next →</button>
-        <button class="nav" onclick={next} title="Skip for now">Not now</button>
+        <button class="done-btn" onclick={complete}>{tr('focus.markComplete')}</button>
+        <button class="nav" onclick={prev} disabled={idx() <= 0}>{tr('focus.previous')}</button>
+        <button class="nav" onclick={next}>{tr('focus.next')}</button>
+        <button class="nav" onclick={next} title={tr('prompt.notNow')}>{tr('focus.notNow')}</button>
       </div>
     </div>
   {:else}
     <div class="card empty">
-      <p>Nothing to focus on right now.</p>
-      <p class="sub">When you're ready, tasks you mark for focus or that are due will appear here.</p>
-      <button class="link" onclick={exit}>Back to everything</button>
+      <p>{tr('focus.empty')}</p>
+      <p class="sub">{tr('focus.emptyHint')}</p>
+      <button class="link" onclick={exit}>{tr('focus.back')}</button>
     </div>
   {/if}
 </div>
