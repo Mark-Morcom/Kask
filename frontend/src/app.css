@@ -78,6 +78,44 @@ html, body, #app {
 input[type="checkbox"] { accent-color: var(--accent); }
 input, textarea, select { color-scheme: inherit; }
 
+/* Wallpaper presets — Gmail-style background themes. Applied behind the
+   normal light/dark palette; panels keep their surface colours for
+   legibility. Deliberately calm gradients, no imagery. */
+html[data-wall="sunset"] body {
+  background: linear-gradient(135deg, #f4a261 0%, #e76f51 40%, #6d3b5e 100%) fixed;
+}
+html[data-wall="ocean"] body {
+  background: linear-gradient(160deg, #155e75 0%, #0e7490 45%, #164e63 100%) fixed;
+}
+html[data-wall="forest"] body {
+  background: linear-gradient(150deg, #2d4a2b 0%, #4a6741 55%, #1e3320 100%) fixed;
+}
+html[data-wall="dusk"] body {
+  background: linear-gradient(145deg, #2e2a5e 0%, #4a3a7a 50%, #1c1b3a 100%) fixed;
+}
+html[data-wall="dawn"] body {
+  background: linear-gradient(150deg, #e8b4b8 0%, #a77bb0 55%, #5a4a7a 100%) fixed;
+}
+/* Dark theme variants of the same walls — deeper, desaturated. */
+html[data-theme="dark"][data-wall="sunset"] body {
+  background: linear-gradient(135deg, #7a4a28 0%, #5e2f22 45%, #2e1a26 100%) fixed;
+}
+html[data-theme="dark"][data-wall="ocean"] body {
+  background: linear-gradient(160deg, #0c3540 0%, #0a2e3a 50%, #071c26 100%) fixed;
+}
+html[data-theme="dark"][data-wall="forest"] body {
+  background: linear-gradient(150deg, #1a2b18 0%, #243d22 55%, #101b10 100%) fixed;
+}
+html[data-theme="dark"][data-wall="dusk"] body {
+  background: linear-gradient(145deg, #1b1840 0%, #2a2250 55%, #100f24 100%) fixed;
+}
+html[data-theme="dark"][data-wall="dawn"] body {
+  background: linear-gradient(150deg, #5e3a44 0%, #3d2c4e 55%, #241e33 100%) fixed;
+}
+/* Slight transparency on structural surfaces so the wall breathes through. */
+html[data-wall] .sidebar { background: color-mix(in srgb, var(--panel) 88%, transparent); }
+html[data-wall] .panel { background: color-mix(in srgb, var(--card) 92%, transparent); }
+
 /* Adjustable text size (cognitive accessibility) */
 html[data-textsize="large"] body { font-size: 15.5px; }
 html[data-textsize="xlarge"] body { font-size: 17.5px; }

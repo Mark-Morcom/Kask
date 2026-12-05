@@ -165,4 +165,11 @@ export default {
   'focus.elapsed.hr': '{h} Std. bei dieser Aufgabe',
   'focus.elapsed.hrmin': '{h} Std. {m} Min. bei dieser Aufgabe',
   'focus.position': 'Aufgabe {i} von {n}',
+  'settings.wall': 'Hintergrund',
+  'settings.wall.none': 'Keiner',
+  'settings.wall.sunset': 'Sonnenuntergang',
+  'settings.wall.ocean': 'Ozean',
+  'settings.wall.forest': 'Wald',
+  'settings.wall.dusk': 'Abenddämmerung',
+  'settings.wall.dawn': 'Morgendämmerung',
 }

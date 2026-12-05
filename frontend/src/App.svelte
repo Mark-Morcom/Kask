@@ -51,6 +51,7 @@
     appSettings = await TaskService.Settings()
     applyTextSize(appSettings.text_size || 'default')
     applyDensity(appSettings.density || 'default')
+    applyWall(appSettings.wall || 'none')
     applyLocale(appSettings.language || 'default')
   }
 
@@ -65,12 +66,18 @@
     if (v === 'default') document.documentElement.removeAttribute('data-density')
     else document.documentElement.setAttribute('data-density', v)
   }
+  const walls = ['none', 'sunset', 'ocean', 'forest', 'dusk', 'dawn']
+  function applyWall(v) {
+    if (v === 'none' || v === 'default') document.documentElement.removeAttribute('data-wall')
+    else document.documentElement.setAttribute('data-wall', v)
+  }
 
   async function setPref(key, value) {
     appSettings = { ...appSettings, [key]: value }
     await TaskService.SetSetting(key, value)
     if (key === 'text_size') applyTextSize(value)
     if (key === 'density') applyDensity(value)
+    if (key === 'wall') applyWall(value)
     if (key === 'language') applyLocale(value)
   }
 
@@ -365,6 +372,16 @@
             <option value="spacious">{tr('settings.spacing.spacious')}</option>
           </select>
         </label>
+        <div class="srow col">
+          <span>{tr('settings.wall')}</span>
+          <div class="swatches">
+            {#each walls as w}
+              <button class="swatch" class:sel={(appSettings.wall || 'none') === w}
+                data-wall={w} title={tr('settings.wall.' + w)}
+                onclick={() => setPref('wall', w)}></button>
+            {/each}
+          </div>
+        </div>
         <label class="srow">{tr('settings.language')}
           <select value={appSettings.language || 'default'}
             onchange={(e) => setPref('language', e.target.value)}>
@@ -509,6 +526,21 @@
   }
   .srow select { border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; font-size: 12.5px; background: var(--card); }
   .version { margin-top: 24px; font-size: 11.5px; color: var(--mute); }
+  .srow.col { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .swatches { display: flex; gap: 8px; }
+  .swatch {
+    width: 44px; height: 30px; border-radius: 6px; cursor: pointer;
+    border: 2px solid var(--line); padding: 0;
+  }
+  .swatch:hover { border-color: var(--mute); }
+  .swatch.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .swatch[data-wall="none"] { background: var(--panel); }
+  .swatch[data-wall="none"]::after { content: '∅'; color: var(--mute); font-size: 12px; }
+  .swatch[data-wall="sunset"] { background: linear-gradient(135deg, #f4a261, #e76f51, #6d3b5e); }
+  .swatch[data-wall="ocean"]  { background: linear-gradient(160deg, #155e75, #0e7490, #164e63); }
+  .swatch[data-wall="forest"] { background: linear-gradient(150deg, #2d4a2b, #4a6741, #1e3320); }
+  .swatch[data-wall="dusk"]   { background: linear-gradient(145deg, #2e2a5e, #4a3a7a, #1c1b3a); }
+  .swatch[data-wall="dawn"]   { background: linear-gradient(150deg, #e8b4b8, #a77bb0, #5a4a7a); }
   .mini-btn {
     border: 1px solid var(--line); background: none; border-radius: 5px;
     padding: 3px 12px; font-size: 12px; cursor: pointer; color: var(--mute);

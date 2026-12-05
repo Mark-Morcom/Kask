@@ -178,4 +178,11 @@ export default {
   'focus.elapsed.hr': '{h}h on this task',
   'focus.elapsed.hrmin': '{h}h {m}m on this task',
   'focus.position': 'Task {i} of {n}',
+  'settings.wall': 'Background',
+  'settings.wall.none': 'None',
+  'settings.wall.sunset': 'Sunset',
+  'settings.wall.ocean': 'Ocean',
+  'settings.wall.forest': 'Forest',
+  'settings.wall.dusk': 'Dusk',
+  'settings.wall.dawn': 'Dawn',
 }

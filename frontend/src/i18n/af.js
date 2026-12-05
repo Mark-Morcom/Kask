@@ -165,4 +165,11 @@ export default {
   'focus.elapsed.hr': '{h}u op hierdie taak',
   'focus.elapsed.hrmin': '{h}u {m}m op hierdie taak',
   'focus.position': 'Taak {i} van {n}',
+  'settings.wall': 'Agtergrond',
+  'settings.wall.none': 'Geen',
+  'settings.wall.sunset': 'Sonsondergang',
+  'settings.wall.ocean': 'Oseaan',
+  'settings.wall.forest': 'Woud',
+  'settings.wall.dusk': 'Skemer',
+  'settings.wall.dawn': 'Dagbreek',
 }
