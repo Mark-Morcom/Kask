@@ -74,6 +74,27 @@
     } catch (e) { err = String(e?.message ?? e) }
   }
 
+  // Guided breakdown: type one step per line, edit freely, save all at once.
+  let breakingDown = $state(false)
+  let stepsText = $state('')
+
+  async function saveBreakdown() {
+    const steps = stepsText.split('\n').map(s => s.trim()).filter(Boolean)
+    err = ''
+    try {
+      if (steps.length) await TaskService.Breakdown(detail.task.id, steps)
+      breakingDown = false; stepsText = ''
+      await load(detail.task.id)
+      onChanged?.()
+    } catch (e) { err = String(e?.message ?? e) }
+  }
+
+  async function toggleFocus() {
+    await TaskService.SetFocus(detail.task.id, !detail.task.isFocus)
+    await load(detail.task.id)
+    onChanged?.()
+  }
+
   async function completeChild(t) {
     err = ''
     try { await TaskService.CompleteTask(t.id) }
@@ -146,14 +167,33 @@
       </label>
     </div>
 
+    <button class="focus-toggle" class:on={detail.task.isFocus} onclick={toggleFocus}>
+      {detail.task.isFocus ? '★ In today’s focus' : '☆ Focus on this today'}
+    </button>
+
     <div class="sub-head">
       <span>Subtasks
         {#if detail.children.length + detail.completed.length > 0}
           <em>{detail.completed.length}/{detail.children.length + detail.completed.length} done</em>
         {/if}
       </span>
-      <button class="mini" onclick={() => addingSub = true}>+ Add</button>
+      <span>
+        <button class="mini" onclick={() => { breakingDown = true; stepsText = '' }}>Break down…</button>
+        <button class="mini" onclick={() => addingSub = true}>+ Add</button>
+      </span>
     </div>
+
+    {#if breakingDown}
+      <div class="breakdown">
+        <p class="hint">Write the steps — one per line. Edit or delete lines before saving.</p>
+        <textarea class="steps-in" rows="5" bind:value={stepsText} autofocus
+          placeholder="Remove rubbish&#10;Collect dirty laundry&#10;Vacuum floor"></textarea>
+        <div class="bd-actions">
+          <button class="save" onclick={saveBreakdown}>Add steps</button>
+          <button class="mini" onclick={() => breakingDown = false}>Cancel</button>
+        </div>
+      </div>
+    {/if}
 
     <div class="subs">
       {#each detail.children as c (c.id)}
@@ -244,4 +284,21 @@
   .actions { border-top: 1px solid var(--line); padding-top: 12px; }
   .danger { border: 1px solid var(--danger-line); background: var(--danger-bg); color: var(--danger); padding: 5px 12px; border-radius: 5px; cursor: pointer; }
   .mini { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 12px; }
+  .focus-toggle {
+    align-self: flex-start; border: 1px solid var(--line); background: var(--card);
+    border-radius: 999px; padding: 4px 14px; font-size: 12.5px; cursor: pointer; color: var(--mute);
+  }
+  .focus-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  .focus-toggle.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .breakdown { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+  .breakdown .hint { margin: 0; font-size: 12px; color: var(--mute); }
+  .steps-in {
+    width: 100%; resize: vertical; border: 1px solid var(--line); border-radius: 5px;
+    padding: 6px 8px; font-size: 13px; font-family: inherit; background: var(--card);
+  }
+  .bd-actions { display: flex; align-items: center; gap: 8px; }
+  .bd-actions .save {
+    background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 5px;
+    padding: 5px 14px; font-size: 12.5px; cursor: pointer;
+  }
 </style>

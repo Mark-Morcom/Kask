@@ -1,0 +1,174 @@
+<script>
+  import { TaskService } from './api.js'
+
+  let {
+    onExit,           // () => {}
+    onChanged,        // () => {}
+  } = $props()
+
+  let detail = $state(null)
+  let queue = $state([])
+  let err = $state('')
+
+  $effect(() => { init() })
+
+  async function init() {
+    const h = await TaskService.Home()
+    // Suggested sequence: focus picks, then due today, then overdue — no forced order.
+    const seen = new Set()
+    queue = [...h.focusTasks, ...h.dueToday, ...h.overdue]
+      .filter(t => !seen.has(t.id) && seen.add(t.id))
+      .map(t => t.id)
+    let id = h.focusTaskId
+    if (!id) {
+      if (h.lastOpened) id = h.lastOpened.id
+      else if (queue.length) id = queue[0]
+    }
+    if (id) await show(id)
+  }
+
+  async function show(id) {
+    err = ''
+    try {
+      detail = await TaskService.Detail(id)
+      await TaskService.SetFocusTaskID(id)
+      if (!queue.includes(id)) queue = [id, ...queue]
+    } catch (e) {
+      // Task was deleted or completed elsewhere — step off it.
+      queue = queue.filter(x => x !== id)
+      if (queue.length) await show(queue[0])
+      else { detail = null; await TaskService.SetFocusTaskID(0) }
+    }
+  }
+
+  function idx() { return detail ? queue.indexOf(detail.task.id) : -1 }
+
+  async function prev() { const i = idx(); if (i > 0) await show(queue[i - 1]) }
+  async function next() {
+    const i = idx()
+    if (i >= 0 && i < queue.length - 1) await show(queue[i + 1])
+    else if (i < 0 && queue.length) await show(queue[0])
+  }
+
+  async function complete() {
+    err = ''
+    try {
+      await TaskService.CompleteTask(detail.task.id)
+      queue = queue.filter(x => x !== detail.task.id)
+      onChanged?.()
+      if (queue.length) await show(queue[Math.min(idx(), queue.length - 1)] ?? queue[0])
+      else { detail = null; await TaskService.SetFocusTaskID(0) }
+    } catch {
+      err = 'This task has incomplete subtasks — finish them first, or break it down further.'
+    }
+  }
+
+  async function exit() {
+    await TaskService.SetFocusTaskID(0)
+    onExit?.()
+  }
+</script>
+
+<div class="focus">
+  <div class="top">
+    <button class="link" onclick={exit}>← Back to everything</button>
+  </div>
+
+  {#if detail}
+    <div class="card">
+      {#if detail.breadcrumb.length}
+        <p class="ctx">
+          {detail.listName} {#each detail.breadcrumb as b}/ {b.title} {/each}
+        </p>
+      {:else}
+        <p class="ctx">{detail.listName}</p>
+      {/if}
+
+      <h1 class:done={detail.task.completedAt}>{detail.task.title}</h1>
+
+      {#if detail.task.description}
+        <p class="desc">{detail.task.description}</p>
+      {/if}
+
+      <div class="meta">
+        {#if detail.task.dueDate}<span class="chip">Due {detail.task.dueDate}</span>{/if}
+        {#if detail.task.priority === 2}<span class="chip">High priority</span>{/if}
+      </div>
+
+      {#if detail.children.length}
+        <div class="steps">
+          <h2>Steps</h2>
+          {#each detail.children as c (c.id)}
+            <div class="step">
+              <input type="checkbox" title="Complete step"
+                onchange={async () => {
+                  try { await TaskService.CompleteTask(c.id) } catch { return }
+                  detail = await TaskService.Detail(detail.task.id)
+                  onChanged?.()
+                }} />
+              <button class="step-title" onclick={() => show(c.id)}>{c.title}</button>
+            </div>
+          {/each}
+        </div>
+      {/if}
+
+      {#if err}<p class="err">{err}</p>{/if}
+
+      <div class="actions">
+        <button class="done-btn" onclick={complete}>Mark complete</button>
+        <button class="nav" onclick={prev} disabled={idx() <= 0}>← Previous</button>
+        <button class="nav" onclick={next}>Next →</button>
+        <button class="nav" onclick={next} title="Skip for now">Not now</button>
+      </div>
+    </div>
+  {:else}
+    <div class="card empty">
+      <p>Nothing to focus on right now.</p>
+      <p class="sub">When you're ready, tasks you mark for focus or that are due will appear here.</p>
+      <button class="link" onclick={exit}>Back to everything</button>
+    </div>
+  {/if}
+</div>
+
+<style>
+  .focus {
+    position: fixed; inset: 0; z-index: 20;
+    background: var(--paper); display: flex; flex-direction: column;
+    align-items: center; overflow-y: auto;
+  }
+  .top { width: 100%; max-width: 560px; padding: 16px 20px; }
+  .link { border: 0; background: none; color: var(--mute); cursor: pointer; font-size: 13px; }
+  .link:hover { color: var(--accent); }
+  .card {
+    width: 100%; max-width: 560px; margin-top: 4vh; padding: 0 20px 40px;
+  }
+  .card.empty { text-align: center; margin-top: 20vh; }
+  .ctx { font-size: 12px; color: var(--mute); margin: 0 0 6px; }
+  h1 { font-size: 24px; font-weight: 600; margin: 0 0 8px; }
+  h1.done { text-decoration: line-through; color: var(--mute); }
+  .desc { font-size: 15px; line-height: 1.55; color: var(--ink); white-space: pre-wrap; }
+  .meta { display: flex; gap: 8px; margin-top: 10px; }
+  .chip {
+    font-size: 12px; color: var(--mute); border: 1px solid var(--line);
+    border-radius: 999px; padding: 2px 10px;
+  }
+  .steps { margin-top: 18px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--mute); margin: 0 0 6px; }
+  .step { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+  .step-title { flex: 1; text-align: left; border: 0; background: none; cursor: pointer; font-size: 14.5px; color: var(--ink); }
+  .step-title:hover { color: var(--accent); }
+  .err { color: var(--danger); font-size: 13px; margin-top: 12px; }
+  .actions { display: flex; gap: 8px; margin-top: 28px; flex-wrap: wrap; }
+  .done-btn {
+    background: var(--accent); color: var(--accent-ink, #fff); border: 0;
+    border-radius: 6px; padding: 9px 18px; font-size: 14px; cursor: pointer;
+  }
+  .nav {
+    border: 1px solid var(--line); background: var(--card); border-radius: 6px;
+    padding: 9px 16px; font-size: 13px; cursor: pointer; color: var(--ink);
+  }
+  .nav:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav:disabled { opacity: .4; cursor: default; }
+  input[type="checkbox"] { width: 17px; height: 17px; }
+  .sub { color: var(--mute); font-size: 13px; }
+</style>

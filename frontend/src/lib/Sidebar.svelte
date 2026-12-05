@@ -24,11 +24,13 @@
   function flipTheme() { theme = toggleTheme() }
 
   const nav = [
-    { id: 'dashboard', label: 'Dashboard' },
-    { id: 'all', label: 'All Tasks' },
+    { id: 'home', label: 'Home' },
+    { id: 'focus', label: 'Focus Mode' },
     { id: 'today', label: 'Today' },
+    { id: 'all', label: 'All Tasks' },
     { id: 'completed', label: 'Completed' },
     { id: 'search', label: 'Search' },
+    { id: 'dashboard', label: 'Lists' },
   ]
 
   async function addList() {

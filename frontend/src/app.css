@@ -15,6 +15,7 @@
   --dash-line: #cfccc2;
   --accent: #3f6fae;
   --accent-soft: #e8eff7;
+  --accent-ink: #ffffff;
   --danger: #b3352b;
   --danger-bg: #fdf6f5;
   --danger-line: #e2c6c2;
@@ -38,6 +39,7 @@
   --dash-line: #4a463c;
   --accent: #7aa5d8;
   --accent-soft: #26313e;
+  --accent-ink: #10141a;
   --danger: #d97b6f;
   --danger-bg: #33201e;
   --danger-line: #5a3733;
@@ -66,3 +68,7 @@ html, body, #app {
 
 input[type="checkbox"] { accent-color: var(--accent); }
 input, textarea, select { color-scheme: inherit; }
+
+/* Adjustable text size (cognitive accessibility) */
+html[data-textsize="large"] body { font-size: 15.5px; }
+html[data-textsize="xlarge"] body { font-size: 17.5px; }

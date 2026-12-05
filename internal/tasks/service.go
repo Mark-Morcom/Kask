@@ -166,16 +166,19 @@ func (s *Service) TasksIn(listID int64, parentID *int64) ([]Task, error) {
 	out := []Task{}
 	for rows.Next() {
 		var t Task
-		var parent, completed sql.NullInt64
+		var parent, completed, lastOpened sql.NullInt64
 		var due sql.NullString
+		var focus int
 		if err := rows.Scan(&t.ID, &t.ListID, &parent, &t.Title, &t.Description, &due,
 			&t.Priority, &t.SortOrder, &completed, &t.CreatedAt, &t.UpdatedAt,
-			&t.ChildCount, &t.CompletedChildCount); err != nil {
+			&focus, &lastOpened, &t.ChildCount, &t.CompletedChildCount); err != nil {
 			return nil, err
 		}
 		t.ParentID = ns(parent)
 		t.DueDate = nsStr(due)
 		t.CompletedAt = ns(completed)
+		t.LastOpenedAt = ns(lastOpened)
+		t.IsFocus = focus != 0
 		out = append(out, t)
 	}
 	return out, rows.Err()
@@ -255,6 +258,7 @@ ORDER BY t.completed_at DESC`, parentID)
 func (s *Service) Detail(id int64) (TaskDetail, error) {
 	var d TaskDetail
 	var err error
+	s.Opened(id) // continuity: record that this task was viewed
 	d.Task, err = s.taskByID(s.ctx(), s.db.DB(), id)
 	if err != nil {
 		return d, err
@@ -346,14 +350,18 @@ ORDER BY t.completed_at IS NOT NULL, t.updated_at DESC LIMIT 200`, q, q)
 	}
 	for rows.Next() {
 		var t Task
-		var parent, completed sql.NullInt64
+		var parent, completed, lastOpened sql.NullInt64
 		var due sql.NullString
+		var focus int
 		var lname string
 		if err := rows.Scan(&t.ID, &t.ListID, &parent, &t.Title, &t.Description, &due,
-			&t.Priority, &t.SortOrder, &completed, &t.CreatedAt, &t.UpdatedAt, &lname); err != nil {
+			&t.Priority, &t.SortOrder, &completed, &t.CreatedAt, &t.UpdatedAt,
+			&focus, &lastOpened, &lname); err != nil {
 			return nil, err
 		}
 		t.ParentID, t.DueDate, t.CompletedAt = ns(parent), nsStr(due), ns(completed)
+		t.LastOpenedAt = ns(lastOpened)
+		t.IsFocus = focus != 0
 		hits = append(hits, struct {
 			t Task
 			l string

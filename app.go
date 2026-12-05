@@ -55,6 +55,21 @@ func (s *TaskService) ParseDueDate(text string) string {
 	return ""
 }
 
+// ---- cognitive support ----
+
+func (s *TaskService) Home() (tasks.HomeData, error)          { return s.svc.Home() }
+func (s *TaskService) SetCapacity(v string) error             { return s.svc.SetCapacity(v) }
+func (s *TaskService) SetFocus(id int64, on bool) error       { return s.svc.SetFocus(id, on) }
+func (s *TaskService) SetFocusTaskID(id int64) error          { return s.svc.SetFocusTaskID(id) }
+func (s *TaskService) QuickCapture(text string) (tasks.Task, error) {
+	return s.svc.QuickCapture(text)
+}
+func (s *TaskService) Breakdown(parentID int64, steps []string) ([]tasks.Task, error) {
+	return s.svc.Breakdown(parentID, steps)
+}
+func (s *TaskService) Settings() (map[string]string, error) { return s.svc.AllSettings() }
+func (s *TaskService) SetSetting(k, v string) error         { return s.svc.SetSetting(k, v) }
+
 func (s *TaskService) CreateTask(listID int64, parentID *int64, title string) (tasks.Task, error) {
 	return s.svc.CreateTask(listID, parentID, title)
 }

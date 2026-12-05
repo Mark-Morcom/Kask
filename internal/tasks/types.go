@@ -33,6 +33,10 @@ type Task struct {
 	CompletedAt *int64    `json:"completedAt"`
 	CreatedAt   int64     `json:"createdAt"`
 	UpdatedAt   int64     `json:"updatedAt"`
+	// IsFocus marks a task the user has chosen to focus on today.
+	IsFocus bool `json:"isFocus"`
+	// LastOpenedAt is the last time the task's detail was viewed (continuity).
+	LastOpenedAt *int64 `json:"lastOpenedAt"`
 	// Aggregates for display (direct children only)
 	ChildCount          int64 `json:"childCount"`
 	CompletedChildCount int64  `json:"completedChildCount"`

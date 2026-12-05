@@ -1,0 +1,276 @@
+package tasks
+
+import (
+	"database/sql"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+)
+
+// ---------------------------------------------------------------- settings
+
+func (s *Service) Setting(key string) (string, error) {
+	var v string
+	err := s.db.DB().QueryRowContext(s.ctx(),
+		`SELECT value FROM settings WHERE key=?`, key).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return v, err
+}
+
+func (s *Service) SetSetting(key, value string) error {
+	_, err := s.db.DB().ExecContext(s.ctx(),
+		`INSERT INTO settings(key,value,updated_at) VALUES(?,?,?)
+		 ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at`,
+		key, value, now())
+	return err
+}
+
+func (s *Service) AllSettings() (map[string]string, error) {
+	rows, err := s.db.DB().QueryContext(s.ctx(), `SELECT key,value FROM settings`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var k, v string
+		if err := rows.Scan(&k, &v); err != nil {
+			return nil, err
+		}
+		out[k] = v
+	}
+	return out, rows.Err()
+}
+
+// ---------------------------------------------------------------- capacity & focus
+
+// Capacity values: "", "low", "normal", "high". Setting key "capacity".
+// Focus task id is persisted in setting "focus_task_id".
+
+func (s *Service) SetCapacity(v string) error {
+	if v != "low" && v != "normal" && v != "high" && v != "" {
+		return errors.New("invalid capacity")
+	}
+	return s.SetSetting("capacity", v)
+}
+
+// SetFocus marks/unmarks a task as chosen for today's attention.
+func (s *Service) SetFocus(id int64, on bool) error {
+	v := 0
+	if on {
+		v = 1
+	}
+	res, err := s.db.DB().ExecContext(s.ctx(),
+		`UPDATE tasks SET is_focus=?, updated_at=? WHERE id=? AND deleted_at IS NULL`, v, now(), id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// FocusTasks returns active tasks the user marked for today's attention.
+func (s *Service) FocusTasks() ([]Task, error) {
+	rows, err := s.db.DB().QueryContext(s.ctx(), `
+SELECT `+taskCols+` FROM tasks t
+WHERE t.deleted_at IS NULL AND t.completed_at IS NULL AND t.is_focus=1
+ORDER BY t.sort_order, t.id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Task{}
+	for rows.Next() {
+		t, err := scanTask(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
+// ---------------------------------------------------------------- continuity
+
+// Opened records that the user viewed a task (drives "continue where you
+// left off").
+func (s *Service) Opened(id int64) error {
+	_, err := s.db.DB().ExecContext(s.ctx(),
+		`UPDATE tasks SET last_opened_at=? WHERE id=? AND deleted_at IS NULL`, now(), id)
+	return err
+}
+
+// LastOpened returns the most recently viewed active task (nil Task when none).
+func (s *Service) LastOpened() (*Task, error) {
+	row := s.db.DB().QueryRowContext(s.ctx(), `
+SELECT `+taskCols+` FROM tasks t
+WHERE t.deleted_at IS NULL AND t.completed_at IS NULL AND t.last_opened_at IS NOT NULL
+ORDER BY t.last_opened_at DESC, t.id DESC LIMIT 1`)
+	t, err := scanTask(row)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &t, nil
+}
+
+// FocusTaskID / SetFocusTaskID persist the current Focus Mode task.
+func (s *Service) FocusTaskID() (int64, error) {
+	v, err := s.Setting("focus_task_id")
+	if err != nil || v == "" {
+		return 0, err
+	}
+	var id int64
+	_, err = fmt.Sscanf(v, "%d", &id)
+	if err != nil {
+		return 0, nil
+	}
+	return id, nil
+}
+
+func (s *Service) SetFocusTaskID(id int64) error {
+	if id == 0 {
+		return s.SetSetting("focus_task_id", "")
+	}
+	return s.SetSetting("focus_task_id", fmt.Sprintf("%d", id))
+}
+
+// ---------------------------------------------------------------- home & capture
+
+type HomeData struct {
+	LastOpened *Task  `json:"lastOpened"`
+	FocusTasks []Task `json:"focusTasks"`
+	DueToday   []Task `json:"dueToday"`
+	Overdue    []Task `json:"overdue"`
+	Upcoming   []Task `json:"upcoming"`
+	InboxID    int64  `json:"inboxId"`
+	Capacity   string `json:"capacity"`
+	FocusTaskID int64 `json:"focusTaskId"`
+}
+
+// Home gathers everything the simplified landing view needs in one call.
+func (s *Service) Home() (HomeData, error) {
+	var h HomeData
+	var err error
+	h.LastOpened, err = s.LastOpened()
+	if err != nil {
+		return h, err
+	}
+	h.FocusTasks, err = s.FocusTasks()
+	if err != nil {
+		return h, err
+	}
+	today := s.Today()
+	if h.DueToday, err = s.dueOn(today); err != nil {
+		return h, err
+	}
+	if h.Overdue, err = s.DueOnOrBefore(today, true); err != nil {
+		return h, err
+	}
+	if h.Upcoming, err = s.upcoming(today); err != nil {
+		return h, err
+	}
+	h.InboxID, err = s.inboxID()
+	if err != nil {
+		return h, err
+	}
+	h.Capacity, _ = s.Setting("capacity")
+	h.FocusTaskID, _ = s.FocusTaskID()
+	return h, nil
+}
+
+func (s *Service) dueOn(today string) ([]Task, error) {
+	rows, err := s.db.DB().QueryContext(s.ctx(), `
+SELECT `+taskCols+` FROM tasks t
+WHERE t.deleted_at IS NULL AND t.completed_at IS NULL AND t.due_date IS NOT NULL
+  AND date(t.due_date) = ?
+ORDER BY t.sort_order`, today)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Task{}
+	for rows.Next() {
+		t, err := scanTask(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
+// upcoming returns active tasks due in the next 7 days (excluding today).
+func (s *Service) upcoming(today string) ([]Task, error) {
+	week := time.Now().AddDate(0, 0, 7).Format("2006-01-02")
+	rows, err := s.db.DB().QueryContext(s.ctx(), `
+SELECT `+taskCols+` FROM tasks t
+WHERE t.deleted_at IS NULL AND t.completed_at IS NULL AND t.due_date IS NOT NULL
+  AND date(t.due_date) > ? AND date(t.due_date) <= ?
+ORDER BY date(t.due_date), t.sort_order LIMIT 50`, today, week)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Task{}
+	for rows.Next() {
+		t, err := scanTask(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
+// inboxID returns the id of the capture inbox list, creating it lazily.
+func (s *Service) inboxID() (int64, error) {
+	var id int64
+	err := s.db.DB().QueryRowContext(s.ctx(),
+		`SELECT id FROM lists WHERE name='Inbox' AND deleted_at IS NULL LIMIT 1`).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		l, err := s.CreateList("Inbox", "Captured tasks — organise when ready.")
+		if err != nil {
+			return 0, err
+		}
+		return l.ID, nil
+	}
+	return id, err
+}
+
+// QuickCapture saves a task into Inbox with no decisions required.
+func (s *Service) QuickCapture(text string) (Task, error) {
+	id, err := s.inboxID()
+	if err != nil {
+		return Task{}, err
+	}
+	return s.CreateTask(id, nil, text)
+}
+
+// Breakdown creates multiple ordered subtasks under a parent in one shot.
+func (s *Service) Breakdown(parentID int64, steps []string) ([]Task, error) {
+	parent, err := s.taskByID(s.ctx(), s.db.DB(), parentID)
+	if err != nil {
+		return nil, err
+	}
+	out := []Task{}
+	for _, step := range steps {
+		step = strings.TrimSpace(step)
+		if step == "" {
+			continue
+		}
+		t, err := s.CreateTask(parent.ListID, &parentID, step)
+		if err != nil {
+			return out, err
+		}
+		out = append(out, t)
+	}
+	return out, nil
+}

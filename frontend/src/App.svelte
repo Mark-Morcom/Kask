@@ -3,8 +3,11 @@
   import Sidebar from './lib/Sidebar.svelte'
   import TaskList from './lib/TaskList.svelte'
   import DetailPanel from './lib/DetailPanel.svelte'
+  import Home from './lib/Home.svelte'
+  import FocusMode from './lib/FocusMode.svelte'
 
-  let view = $state('dashboard')
+  let view = $state('home')
+  let focusMode = $state(false)
   let lists = $state([])
   let selectedListID = $state(null)
 
@@ -40,6 +43,41 @@
   // settings
   let dbPath = $state('')
   let msg = $state('')
+  let appSettings = $state({})
+
+  async function loadSettings() {
+    appSettings = await TaskService.Settings()
+    applyTextSize(appSettings.text_size || 'default')
+  }
+
+  function applyTextSize(v) {
+    if (v === 'default') document.documentElement.removeAttribute('data-textsize')
+    else document.documentElement.setAttribute('data-textsize', v)
+  }
+
+  async function setPref(key, value) {
+    appSettings = { ...appSettings, [key]: value }
+    await TaskService.SetSetting(key, value)
+    if (key === 'text_size') applyTextSize(value)
+  }
+
+  // Gentle in-app break reminder (optional, user-configured, dismissible).
+  let breakMsg = $state(false)
+  let breakTimer = null
+  function armBreakReminder() {
+    clearInterval(breakTimer)
+    breakTimer = null
+    if (appSettings.break_enabled !== '1') return
+    const mins = parseInt(appSettings.break_interval_min || '45') || 45
+    breakTimer = setInterval(() => {
+      if (!focusMode || appSettings.break_in_focus === '1') breakMsg = true
+    }, mins * 60000)
+  }
+  function postponeBreak() {
+    breakMsg = false
+    if (breakTimer) { clearInterval(breakTimer); armBreakReminder() }
+  }
+  $effect(() => { armBreakReminder(); return () => clearInterval(breakTimer) })
 
   let refreshKey = $state(0) // bump to force TaskList reloads
 
@@ -73,8 +111,9 @@
     if (v === 'all') allTasks = await TaskService.AllTasks()
     if (v === 'completed') archived = await TaskService.Completed()
     if (v === 'today') await loadToday()
-    if (v === 'settings') dbPath = await BackupService.DatabasePath()
+    if (v === 'settings') { dbPath = await BackupService.DatabasePath(); await loadSettings() }
     if (v === 'search') { results = null; query = '' }
+    if (v === 'focus') { focusMode = true; view = 'home' }
   }
 
   function selectList(l) {
@@ -133,7 +172,12 @@
     return [...m.values()].filter(g => g.roots.length)
   })
 
-  $effect(() => { refreshLists() })
+  function enterFocus(taskId) {
+    if (taskId) TaskService.SetFocusTaskID(taskId)
+    focusMode = true
+  }
+
+  $effect(() => { refreshLists(); loadSettings() })
 </script>
 
 <div class="app">
@@ -144,7 +188,10 @@
     onListsChanged={refresh} />
 
   <main>
-    {#if view === 'dashboard'}
+    {#if view === 'home'}
+      <Home onOpenDetail={openDetail} onEnterFocus={enterFocus} onChanged={refresh} />
+
+    {:else if view === 'dashboard'}
       <h1>Dashboard</h1>
       <div class="dash">
         <section>
@@ -240,6 +287,39 @@
     {:else if view === 'settings'}
       <h1>Settings</h1>
       <div class="settings">
+        <h2>Comfort</h2>
+        <label class="srow">Text size
+          <select value={appSettings.text_size || 'default'}
+            onchange={(e) => setPref('text_size', e.target.value)}>
+            <option value="default">Default</option>
+            <option value="large">Large</option>
+            <option value="xlarge">Extra large</option>
+          </select>
+        </label>
+
+        <h2>Break reminders</h2>
+        <label class="srow">Suggest a break
+          <input type="checkbox" checked={appSettings.break_enabled === '1'}
+            onchange={(e) => setPref('break_enabled', e.target.checked ? '1' : '0')} />
+        </label>
+        {#if appSettings.break_enabled === '1'}
+          <label class="srow">Every
+            <select value={appSettings.break_interval_min || '45'}
+              onchange={(e) => setPref('break_interval_min', e.target.value)}>
+              <option value="25">25 minutes</option>
+              <option value="45">45 minutes</option>
+              <option value="60">60 minutes</option>
+              <option value="90">90 minutes</option>
+            </select>
+          </label>
+          <label class="srow">Remind me during Focus Mode
+            <input type="checkbox" checked={appSettings.break_in_focus === '1'}
+              onchange={(e) => setPref('break_in_focus', e.target.checked ? '1' : '0')} />
+          </label>
+          <p class="hint">Breaks are gentle, in-app suggestions — never mandatory.</p>
+        {/if}
+
+        <h2>Data</h2>
         <p class="path">Database: <code>{dbPath}</code></p>
         <div class="row">
           <button onclick={backup}>Create backup…</button>
@@ -252,9 +332,21 @@
     {/if}
   </main>
 
-  {#if detailID}
+  {#if detailID && !focusMode}
     <DetailPanel taskId={detailID} {lists}
       onClose={closeDetail} onNavigate={panelNavigate} onChanged={refresh} />
+  {/if}
+
+  {#if focusMode}
+    <FocusMode onExit={() => { focusMode = false; refresh() }} onChanged={refresh} />
+  {/if}
+
+  {#if breakMsg && !focusMode}
+    <div class="break-toast">
+      <span>Would you like to take a break?</span>
+      <button onclick={postponeBreak}>Later</button>
+      <button onclick={() => breakMsg = false}>Dismiss</button>
+    </div>
   {/if}
 </div>
 
@@ -301,6 +393,22 @@
   .settings .row button:hover { border-color: var(--accent); color: var(--accent); }
   .msg { background: var(--ok-bg); border: 1px solid var(--ok-line); padding: 7px 12px; border-radius: 6px; font-size: 12.5px; }
   .hint { font-size: 12px; color: var(--mute); }
+  .srow {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; padding: 6px 0; max-width: 320px;
+  }
+  .srow select { border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; font-size: 12.5px; background: var(--card); }
+  .break-toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 10px; z-index: 30;
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 16px; font-size: 13.5px; box-shadow: 0 4px 18px rgba(0,0,0,.12);
+  }
+  .break-toast button {
+    border: 1px solid var(--line); background: none; border-radius: 5px;
+    padding: 3px 12px; font-size: 12.5px; cursor: pointer; color: var(--ink);
+  }
+  .break-toast button:hover { border-color: var(--accent); color: var(--accent); }
   .hbtn {
     float: right; border: 0; background: none; color: var(--accent);
     font-size: 11px; text-transform: none; letter-spacing: 0; cursor: pointer;

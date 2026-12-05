@@ -16,20 +16,25 @@ var (
 )
 
 const taskCols = `t.id, t.list_id, t.parent_id, t.title, t.description, t.due_date,
-	t.priority, t.sort_order, t.completed_at, t.created_at, t.updated_at`
+	t.priority, t.sort_order, t.completed_at, t.created_at, t.updated_at,
+	t.is_focus, t.last_opened_at`
 
 func scanTask(row interface{ Scan(...any) error }) (Task, error) {
 	var t Task
-	var parent, completed sql.NullInt64
+	var parent, completed, lastOpened sql.NullInt64
 	var due sql.NullString
+	var focus int
 	err := row.Scan(&t.ID, &t.ListID, &parent, &t.Title, &t.Description, &due,
-		&t.Priority, &t.SortOrder, &completed, &t.CreatedAt, &t.UpdatedAt)
+		&t.Priority, &t.SortOrder, &completed, &t.CreatedAt, &t.UpdatedAt,
+		&focus, &lastOpened)
 	if err != nil {
 		return t, err
 	}
 	t.ParentID = ns(parent)
 	t.DueDate = nsStr(due)
 	t.CompletedAt = ns(completed)
+	t.LastOpenedAt = ns(lastOpened)
+	t.IsFocus = focus != 0
 	return t, nil
 }
 

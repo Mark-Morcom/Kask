@@ -1,14 +1,19 @@
 # Kask
 
-A lightweight, local-first, cross-platform desktop task manager — inspired by
-Remember The Milk — built around **unlimited hierarchical task nesting** and a
-calm, cognitively-accessible interface.
+A lightweight, local-first, cross-platform desktop application that helps
+people whose cognitive abilities have been affected by neurological conditions
+or acquired brain injury manage everyday life with greater independence.
+
+Kask provides external support for memory, planning, organisation, task
+initiation, attention, continuity and goal management — built on an
+**unlimited hierarchical task engine** inspired by Remember The Milk.
 
 Single-user. Fully offline. No accounts, no cloud, no subscriptions. All data
 lives in a local SQLite database on your machine.
 
 > **Status:** early development. The core task engine is complete and tested;
-> a cognitive-accessibility layer is in active development.
+> the cognitive-support experience is in active development — see
+> [docs/MISSION.md](docs/MISSION.md).
 
 ## Features
 
@@ -30,6 +35,22 @@ lives in a local SQLite database on your machine.
 - **Local backup & restore** — one consistent SQLite file, validated restore,
   automatic safety copies.
 - **Offline-first** — works with no network at all.
+
+### Cognitive support
+
+- **Home** — a calm landing view: what you were last doing, a daily capacity
+  selector (*take it slowly / usual day / good day*), your chosen focus tasks,
+  what's due, what's waiting, and what's coming up — never the whole backlog.
+- **Quick capture** — one field, one Enter. Saved to an Inbox list; organise
+  later. Nothing is required but the words.
+- **Focus Mode** — one task at a time: context, steps, due date, plus
+  previous / next / *not now* navigation. Your place is remembered across
+  restarts.
+- **Focus picks** — mark any task ☆ to surface it on the Home screen.
+- **Guided breakdown** — turn an overwhelming task into ordered steps: one
+  line each, editable before saving. No AI, no services.
+- **Adjustable text size** and **gentle, optional break reminders**
+  (in-app, dismissible, configurable — never mandatory interruptions).
 
 ## Install
 
@@ -90,7 +111,8 @@ go test ./internal/...
 Covers the completion engine at arbitrary depth, reopen cascades,
 reopen-on-new-child, cycle prevention, subtree-preserving moves, ordering,
 archive/restore, search, due-date filters (including datetimes),
-natural-language parsing, backup/restore and cross-restart persistence.
+natural-language parsing, settings/focus/continuity/breakdown/capture,
+backup/restore and cross-restart persistence.
 
 ## Architecture
 
@@ -99,6 +121,8 @@ main.go               Wails v3 entrypoint, per-OS data dir, asset embed
 app.go                Go→JS bridge services (TaskService, BackupService)
 internal/db/          SQLite: pragmas, migrations, VACUUM INTO backups, restore
 internal/tasks/       hierarchy + completion engine + queries + NL date parsing
+                      + cognitive-support service (settings, focus, continuity,
+                      capacity, home data, quick capture, breakdown)
 frontend/             Svelte 5 + Vite + Tailwind 4; generated Wails bindings
 build/                icons + packaging assets (AppImage, deb, Flatpak, NSIS…)
 ```
@@ -112,9 +136,15 @@ build/                icons + packaging assets (AppImage, deb, Flatpak, NSIS…)
 
 ## Roadmap
 
-A cognitive-support layer is in development (see the v1 accessibility brief):
-optional simplified mode, daily capacity selection, focus mode, guided task
-breakdown, gentle prompts and break reminders — all optional, all offline.
+Cognitive support is the foundation of Kask (see
+[docs/MISSION.md](docs/MISSION.md) and [docs/AUDIT.md](docs/AUDIT.md)).
+Implemented so far: cognitive home, capacity selector, focus picks, Focus
+Mode with persisted position, guided breakdown, quick capture, last-opened
+continuity, adjustable text size, in-app break reminders.
+
+Still to come: native OS notifications (investigating Wails v3 support —
+platform limitations will be documented rather than claimed), further
+personalisation, and usability testing with the people Kask is designed for.
 
 ## License
 

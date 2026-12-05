@@ -1,0 +1,184 @@
+<script>
+  import { TaskService } from './api.js'
+
+  let {
+    onOpenDetail,     // (task) => {}
+    onEnterFocus,     // (taskId) => {}
+    onChanged,        // () => {}
+  } = $props()
+
+  let home = $state(null)
+  let capture = $state('')
+  let captured = $state(false)
+
+  $effect(() => { load() })
+  async function load() { home = await TaskService.Home() }
+
+  async function setCapacity(v) {
+    await TaskService.SetCapacity(v)
+    await load()
+  }
+
+  async function quickCapture() {
+    const t = capture.trim()
+    if (!t) return
+    await TaskService.QuickCapture(t)
+    capture = ''; captured = true
+    setTimeout(() => captured = false, 3000)
+    onChanged?.()
+  }
+
+  async function unfocus(t) {
+    await TaskService.SetFocus(t.id, false)
+    await load()
+    onChanged?.()
+  }
+
+  async function complete(t) {
+    try { await TaskService.CompleteTask(t.id) } catch { return }
+    await load()
+    onChanged?.()
+  }
+
+  const capacity = $derived(home?.capacity || 'normal')
+  const focusTasks = $derived(home?.focusTasks ?? [])
+  const dueToday = $derived(home?.dueToday ?? [])
+  const overdue = $derived(home?.overdue ?? [])
+  const upcoming = $derived(home?.upcoming ?? [])
+
+  // Capacity shapes how much is shown. Low = a short, calm list.
+  const visibleFocus = $derived(capacity === 'low' ? focusTasks.slice(0, 3) : focusTasks)
+  const visibleDue = $derived(capacity === 'low' ? dueToday.slice(0, 3) : dueToday)
+  const showUpcoming = $derived(capacity !== 'low')
+</script>
+
+{#if home}
+<div class="home">
+  <h1>Hello.</h1>
+
+  {#if home.lastOpened}
+    <section class="continue card">
+      <p class="lead">Last time you were looking at</p>
+      <div class="row">
+        <button class="task-link" onclick={() => onOpenDetail(home.lastOpened)}>
+          {home.lastOpened.title}
+        </button>
+        <button class="ghost" onclick={() => onEnterFocus(home.lastOpened.id)}>Continue</button>
+      </div>
+    </section>
+  {/if}
+
+  <section class="cap">
+    <span class="cap-label">How is today?</span>
+    <div class="cap-btns" role="radiogroup" aria-label="Today's capacity">
+      {#each [['low','Take it slowly'],['normal','Usual day'],['high','Good day']] as [v, label]}
+        <button class="cap-btn" class:sel={capacity === v} onclick={() => setCapacity(v)}>{label}</button>
+      {/each}
+    </div>
+  </section>
+
+  {#if visibleFocus.length}
+    <section>
+      <h2>Your focus</h2>
+      {#each visibleFocus as t (t.id)}
+        <div class="task-row">
+          <input type="checkbox" title="Complete" onchange={() => complete(t)} />
+          <button class="task-link" onclick={() => onOpenDetail(t)}>{t.title}</button>
+          <button class="ghost" onclick={() => onEnterFocus(t.id)}>Focus</button>
+          <button class="mini" title="Remove from focus" onclick={() => unfocus(t)}>×</button>
+        </div>
+      {/each}
+    </section>
+  {/if}
+
+  {#if visibleDue.length}
+    <section>
+      <h2>Due today</h2>
+      {#each visibleDue as t (t.id)}
+        <div class="task-row">
+          <input type="checkbox" title="Complete" onchange={() => complete(t)} />
+          <button class="task-link" onclick={() => onOpenDetail(t)}>{t.title}</button>
+          <button class="ghost" onclick={() => onEnterFocus(t.id)}>Focus</button>
+        </div>
+      {/each}
+    </section>
+  {/if}
+
+  {#if overdue.length}
+    <section>
+      <h2>Waiting on you — whenever you're ready</h2>
+      {#each (capacity === 'low' ? overdue.slice(0,2) : overdue) as t (t.id)}
+        <div class="task-row">
+          <input type="checkbox" title="Complete" onchange={() => complete(t)} />
+          <button class="task-link" onclick={() => onOpenDetail(t)}>{t.title}</button>
+          <span class="due">{t.dueDate}</span>
+        </div>
+      {/each}
+    </section>
+  {/if}
+
+  {#if showUpcoming && upcoming.length}
+    <section>
+      <h2>Coming up</h2>
+      {#each upcoming.slice(0, 8) as t (t.id)}
+        <div class="task-row">
+          <button class="task-link" onclick={() => onOpenDetail(t)}>{t.title}</button>
+          <span class="due">{t.dueDate}</span>
+        </div>
+      {/each}
+    </section>
+  {/if}
+
+  <section class="capture">
+    <h2>Anything to remember?</h2>
+    <div class="capture-row">
+      <input class="capture-in" placeholder="Type it and press Enter — organise it later."
+        bind:value={capture}
+        onkeydown={(e) => e.key === 'Enter' && quickCapture()} />
+      <button class="ghost" onclick={quickCapture}>Save</button>
+    </div>
+    {#if captured}<p class="ok">Saved to your Inbox.</p>{/if}
+  </section>
+</div>
+{/if}
+
+<style>
+  .home { max-width: 560px; }
+  h1 { font-size: 20px; margin: 0 0 14px; font-weight: 600; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--mute); margin: 20px 0 6px; }
+  .lead { color: var(--mute); font-size: 13px; margin: 0 0 4px; }
+  .continue { margin-bottom: 4px; }
+  .task-row, .continue .row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+  .task-link {
+    flex: 1; text-align: left; border: 0; background: none; cursor: pointer;
+    font-size: 14.5px; color: var(--ink); padding: 4px;
+  }
+  .task-link:hover { color: var(--accent); }
+  .continue .task-link { font-size: 15.5px; font-weight: 600; }
+  .ghost {
+    border: 1px solid var(--line); background: var(--card); border-radius: 6px;
+    padding: 4px 12px; font-size: 12.5px; cursor: pointer; color: var(--accent);
+  }
+  .ghost:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .mini { border: 0; background: none; color: var(--mute); cursor: pointer; font-size: 13px; }
+  .mini:hover { color: var(--danger); }
+  .due { font-size: 11.5px; color: var(--mute); }
+  .cap { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  .cap-label { font-size: 12.5px; color: var(--mute); }
+  .cap-btns { display: flex; gap: 6px; }
+  .cap-btn {
+    border: 1px solid var(--line); background: var(--card); border-radius: 999px;
+    padding: 4px 14px; font-size: 12.5px; cursor: pointer; color: var(--mute);
+  }
+  .cap-btn:hover { border-color: var(--accent); }
+  .cap-btn.sel { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .capture { margin-top: 24px; }
+  .capture-row { display: flex; gap: 8px; }
+  .capture-in {
+    flex: 1; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px;
+    font-size: 14px; outline: none; background: var(--card);
+  }
+  .capture-in:focus { border-color: var(--accent); }
+  .ok { color: var(--ok-line); font-size: 12.5px; margin-top: 4px; }
+  input[type="checkbox"] { width: 16px; height: 16px; }
+</style>
