@@ -262,56 +262,56 @@
   .app { display: flex; height: 100%; }
   main { flex: 1; overflow-y: auto; padding: 18px 22px; min-width: 0; }
   h1 { font-size: 17px; margin: 0 0 12px; }
-  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--color-mute); margin: 18px 0 6px; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--mute); margin: 18px 0 6px; }
   h2.group { margin-top: 14px; }
   .dash { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 32px; max-width: 780px; }
   .dash-list {
     display: flex; justify-content: space-between; width: 100%; padding: 7px 10px;
-    border: 1px solid var(--color-line); border-radius: 6px; background: #fff;
+    border: 1px solid var(--line); border-radius: 6px; background: var(--card);
     cursor: pointer; margin-bottom: 4px; font-size: 13px; text-align: left;
   }
-  .dash-list:hover { border-color: #cfccc2; }
+  .dash-list:hover { border-color: var(--dash-line); }
   .dash-task button, .due-row .t, .arch-row .t {
-    border: 0; background: none; cursor: pointer; font-size: 13.5px; color: var(--color-ink);
+    border: 0; background: none; cursor: pointer; font-size: 13.5px; color: var(--ink);
     padding: 3px 4px; text-align: left;
   }
-  .dash-task button:hover, .due-row .t:hover, .arch-row .t:hover, .hit:hover .hit-title { color: var(--color-accent); }
-  .count, .due { font-size: 11.5px; color: var(--color-mute); }
-  .due.over, .dash-task.overdue .due { color: #b3352b; }
-  .empty { color: var(--color-mute); font-size: 12.5px; }
+  .dash-task button:hover, .due-row .t:hover, .arch-row .t:hover, .hit:hover .hit-title { color: var(--accent); }
+  .count, .due { font-size: 11.5px; color: var(--mute); }
+  .due.over, .dash-task.overdue .due { color: var(--danger); }
+  .empty { color: var(--mute); font-size: 12.5px; }
   .due-row, .arch-row { display: flex; align-items: center; gap: 10px; }
-  .arch-row .done { text-decoration: line-through; color: var(--color-mute); }
-  .arch-row .mini { border: 1px solid var(--color-line); background: #fff; border-radius: 4px; padding: 2px 8px; font-size: 11.5px; cursor: pointer; color: var(--color-mute); }
-  .arch-row .mini:hover { color: var(--color-accent); border-color: var(--color-accent); }
+  .arch-row .done { text-decoration: line-through; color: var(--mute); }
+  .arch-row .mini { border: 1px solid var(--line); background: var(--card); border-radius: 4px; padding: 2px 8px; font-size: 11.5px; cursor: pointer; color: var(--mute); }
+  .arch-row .mini:hover { color: var(--accent); border-color: var(--accent); }
   .search {
-    width: 100%; max-width: 480px; padding: 7px 12px; border: 1px solid var(--color-line);
+    width: 100%; max-width: 480px; padding: 7px 12px; border: 1px solid var(--line);
     border-radius: 6px; font-size: 14px; outline: none; margin-bottom: 12px;
   }
-  .search:focus { border-color: var(--color-accent); }
+  .search:focus { border-color: var(--accent); }
   .hit { padding: 7px 10px; border-radius: 6px; cursor: pointer; }
-  .hit:hover { background: #f0efe9; }
+  .hit:hover { background: var(--hover); }
   .hit-title { font-size: 13.5px; }
-  .hit-title.done { text-decoration: line-through; color: var(--color-mute); }
-  .hit-meta { font-size: 11.5px; color: var(--color-mute); }
-  .listdesc { color: var(--color-mute); font-size: 12.5px; margin: -8px 0 10px; }
+  .hit-title.done { text-decoration: line-through; color: var(--mute); }
+  .hit-meta { font-size: 11.5px; color: var(--mute); }
+  .listdesc { color: var(--mute); font-size: 12.5px; margin: -8px 0 10px; }
   .settings { max-width: 480px; }
-  .settings .path { font-size: 12.5px; color: var(--color-mute); }
+  .settings .path { font-size: 12.5px; color: var(--mute); }
   .settings .row { display: flex; gap: 10px; margin: 14px 0; }
-  .settings .row button { padding: 7px 14px; border: 1px solid var(--color-line); border-radius: 6px; background: #fff; cursor: pointer; font-size: 13px; }
-  .settings .row button:hover { border-color: var(--color-accent); color: var(--color-accent); }
-  .msg { background: #eef6ee; border: 1px solid #cfe5cf; padding: 7px 12px; border-radius: 6px; font-size: 12.5px; }
-  .hint { font-size: 12px; color: var(--color-mute); }
+  .settings .row button { padding: 7px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); cursor: pointer; font-size: 13px; }
+  .settings .row button:hover { border-color: var(--accent); color: var(--accent); }
+  .msg { background: var(--ok-bg); border: 1px solid var(--ok-line); padding: 7px 12px; border-radius: 6px; font-size: 12.5px; }
+  .hint { font-size: 12px; color: var(--mute); }
   .hbtn {
-    float: right; border: 0; background: none; color: var(--color-accent);
+    float: right; border: 0; background: none; color: var(--accent);
     font-size: 11px; text-transform: none; letter-spacing: 0; cursor: pointer;
   }
   .dash-newlist {
-    margin-top: 6px; border: 1px dashed #cfccc2; background: none; border-radius: 6px;
-    color: var(--color-accent); padding: 7px 10px; width: 100%; cursor: pointer; font-size: 13px;
+    margin-top: 6px; border: 1px dashed var(--dash-line); background: none; border-radius: 6px;
+    color: var(--accent); padding: 7px 10px; width: 100%; cursor: pointer; font-size: 13px;
   }
-  .dash-newlist:hover { background: var(--color-accent-soft); border-color: var(--color-accent); }
+  .dash-newlist:hover { background: var(--accent-soft); border-color: var(--accent); }
   .add-input {
     margin-top: 6px; width: 100%; padding: 6px 10px; font-size: 13px;
-    border: 1px solid var(--color-accent); border-radius: 6px; outline: none;
+    border: 1px solid var(--accent); border-radius: 6px; outline: none;
   }
 </style>

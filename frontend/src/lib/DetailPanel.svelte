@@ -200,48 +200,48 @@
 <style>
   .panel {
     width: 340px; flex-shrink: 0; height: 100%; overflow-y: auto;
-    border-left: 1px solid var(--color-line); background: #fff;
+    border-left: 1px solid var(--line); background: var(--card);
     display: flex; flex-direction: column;
   }
   .crumbs {
     display: flex; align-items: center; flex-wrap: wrap; gap: 4px;
-    padding: 10px 12px; border-bottom: 1px solid var(--color-line);
-    font-size: 12px; color: var(--color-mute);
+    padding: 10px 12px; border-bottom: 1px solid var(--line);
+    font-size: 12px; color: var(--mute);
   }
   .close {
     margin-right: 4px; border: 0; background: none; font-size: 16px;
-    cursor: pointer; color: var(--color-mute);
+    cursor: pointer; color: var(--mute);
   }
-  .crumb { border: 0; background: none; cursor: pointer; color: var(--color-accent); font-size: 12px; padding: 0; }
-  .sep { color: var(--color-line); }
+  .crumb { border: 0; background: none; cursor: pointer; color: var(--accent); font-size: 12px; padding: 0; }
+  .sep { color: var(--line); }
   .body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-  .err { background: #fdf0ee; border: 1px solid #ecc7c0; color: #8f2d23; padding: 6px 10px; border-radius: 6px; font-size: 12px; }
+  .err { background: var(--danger-err-bg); border: 1px solid var(--danger-err-line); color: var(--danger-err-text); padding: 6px 10px; border-radius: 6px; font-size: 12px; }
   .title-row { display: flex; align-items: center; gap: 8px; }
   .title-in {
     flex: 1; font-size: 15px; font-weight: 600; border: 1px solid transparent;
     border-radius: 5px; padding: 4px 6px; background: transparent;
   }
-  .title-in:hover, .title-in:focus { border-color: var(--color-line); background: #fff; outline: none; }
-  .title-in.done { text-decoration: line-through; color: var(--color-mute); }
+  .title-in:hover, .title-in:focus { border-color: var(--line); background: var(--card); outline: none; }
+  .title-in.done { text-decoration: line-through; color: var(--mute); }
   .desc {
-    width: 100%; resize: vertical; border: 1px solid var(--color-line);
+    width: 100%; resize: vertical; border: 1px solid var(--line);
     border-radius: 6px; padding: 6px 8px; font-size: 13px; font-family: inherit;
   }
   .fields { display: flex; flex-direction: column; gap: 8px; }
-  .fields label { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--color-mute); }
-  .fields input, .fields select { border: 1px solid var(--color-line); border-radius: 5px; padding: 3px 6px; font-size: 12.5px; background: #fff; }
-  .sub-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--color-mute); }
+  .fields label { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--mute); }
+  .fields input, .fields select { border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; font-size: 12.5px; background: var(--card); }
+  .sub-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--mute); }
   .sub-head em { font-style: normal; text-transform: none; letter-spacing: 0; }
   .subs { display: flex; flex-direction: column; gap: 2px; }
   .sub-row { display: flex; align-items: center; gap: 7px; padding: 3px 2px; border-radius: 4px; }
-  .sub-row:hover { background: #f4f3ef; }
+  .sub-row:hover { background: var(--panel); }
   .sub-title { flex: 1; text-align: left; border: 0; background: none; cursor: pointer; font-size: 13px; padding: 0; }
-  .sub-title.done { text-decoration: line-through; color: var(--color-mute); }
-  .due { font-size: 11px; color: var(--color-mute); }
-  .add-input { padding: 4px 8px; border: 1px solid var(--color-accent); border-radius: 5px; font-size: 13px; outline: none; }
-  .done-toggle { align-self: flex-start; border: 0; background: none; color: var(--color-mute); font-size: 12px; cursor: pointer; padding: 4px 0; }
-  .meta { font-size: 11px; color: var(--color-mute); display: flex; flex-direction: column; gap: 2px; }
-  .actions { border-top: 1px solid var(--color-line); padding-top: 12px; }
-  .danger { border: 1px solid #e2c6c2; background: #fdf6f5; color: #b3352b; padding: 5px 12px; border-radius: 5px; cursor: pointer; }
-  .mini { border: 0; background: none; color: var(--color-accent); cursor: pointer; font-size: 12px; }
+  .sub-title.done { text-decoration: line-through; color: var(--mute); }
+  .due { font-size: 11px; color: var(--mute); }
+  .add-input { padding: 4px 8px; border: 1px solid var(--accent); border-radius: 5px; font-size: 13px; outline: none; }
+  .done-toggle { align-self: flex-start; border: 0; background: none; color: var(--mute); font-size: 12px; cursor: pointer; padding: 4px 0; }
+  .meta { font-size: 11px; color: var(--mute); display: flex; flex-direction: column; gap: 2px; }
+  .actions { border-top: 1px solid var(--line); padding-top: 12px; }
+  .danger { border: 1px solid var(--danger-line); background: var(--danger-bg); color: var(--danger); padding: 5px 12px; border-radius: 5px; cursor: pointer; }
+  .mini { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 12px; }
 </style>

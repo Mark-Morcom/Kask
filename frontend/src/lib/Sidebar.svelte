@@ -1,5 +1,6 @@
 <script>
   import { TaskService } from './api.js'
+  import { currentTheme, toggleTheme } from './theme.js'
 
   let {
     view,
@@ -18,6 +19,9 @@
   let confirmDeleteID = $state(null)
   let dragListID = $state(null)
   let dropIndex = $state(null)
+
+  let theme = $state(currentTheme())
+  function flipTheme() { theme = toggleTheme() }
 
   const nav = [
     { id: 'dashboard', label: 'Dashboard' },
@@ -139,62 +143,68 @@
   {/if}
 
   <div class="spacer"></div>
-  <button class="nav-item settings" class:active={view === 'settings'} onclick={() => onNavigate('settings')}>
-    Settings
-  </button>
+  <div class="foot">
+    <button class="nav-item theme" onclick={flipTheme} title="Toggle light/dark">
+      {theme === 'dark' ? '☾ Dark' : '☀ Light'}
+    </button>
+    <button class="nav-item settings" class:active={view === 'settings'} onclick={() => onNavigate('settings')}>
+      Settings
+    </button>
+  </div>
 </aside>
 
 <style>
   .sidebar {
     width: 210px; flex-shrink: 0; display: flex; flex-direction: column;
-    border-right: 1px solid var(--color-line); background: #f4f3ef;
+    border-right: 1px solid var(--line); background: var(--panel);
     padding: 10px 8px; gap: 4px; height: 100%; overflow-y: auto;
   }
   .brand { font-weight: 700; font-size: 15px; padding: 2px 8px 10px; letter-spacing: .2px; }
   nav { display: flex; flex-direction: column; gap: 1px; }
   .nav-item {
     text-align: left; padding: 5px 8px; border: 0; border-radius: 5px;
-    background: transparent; cursor: pointer; font-size: 13px; color: var(--color-ink);
+    background: transparent; cursor: pointer; font-size: 13px; color: var(--ink);
   }
-  .nav-item:hover { background: #eceae4; }
-  .nav-item.active { background: var(--color-accent-soft); color: var(--color-accent); font-weight: 600; }
+  .nav-item:hover { background: var(--hover); }
+  .nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   .section-head {
     display: flex; justify-content: space-between; align-items: center;
     margin: 14px 8px 4px; font-size: 11px; text-transform: uppercase;
-    letter-spacing: .6px; color: var(--color-mute);
+    letter-spacing: .6px; color: var(--mute);
   }
   .lists { display: flex; flex-direction: column; }
   .list-row { position: relative; border-top: 2px solid transparent; }
-  .list-row.drop-above { border-top-color: var(--color-accent); }
+  .list-row.drop-above { border-top-color: var(--accent); }
   .list-btn {
     display: flex; width: 100%; align-items: center; gap: 6px; padding: 5px 8px;
     border: 0; border-radius: 5px; background: transparent; cursor: pointer; font-size: 13px;
   }
-  .list-btn:hover { background: #eceae4; }
-  .list-btn.active { background: var(--color-accent-soft); font-weight: 600; }
+  .list-btn:hover { background: var(--hover); }
+  .list-btn.active { background: var(--accent-soft); font-weight: 600; }
   .list-btn .name { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .count { font-size: 11px; color: var(--color-mute); }
+  .count { font-size: 11px; color: var(--mute); }
   .row-actions { position: absolute; right: 4px; top: 4px; display: none; gap: 2px; }
   .list-row:hover .row-actions { display: inline-flex; }
   .mini {
-    border: 0; background: transparent; cursor: pointer; color: var(--color-mute);
+    border: 0; background: transparent; cursor: pointer; color: var(--mute);
     font-size: 12px; padding: 1px 4px; border-radius: 3px;
   }
-  .mini:hover { background: #e0ded7; color: var(--color-ink); }
-  .mini.danger:hover { color: #b3352b; }
+  .mini:hover { background: var(--hover); color: var(--ink); }
+  .mini.danger:hover { color: var(--danger); }
   .rename, .new-list {
-    width: 100%; padding: 5px 8px; border: 1px solid var(--color-accent);
-    border-radius: 5px; font-size: 13px; outline: none; background: #fff;
+    width: 100%; padding: 5px 8px; border: 1px solid var(--accent);
+    border-radius: 5px; font-size: 13px; outline: none; background: var(--card);
   }
   .new-list { margin-top: 4px; }
   .confirm {
-    margin: 2px 4px 6px; padding: 8px; border: 1px solid #e2c6c2; border-radius: 6px;
-    background: #fdf6f5; font-size: 12px;
+    margin: 2px 4px 6px; padding: 8px; border: 1px solid var(--danger-line); border-radius: 6px;
+    background: var(--danger-bg); font-size: 12px;
   }
   .confirm p { margin: 0 0 6px; }
-  .confirm button { margin-right: 6px; padding: 3px 10px; border-radius: 4px; border: 1px solid var(--color-line); background: #fff; cursor: pointer; }
-  .confirm button.danger { background: #b3352b; color: #fff; border-color: #b3352b; }
+  .confirm button { margin-right: 6px; padding: 3px 10px; border-radius: 4px; border: 1px solid var(--line); background: var(--card); cursor: pointer; }
+  .confirm button.danger { background: var(--danger); color: var(--card); border-color: var(--danger); }
   .drop-end { height: 6px; }
   .spacer { flex: 1; }
-  .settings { margin-top: 8px; border-top: 1px solid var(--color-line); border-radius: 0; padding-top: 10px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .foot .nav-item { display: inline-block; width: auto; }
 </style>

@@ -160,32 +160,32 @@
     display: flex; align-items: center; gap: 6px; padding: 3px 6px 3px 0;
     border-radius: 5px; cursor: default;
   }
-  .task-row:hover { background: #f0efe9; }
-  .exp { width: 18px; border: 0; background: none; cursor: pointer; color: var(--color-mute); font-size: 11px; padding: 0; }
+  .task-row:hover { background: var(--hover); }
+  .exp { width: 18px; border: 0; background: none; cursor: pointer; color: var(--mute); font-size: 11px; padding: 0; }
   .exp.hidden { visibility: hidden; }
   .title {
     flex: 1; text-align: left; border: 0; background: none; cursor: pointer;
-    padding: 1px 0; font-size: 13.5px; color: var(--color-ink);
+    padding: 1px 0; font-size: 13.5px; color: var(--ink);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .title.high { font-weight: 600; }
-  .bang { color: #b3352b; margin-right: 3px; }
-  .due { font-size: 11px; color: var(--color-mute); }
-  .due.overdue { color: #b3352b; }
-  .prog { font-size: 11px; color: var(--color-mute); }
-  .dropline { height: 2px; background: var(--color-accent); margin-left: 24px; }
+  .bang { color: var(--danger); margin-right: 3px; }
+  .due { font-size: 11px; color: var(--mute); }
+  .due.overdue { color: var(--danger); }
+  .prog { font-size: 11px; color: var(--mute); }
+  .dropline { height: 2px; background: var(--accent); margin-left: 24px; }
   .add-btn {
-    border: 0; background: none; color: var(--color-accent); cursor: pointer;
+    border: 0; background: none; color: var(--accent); cursor: pointer;
     padding: 4px 6px 4px 24px; text-align: left; font-size: 13px; border-radius: 5px;
     font-weight: 500;
   }
-  .add-btn:hover { background: var(--color-accent-soft); }
+  .add-btn:hover { background: var(--accent-soft); }
   .add-input {
-    padding: 4px 8px; border: 1px solid var(--color-accent); border-radius: 5px;
-    font-size: 13px; outline: none; background: #fff; margin-top: 2px;
+    padding: 4px 8px; border: 1px solid var(--accent); border-radius: 5px;
+    font-size: 13px; outline: none; background: var(--card); margin-top: 2px;
   }
   .err {
-    background: #fdf0ee; border: 1px solid #ecc7c0; color: #8f2d23;
+    background: var(--danger-err-bg); border: 1px solid var(--danger-err-line); color: var(--danger-err-text);
     padding: 6px 10px; border-radius: 6px; font-size: 12px; margin: 4px 0;
     display: flex; justify-content: space-between; align-items: center;
   }
