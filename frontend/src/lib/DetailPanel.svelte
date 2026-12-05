@@ -7,6 +7,7 @@
     onClose,          // () => {}
     onNavigate,       // (taskId) => {}  — drill into a child / breadcrumb
     onChanged,        // () => {}        — data mutated
+    offerUndo,        // (label, fn) => {} — optional undo affordance
   } = $props()
 
   let detail = $state(null)
@@ -58,8 +59,20 @@
   }
 
   async function del() {
-    await TaskService.DeleteTask(detail.task.id)
+    const id = detail.task.id
+    const t = detail.task.title
+    await TaskService.DeleteTask(id)
+    offerUndo?.(`Deleted “${t}”`, () => TaskService.RestoreTask(id))
     onClose(); onChanged?.()
+  }
+
+  async function postpone(days) {
+    err = ''
+    try {
+      await TaskService.PostponeTask(detail.task.id, days)
+      await load(detail.task.id)
+      onChanged?.()
+    } catch (e) { err = String(e?.message ?? e) }
   }
 
   async function addSub() {
@@ -145,13 +158,17 @@
         onkeydown={(e) => e.key === 'Enter' && e.target.blur()} />
     </div>
 
-    <textarea class="desc" placeholder="Add a description…" rows="3"
+    <textarea class="desc" placeholder="Notes, instructions to yourself, context…" rows="4"
       bind:value={description} oninput={() => dirty = true} onblur={save}></textarea>
 
     <div class="fields">
       <label>Due
-        <input type="text" class="due-in" placeholder="e.g. next friday 6pm" bind:value={dueDate}
-          onchange={() => { dirty = true; save() }} />
+        <span class="due-wrap">
+          <input type="text" class="due-in" placeholder="e.g. next friday 6pm" bind:value={dueDate}
+            onchange={() => { dirty = true; save() }} />
+          <button class="post" title="Postpone 1 day" onclick={() => postpone(1)}>+1d</button>
+          <button class="post" title="Postpone 1 week" onclick={() => postpone(7)}>+1w</button>
+        </span>
       </label>
       <label>Priority
         <select bind:value={priority} onchange={() => { dirty = true; save() }}>
@@ -270,6 +287,13 @@
   .fields { display: flex; flex-direction: column; gap: 8px; }
   .fields label { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--mute); }
   .fields input, .fields select { border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; font-size: 12.5px; background: var(--card); }
+  .due-wrap { display: flex; gap: 4px; align-items: center; }
+  .due-wrap .due-in { width: 110px; }
+  .post {
+    border: 1px solid var(--line); background: none; border-radius: 4px;
+    font-size: 10.5px; padding: 3px 5px; cursor: pointer; color: var(--mute);
+  }
+  .post:hover { border-color: var(--accent); color: var(--accent); }
   .sub-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--mute); }
   .sub-head em { font-style: normal; text-transform: none; letter-spacing: 0; }
   .subs { display: flex; flex-direction: column; gap: 2px; }

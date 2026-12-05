@@ -19,12 +19,15 @@ Each milestone is a shippable `0.x.0` version; patches become `0.x.y`.
 
 ## v0.4.0 — Richer task support
 
-- **Task notes** — a lightweight scratchpad field for instructions-to-self,
-  separate from description and subtasks.
-- **Postpone/snooze** — move a task's due date forward with one click; no
-  dialog, no decisions. Critical for low-capacity days.
-- **Undo** for complete and delete (the schema already keeps `deleted_at`).
-- **Saved filters / pinned "today's plan"**.
+- **Postpone/snooze** — one-click +1 day / +1 week (detail panel) and a
+  "Tomorrow →" button on overdue items. Done.
+- **Undo** — 9-second undo toast for complete and delete; subtree-restoring
+  `RestoreDeleted` in the backend. Done.
+- **Task notes** — folded into the description field (relabelled as
+  "Notes, instructions to yourself, context…") rather than a separate field;
+  one scratchpad is enough for now. Done.
+- **Saved filters / pinned "today's plan"** — deferred; needs a design
+  decision on what "saved" means before building it.
 
 ## v0.5.0 — Fatigue & accessibility deepening
 

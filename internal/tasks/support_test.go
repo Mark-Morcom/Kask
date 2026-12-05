@@ -3,6 +3,7 @@ package tasks
 import (
 	"path/filepath"
 	"testing"
+	"time"
 
 	"kask/internal/db"
 )
@@ -126,6 +127,56 @@ func TestHome(t *testing.T) {
 	if h.InboxID == 0 || len(h.DueToday) != 1 || len(h.FocusTasks) != 1 ||
 		h.LastOpened == nil || h.LastOpened.ID != tk.ID {
 		t.Fatalf("home = %+v", h)
+	}
+}
+
+func TestRestoreDeleted(t *testing.T) {
+	s, done := svc(t)
+	defer done()
+	l := mustList(t, s, "L")
+	p := mustTask(t, s, l.ID, nil, "p")
+	mustTask(t, s, l.ID, &p.ID, "kid")
+
+	if err := s.DeleteTask(p.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.GetTask(p.ID); err == nil {
+		t.Fatal("task should be gone")
+	}
+	if err := s.RestoreDeleted(p.ID); err != nil {
+		t.Fatal(err)
+	}
+	kids, _ := s.TasksIn(l.ID, &p.ID)
+	if len(kids) != 1 || kids[0].Title != "kid" {
+		t.Fatalf("restored kids = %+v", kids)
+	}
+}
+
+func TestPostponeTask(t *testing.T) {
+	s, done := svc(t)
+	defer done()
+	l := mustList(t, s, "L")
+	tk := mustTask(t, s, l.ID, nil, "x")
+	past := "2020-01-01"
+	s.UpdateTask(tk.ID, "x", "", &past, PriorityNormal)
+
+	if err := s.PostponeTask(tk.ID, 3); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := s.GetTask(tk.ID)
+	// Overdue → today+3
+	want := time.Now().AddDate(0, 0, 3).Format("2006-01-02")
+	if got.DueDate == nil || *got.DueDate != want {
+		t.Fatalf("due = %v want %v", got.DueDate, want)
+	}
+
+	// Future date preserves time-of-day
+	fut := "2999-01-01 18:30"
+	s.UpdateTask(tk.ID, "x", "", &fut, PriorityNormal)
+	s.PostponeTask(tk.ID, 1)
+	got, _ = s.GetTask(tk.ID)
+	if got.DueDate == nil || *got.DueDate != "2999-01-02 18:30" {
+		t.Fatalf("due = %v", got.DueDate)
 	}
 }
 

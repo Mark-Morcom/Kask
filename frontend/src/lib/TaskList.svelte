@@ -9,6 +9,7 @@
     tasks = null,          // null → load own
     onOpenDetail,          // (task) => {}
     onChanged,             // () => {} — bubble refresh
+    offerUndo,             // (label, fn) => {} — optional undo affordance
     showAdd = true,
   } = $props()
 
@@ -50,6 +51,7 @@
     err = ''
     try { await TaskService.CompleteTask(task.id) }
     catch (e) { err = `“${task.title}” has incomplete subtasks — finish or remove them first.` ; return }
+    offerUndo?.(`Completed “${task.title}”`, () => TaskService.ReopenTask(task.id))
     await refresh()
   }
 
@@ -136,7 +138,7 @@
 
       {#if expanded[t.id] && childrenOf[t.id]}
         <Self listID={listID} parentID={t.id} tasks={childrenOf[t.id]}
-          depth={depth + 1} {onOpenDetail} onChanged={refresh} />
+          depth={depth + 1} {onOpenDetail} {offerUndo} onChanged={refresh} />
       {/if}
     </div>
   {/each}

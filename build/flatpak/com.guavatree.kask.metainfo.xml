@@ -14,6 +14,12 @@
   </description>
   <launchable type="desktop-id">com.guavatree.kask.desktop</launchable>
   <releases>
+    <release version="0.4.0" date="2026-12-05">
+      <description><p>Undo for complete/delete, one-click postpone, richer task notes.</p></description>
+    </release>
+    <release version="0.3.0" date="2026-12-05">
+      <description><p>Gentle prompts, native notifications, last-view restore, focus stars in lists.</p></description>
+    </release>
     <release version="0.2.0" date="2026-12-05">
       <description><p>Cognitive-support foundation: home view, capacity selector, focus mode, guided breakdown, quick capture.</p></description>
     </release>

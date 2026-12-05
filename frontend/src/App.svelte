@@ -185,6 +185,21 @@
     return [...m.values()].filter(g => g.roots.length)
   })
 
+  // Undo: a short window to reverse the last complete/delete.
+  let undo = $state(null)   // { label, fn }
+  let undoTimer = null
+  function offerUndo(label, fn) {
+    clearTimeout(undoTimer)
+    undo = { label, fn }
+    undoTimer = setTimeout(() => undo = null, 9000)
+  }
+  async function doUndo() {
+    clearTimeout(undoTimer)
+    const fn = undo?.fn
+    undo = null
+    if (fn) { await fn(); await refresh() }
+  }
+
   function enterFocus(taskId) {
     if (taskId) TaskService.SetFocusTaskID(taskId)
     focusMode = true
@@ -215,7 +230,7 @@
 
   <main>
     {#if view === 'home'}
-      <Home onOpenDetail={openDetail} onEnterFocus={enterFocus} onChanged={refresh} />
+      <Home onOpenDetail={openDetail} onEnterFocus={enterFocus} onChanged={refresh} {offerUndo} />
 
     {:else if view === 'dashboard'}
       <h1>Dashboard</h1>
@@ -257,7 +272,7 @@
       <h1>{selectedList.name}</h1>
       {#if selectedList.description}<p class="listdesc">{selectedList.description}</p>{/if}
       {#key refreshKey + ':' + selectedListID}
-        <TaskList listID={selectedListID} onOpenDetail={openDetail} onChanged={refresh} />
+        <TaskList listID={selectedListID} onOpenDetail={openDetail} onChanged={refresh} {offerUndo} />
       {/key}
 
     {:else if view === 'all'}
@@ -266,7 +281,7 @@
         <h2 class="group">{g.list.name}</h2>
         {#key refreshKey}
           <TaskList listID={g.list.id} tasks={g.roots}
-            onOpenDetail={openDetail} onChanged={refresh} />
+            onOpenDetail={openDetail} onChanged={refresh} {offerUndo} />
         {/key}
       {:else}
         <p class="empty">No active tasks.</p>
@@ -388,11 +403,19 @@
 
   {#if detailID && !focusMode}
     <DetailPanel taskId={detailID} {lists}
-      onClose={closeDetail} onNavigate={panelNavigate} onChanged={refresh} />
+      onClose={closeDetail} onNavigate={panelNavigate} onChanged={refresh} {offerUndo} />
   {/if}
 
   {#if focusMode}
     <FocusMode onExit={() => { focusMode = false; refresh() }} onChanged={refresh} />
+  {/if}
+
+  {#if undo}
+    <div class="undo-toast">
+      <span>{undo.label}</span>
+      <button class="undo-btn" onclick={doUndo}>Undo</button>
+      <button class="mini-x" onclick={() => undo = null}>×</button>
+    </div>
   {/if}
 
   {#if breakMsg && !focusMode}
@@ -458,6 +481,17 @@
     padding: 3px 12px; font-size: 12px; cursor: pointer; color: var(--mute);
   }
   .mini-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .undo-toast {
+    position: fixed; bottom: 20px; right: 20px; z-index: 30;
+    display: flex; align-items: center; gap: 10px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 16px; font-size: 13px; box-shadow: 0 4px 18px rgba(0,0,0,.12);
+  }
+  .undo-btn {
+    border: 1px solid var(--accent); background: none; border-radius: 5px;
+    padding: 3px 14px; font-size: 12.5px; cursor: pointer; color: var(--accent); font-weight: 600;
+  }
+  .mini-x { border: 0; background: none; color: var(--mute); cursor: pointer; font-size: 14px; }
   .break-toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
     display: flex; align-items: center; gap: 10px; z-index: 30;

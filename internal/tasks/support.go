@@ -254,6 +254,53 @@ func (s *Service) QuickCapture(text string) (Task, error) {
 	return s.CreateTask(id, nil, text)
 }
 
+// RestoreDeleted undeletes a task and its whole subtree (undo for delete).
+func (s *Service) RestoreDeleted(id int64) error {
+	return s.db.Tx(s.ctx(), func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(s.ctx(), `
+WITH RECURSIVE sub(sid) AS (
+    SELECT id FROM tasks WHERE id = ?
+    UNION ALL
+    SELECT t.id FROM tasks t JOIN sub ON t.parent_id = sub.sid
+)
+UPDATE tasks SET deleted_at=NULL, updated_at=?
+WHERE id IN (SELECT sid FROM sub) AND deleted_at IS NOT NULL`, id, now())
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return ErrNotFound
+		}
+		return nil
+	})
+}
+
+// PostponeTask moves the due date forward by days. If the task is overdue or
+// has no date, it is moved to today+days; a stored time-of-day is preserved.
+func (s *Service) PostponeTask(id int64, days int) error {
+	if days < 1 {
+		return errors.New("days must be >= 1")
+	}
+	t, err := s.taskByID(s.ctx(), s.db.DB(), id)
+	if err != nil {
+		return err
+	}
+	base := time.Now()
+	if t.DueDate != nil && len(*t.DueDate) >= 10 && (*t.DueDate)[:10] > s.Today() {
+		if d, err := time.Parse("2006-01-02", (*t.DueDate)[:10]); err == nil {
+			base = d
+		}
+	}
+	nd := base.AddDate(0, 0, days)
+	newDue := nd.Format("2006-01-02")
+	if t.DueDate != nil && len(*t.DueDate) > 10 {
+		newDue += (*t.DueDate)[10:]
+	}
+	_, err = s.db.DB().ExecContext(s.ctx(),
+		`UPDATE tasks SET due_date=?, updated_at=? WHERE id=?`, newDue, now(), id)
+	return err
+}
+
 // Breakdown creates multiple ordered subtasks under a parent in one shot.
 func (s *Service) Breakdown(parentID int64, steps []string) ([]Task, error) {
 	parent, err := s.taskByID(s.ctx(), s.db.DB(), parentID)

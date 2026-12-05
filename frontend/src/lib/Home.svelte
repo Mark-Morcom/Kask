@@ -5,6 +5,7 @@
     onOpenDetail,     // (task) => {}
     onEnterFocus,     // (taskId) => {}
     onChanged,        // () => {}
+    offerUndo,        // (label, fn) => {}
   } = $props()
 
   let home = $state(null)
@@ -62,6 +63,13 @@
 
   async function complete(t) {
     try { await TaskService.CompleteTask(t.id) } catch { return }
+    offerUndo?.(`Completed “${t.title}”`, () => TaskService.ReopenTask(t.id))
+    await load()
+    onChanged?.()
+  }
+
+  async function postpone(t) {
+    await TaskService.PostponeTask(t.id, 1)
     await load()
     onChanged?.()
   }
@@ -148,6 +156,7 @@
           <input type="checkbox" title="Complete" onchange={() => complete(t)} />
           <button class="task-link" onclick={() => onOpenDetail(t)}>{t.title}</button>
           <span class="due">{t.dueDate}</span>
+          <button class="mini" title="Postpone to tomorrow" onclick={() => postpone(t)}>Tomorrow →</button>
         </div>
       {/each}
     </section>

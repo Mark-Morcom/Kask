@@ -69,6 +69,10 @@ func (s *TaskService) Breakdown(parentID int64, steps []string) ([]tasks.Task, e
 }
 func (s *TaskService) Settings() (map[string]string, error) { return s.svc.AllSettings() }
 func (s *TaskService) SetSetting(k, v string) error         { return s.svc.SetSetting(k, v) }
+func (s *TaskService) RestoreTask(id int64) error           { return s.svc.RestoreDeleted(id) }
+func (s *TaskService) PostponeTask(id int64, days int) error {
+	return s.svc.PostponeTask(id, days)
+}
 
 func (s *TaskService) CreateTask(listID int64, parentID *int64, title string) (tasks.Task, error) {
 	return s.svc.CreateTask(listID, parentID, title)
