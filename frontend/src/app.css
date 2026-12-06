@@ -112,9 +112,13 @@ html[data-theme="dark"][data-wall="dusk"] body {
 html[data-theme="dark"][data-wall="dawn"] body {
   background: linear-gradient(150deg, #5e3a44 0%, #3d2c4e 55%, #241e33 100%) fixed;
 }
-/* Slight transparency on structural surfaces so the wall breathes through. */
-html[data-wall] .sidebar { background: color-mix(in srgb, var(--panel) 88%, transparent); }
-html[data-wall] .panel { background: color-mix(in srgb, var(--card) 92%, transparent); }
+/* The mount element and shell must be transparent for the wall to show;
+   structural surfaces go slightly translucent. !important needed to win
+   over Svelte-scoped styles of equal specificity. */
+html[data-wall] #app { background: transparent !important; }
+html[data-wall] .sidebar { background: color-mix(in srgb, var(--panel) 88%, transparent) !important; }
+html[data-wall] .panel { background: color-mix(in srgb, var(--card) 92%, transparent) !important; }
+html[data-wall] .focus { background: color-mix(in srgb, var(--paper) 82%, transparent) !important; }
 
 /* Adjustable text size (cognitive accessibility) */
 html[data-textsize="large"] body { font-size: 15.5px; }
