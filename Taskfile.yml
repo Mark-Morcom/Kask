@@ -46,3 +46,13 @@ tasks:
   generate:bindings:
     cmds:
       - task: linux:common:generate:bindings
+
+  release:
+    summary: Full release — bindings, tests, frontend, binary, Flatpak bundle
+    cmds:
+      - task: generate:bindings
+      - go test ./internal/...
+      - cd frontend && pnpm build
+      - go build -o bin/kask .
+      - task: package:flatpak
+      - echo "Tagged: git tag v{{.APP_VERSION}} && git push --tags"

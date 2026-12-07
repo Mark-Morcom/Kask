@@ -66,13 +66,13 @@ export default {
   // Completed view
   'completed.title': 'Completed',
   'completed.restore': 'Restore',
-  'completed.empty': 'Nothing completed yet.',
+  'completed.empty': 'Nothing completed yet. Finished tasks rest here until you need them.',
   'completed.done': 'completed',
 
   // Search
   'search.title': 'Search',
   'search.placeholder': 'Search tasks…',
-  'search.empty': 'No matches.',
+  'search.empty': 'No matches — try a different word or a shorter phrase.',
 
   // Task list
   'tasklist.add': '＋ Add task',
@@ -81,7 +81,7 @@ export default {
   'tasklist.blocked': '“{title}” has incomplete subtasks — finish or remove them first.',
   'tasklist.focus': 'Focus on this today',
   'tasklist.unfocus': 'Remove from today’s focus',
-  'tasks.none': 'No active tasks.',
+  'tasks.none': 'No tasks here yet — type in the box below to add your first.',
 
   // Detail panel
   'detail.description': 'Notes, instructions to yourself, context…',
@@ -268,4 +268,6 @@ export default {
   'dash.boardStrip': 'Board overview',
   'dash.weekStrip': 'This week',
   'dash.capture': 'Quick capture',
+  'settings.keys': 'Keyboard',
+  'settings.keysHint': 'H home · T today · B board · C calendar · G timeline · L all tasks · F focus · / search · Esc back. (Only when you are not typing in a field.)',
 }

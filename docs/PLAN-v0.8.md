@@ -143,3 +143,16 @@ without disturbing internals.
    due/start/finish dates if needed — defer until measured.
 5. **Existing `last_view` restore** already preserves navigation context
    — new views hook into the same mechanism.
+
+## v0.12.x decisions (recorded during polish)
+
+- **Saved filters: cut.** Free-text Search already covers the need and
+  saved queries would add UI state without clear cognitive-support
+  benefit. Revisit only if users ask.
+- **Keyboard workflows**: single-key navigation shipped — h/t/b/c/g/l
+  switch views, f focus, / search, Esc backs out; inert while typing.
+- **Localised date parsing**: documented limitation — the parser stays
+  English-only in v0.12.x (the manual date fields accept ISO dates in
+  every language).
+- **Translation review**: machine translations kept intentionally
+  simple; a native-speaker pass is recommended before a 1.0 label.

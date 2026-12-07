@@ -59,12 +59,12 @@ export default {
 
   'completed.title': 'Erledigt',
   'completed.restore': 'Wiederherstellen',
-  'completed.empty': 'Noch nichts erledigt.',
+  'completed.empty': 'Noch nichts erledigt. Abgeschlossene Aufgaben ruhen hier, bis du sie brauchst.',
   'completed.done': 'erledigt',
 
   'search.title': 'Suche',
   'search.placeholder': 'Aufgaben suchen…',
-  'search.empty': 'Keine Treffer.',
+  'search.empty': 'Keine Treffer — versuch ein anderes Wort oder eine kürzere Formulierung.',
 
   'tasklist.add': '＋ Aufgabe hinzufügen',
   'tasklist.placeholder': 'Aufgabenname…',
@@ -72,7 +72,7 @@ export default {
   'tasklist.blocked': '„{title}“ hat offene Unteraufgaben — erledige oder entferne sie zuerst.',
   'tasklist.focus': 'Heute darauf fokussieren',
   'tasklist.unfocus': 'Aus dem heutigen Fokus nehmen',
-  'tasks.none': 'Keine aktiven Aufgaben.',
+  'tasks.none': 'Noch keine Aufgaben — tippe unten ins Feld, um die erste hinzuzufügen.',
 
   'detail.description': 'Notizen, Anweisungen an dich selbst, Kontext…',
   'detail.due': 'Fällig',
@@ -255,4 +255,6 @@ export default {
   'dash.boardStrip': 'Board-Übersicht',
   'dash.weekStrip': 'Diese Woche',
   'dash.capture': 'Schnell-Erfassung',
+  'settings.keys': 'Tastatur',
+  'settings.keysHint': 'H Start · T heute · B Board · C Kalender · G Zeitachse · L alle · F Fokus · / Suche · Esc zurück. (Nur außerhalb von Textfeldern.)',
 }

@@ -84,11 +84,21 @@
     if (key === 'language') applyLocale(value)
   }
 
-  // Keyboard: Escape backs out of whatever is open.
+  // Keyboard: Escape backs out of whatever is open; single letters
+  // switch views when not typing in a field.
   function onKey(e) {
-    if (e.key !== 'Escape') return
-    if (focusMode) { focusMode = false; refresh(); return }
-    if (detailID) { detailID = null; return }
+    if (e.key === 'Escape') {
+      if (focusMode) { focusMode = false; refresh(); return }
+      if (detailID) { detailID = null; return }
+      return
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const tag = e.target?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return
+    const nav = { h: 'home', t: 'today', b: 'board', c: 'calendar', g: 'gantt', l: 'all' }
+    if (e.key === '/') { e.preventDefault(); navigate('search'); return }
+    if (e.key === 'f') { navigate('focus'); return }
+    if (nav[e.key] && view !== nav[e.key]) navigate(nav[e.key])
   }
 
   // Gentle in-app break reminder (optional, user-configured, dismissible).
@@ -512,6 +522,8 @@
         </div>
         {#if msg}<p class="msg">{msg}</p>{/if}
         <p class="hint">{tr('settings.backupHint')}</p>
+        <h2>{tr('settings.keys')}</h2>
+        <p class="hint">{tr('settings.keysHint')}</p>
         <p class="version">Kask v{appVersion}</p>
       </div>
     {/if}

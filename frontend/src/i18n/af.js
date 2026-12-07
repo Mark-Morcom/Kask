@@ -59,12 +59,12 @@ export default {
 
   'completed.title': 'Voltooi',
   'completed.restore': 'Herstel',
-  'completed.empty': 'Nog niks voltooi nie.',
+  'completed.empty': 'Nog niks voltooi nie. Afgehandelde take rus hier totdat jy hulle nodig het.',
   'completed.done': 'voltooi',
 
   'search.title': 'Soek',
   'search.placeholder': 'Soek take…',
-  'search.empty': 'Geen resultate nie.',
+  'search.empty': "Geen ooreenkomste — probeer 'n ander woord of 'n korter frase.",
 
   'tasklist.add': '＋ Voeg taak by',
   'tasklist.placeholder': 'Taaknaam…',
@@ -72,7 +72,7 @@ export default {
   'tasklist.blocked': '“{title}” het onvoltooide subtake — voltooi of verwyder hulle eers.',
   'tasklist.focus': 'Fokus vandag hierop',
   'tasklist.unfocus': 'Verwyder uit vandag se fokus',
-  'tasks.none': 'Geen aktiewe take nie.',
+  'tasks.none': 'Nog geen take hier nie — tik in die blokkie hieronder om jou eerste een by te voeg.',
 
   'detail.description': 'Notas, instruksies vir jouself, konteks…',
   'detail.due': 'Verval',
@@ -255,4 +255,6 @@ export default {
   'dash.boardStrip': 'Bord-oorsig',
   'dash.weekStrip': 'Hierdie week',
   'dash.capture': 'Vinnige vaslegging',
+  'settings.keys': 'Sleutelbord',
+  'settings.keysHint': "H tuis · T vandag · B bord · C kalender · G tydlyn · L alles · F fokus · / soek · Esc terug. (Slegs buite teksvelde.)",
 }

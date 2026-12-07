@@ -59,12 +59,12 @@ export default {
 
   'completed.title': 'Terminées',
   'completed.restore': 'Restaurer',
-  'completed.empty': 'Rien de terminé pour l’instant.',
+  'completed.empty': "Rien de terminé pour l'instant. Les tâches finies reposent ici jusqu'au besoin.",
   'completed.done': 'terminée',
 
   'search.title': 'Rechercher',
   'search.placeholder': 'Rechercher des tâches…',
-  'search.empty': 'Aucun résultat.',
+  'search.empty': 'Aucune correspondance — essayez un autre mot ou une phrase plus courte.',
 
   'tasklist.add': '＋ Ajouter une tâche',
   'tasklist.placeholder': 'Nom de la tâche…',
@@ -72,7 +72,7 @@ export default {
   'tasklist.blocked': '« {title} » a des sous-tâches non terminées — finissez-les ou supprimez-les d’abord.',
   'tasklist.focus': 'Mettre en focus aujourd’hui',
   'tasklist.unfocus': 'Retirer du focus du jour',
-  'tasks.none': 'Aucune tâche active.',
+  'tasks.none': 'Pas encore de tâches — tapez dans le champ ci-dessous pour en ajouter une.',
 
   'detail.description': 'Notes, instructions pour vous-même, contexte…',
   'detail.due': 'Échéance',
@@ -255,4 +255,6 @@ export default {
   'dash.boardStrip': "Vue d'ensemble du tableau",
   'dash.weekStrip': 'Cette semaine',
   'dash.capture': 'Capture rapide',
+  'settings.keys': 'Clavier',
+  'settings.keysHint': 'H accueil · T aujourd\'hui · B tableau · C calendrier · G chronologie · L toutes · F focus · / recherche · Échap retour. (Hors champs de saisie.)',
 }

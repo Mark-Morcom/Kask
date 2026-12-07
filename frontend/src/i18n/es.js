@@ -59,12 +59,12 @@ export default {
 
   'completed.title': 'Completadas',
   'completed.restore': 'Restaurar',
-  'completed.empty': 'Nada completado todavía.',
+  'completed.empty': 'Nada completado aún. Las tareas terminadas descansan aquí hasta que las necesites.',
   'completed.done': 'completada',
 
   'search.title': 'Buscar',
   'search.placeholder': 'Buscar tareas…',
-  'search.empty': 'Sin resultados.',
+  'search.empty': 'Sin coincidencias — prueba otra palabra o una frase más corta.',
 
   'tasklist.add': '＋ Añadir tarea',
   'tasklist.placeholder': 'Nombre de la tarea…',
@@ -72,7 +72,7 @@ export default {
   'tasklist.blocked': '«{title}» tiene subtareas sin completar — termínalas o elimínalas primero.',
   'tasklist.focus': 'Enfocar esto hoy',
   'tasklist.unfocus': 'Quitar del enfoque de hoy',
-  'tasks.none': 'No hay tareas activas.',
+  'tasks.none': 'Aún no hay tareas — escribe en el cuadro de abajo para añadir la primera.',
 
   'detail.description': 'Notas, instrucciones para ti, contexto…',
   'detail.due': 'Vence',
@@ -255,4 +255,6 @@ export default {
   'dash.boardStrip': 'Resumen del tablero',
   'dash.weekStrip': 'Esta semana',
   'dash.capture': 'Captura rápida',
+  'settings.keys': 'Teclado',
+  'settings.keysHint': 'H inicio · T hoy · B tablero · C calendario · G cronología · L todas · F enfoque · / buscar · Esc atrás. (Solo fuera de los campos de texto.)',
 }
