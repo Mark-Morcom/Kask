@@ -94,6 +94,41 @@ func TestSetDatesAndMilestone(t *testing.T) {
 	}
 }
 
+func TestCalendarEntries(t *testing.T) {
+	s, done := newSvc(t)
+	defer done()
+
+	l := mustList(t, s, "L")
+	in := mustTask(t, s, l.ID, nil, "in range")
+	due := "2026-03-10"
+	if err := s.UpdateTask(in.ID, "in range", "", &due, 1); err != nil {
+		t.Fatal(err)
+	}
+	out := mustTask(t, s, l.ID, nil, "out of range")
+	far := "2027-01-01"
+	if err := s.SetDates(out.ID, nil, &far); err != nil {
+		t.Fatal(err)
+	}
+	mustTask(t, s, l.ID, nil, "no dates")
+
+	got, err := s.CalendarEntries("2026-03-01", "2026-03-31")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].ID != in.ID {
+		t.Fatalf("expected only in-range task, got %+v", got)
+	}
+	// Overdue incomplete tasks are always included.
+	old := "2020-01-01"
+	if err := s.UpdateTask(in.ID, "in range", "", &old, 1); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = s.CalendarEntries("2026-03-01", "2026-03-31")
+	if len(got) != 1 {
+		t.Fatalf("overdue task should appear, got %+v", got)
+	}
+}
+
 func TestDependencySurvivesSoftDelete(t *testing.T) {
 	s, done := newSvc(t)
 	defer done()

@@ -28,6 +28,7 @@
     { id: 'focus', label: 'nav.focus' },
     { id: 'today', label: 'nav.today' },
     { id: 'board', label: 'nav.board' },
+    { id: 'calendar', label: 'nav.calendar' },
     { id: 'all', label: 'nav.all' },
     { id: 'completed', label: 'nav.completed' },
     { id: 'search', label: 'nav.search' },

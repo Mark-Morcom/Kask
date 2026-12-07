@@ -6,6 +6,7 @@
   import Home from './lib/Home.svelte'
   import FocusMode from './lib/FocusMode.svelte'
   import Board from './lib/Board.svelte'
+  import Calendar from './lib/Calendar.svelte'
   import { t as tr, setLocale, locales } from './i18n/index.svelte.js'
 
   let view = $state('home')
@@ -323,6 +324,11 @@
           onBack={boardBack}
           onChanged={refresh}
           {offerUndo} />
+      {/key}
+
+    {:else if view === 'calendar'}
+      {#key refreshKey}
+        <Calendar onOpen={(id) => openDetail(id)} onChanged={refresh} />
       {/key}
 
     {:else if view === 'list' && selectedList}

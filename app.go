@@ -121,6 +121,9 @@ func (s *TaskService) RemoveDependency(taskID, depID int64) error {
 func (s *TaskService) Dependencies(taskID int64) ([]tasks.Task, error) {
 	return s.svc.Dependencies(taskID)
 }
+func (s *TaskService) CalendarEntries(from, to string) ([]tasks.Task, error) {
+	return s.svc.CalendarEntries(from, to)
+}
 func (s *TaskService) PostponeTask(id int64, days int) error {
 	return s.svc.PostponeTask(id, days)
 }

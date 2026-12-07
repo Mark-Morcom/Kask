@@ -139,6 +139,35 @@ func (s *Service) SetGanttMilestone(id int64, on bool) error {
 	return ensureAffected(res)
 }
 
+// CalendarEntries returns non-deleted tasks carrying any date information
+// (due, planned start or finish), plus overdue tasks regardless of range.
+// Day/Week/Month/Agenda views all filter client-side from this set.
+func (s *Service) CalendarEntries(from, to string) ([]Task, error) {
+	rows, err := s.db.DB().QueryContext(s.ctx(),
+		`SELECT `+taskCols+` FROM tasks t
+		 WHERE t.deleted_at IS NULL AND (
+		   substr(t.due_date,1,10) BETWEEN ? AND ?
+		   OR substr(t.start_date,1,10) BETWEEN ? AND ?
+		   OR substr(t.finish_date,1,10) BETWEEN ? AND ?
+		   OR (substr(t.due_date,1,10) < ? AND t.completed_at IS NULL)
+		 )
+		 ORDER BY t.sort_order, t.id`,
+		from, to, from, to, from, to, from)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Task{}
+	for rows.Next() {
+		t, err := scanTask(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
 // nsStrPtr maps a *string to sql.NullString (nil → NULL).
 func nsStrPtr(s *string) sql.NullString {
 	if s == nil || strings.TrimSpace(*s) == "" {
