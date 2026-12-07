@@ -190,4 +190,6 @@ export default {
   'board.add': '+ Añadir tarea',
   'board.addPlaceholder': 'Nueva tarea…',
   'board.addErr': 'No se pudo crear la tarea',
+  'board.openSubs': 'Abrir tablero de subtareas',
+  'board.moreSubs': 'más…',
 }

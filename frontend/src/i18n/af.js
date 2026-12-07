@@ -190,4 +190,6 @@ export default {
   'board.add': '+ Voeg taak by',
   'board.addPlaceholder': 'Nuwe taak…',
   'board.addErr': 'Kon nie die taak skep nie',
+  'board.openSubs': 'Open subtaak-bord',
+  'board.moreSubs': 'meer…',
 }

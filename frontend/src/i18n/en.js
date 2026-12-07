@@ -203,4 +203,6 @@ export default {
   'board.add': '+ Add a task',
   'board.addPlaceholder': 'New task…',
   'board.addErr': 'Could not create the task',
+  'board.openSubs': 'Open subtask board',
+  'board.moreSubs': 'more…',
 }

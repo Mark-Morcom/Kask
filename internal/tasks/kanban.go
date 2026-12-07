@@ -52,6 +52,57 @@ func (s *Service) Board(listID, parentID *int64) ([]Milestone, error) {
 	for i := range ms {
 		ms[i].Tasks = byMs[ms[i].ID]
 	}
+	return s.attachChildTitles(s.ctx(), s.db.DB(), ms)
+}
+
+// attachChildTitles fills ChildTitles on cards that have children, so the
+// frontend can show a compact subtask list without N+1 calls.
+func (s *Service) attachChildTitles(ctx context.Context, q interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}, ms []Milestone) ([]Milestone, error) {
+	var ids []int64
+	for i := range ms {
+		for _, t := range ms[i].Tasks {
+			if t.ChildCount > 0 {
+				ids = append(ids, t.ID)
+			}
+		}
+	}
+	if len(ids) == 0 {
+		return ms, nil
+	}
+	placeholders := strings.Repeat("?,", len(ids)-1) + "?"
+	args := make([]any, len(ids))
+	for i, id := range ids {
+		args[i] = id
+	}
+	rows, err := q.QueryContext(ctx,
+		`SELECT parent_id, title FROM tasks
+		 WHERE parent_id IN (`+placeholders+`) AND deleted_at IS NULL
+		 ORDER BY sort_order, id`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	titles := map[int64][]string{}
+	for rows.Next() {
+		var pid int64
+		var title string
+		if err := rows.Scan(&pid, &title); err != nil {
+			return nil, err
+		}
+		titles[pid] = append(titles[pid], title)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for i := range ms {
+		for j := range ms[i].Tasks {
+			if c := titles[ms[i].Tasks[j].ID]; c != nil {
+				ms[i].Tasks[j].ChildTitles = c
+			}
+		}
+	}
 	return ms, nil
 }
 

@@ -190,4 +190,6 @@ export default {
   'board.add': '+ Aufgabe hinzufügen',
   'board.addPlaceholder': 'Neue Aufgabe…',
   'board.addErr': 'Aufgabe konnte nicht erstellt werden',
+  'board.openSubs': 'Unteraufgaben-Board öffnen',
+  'board.moreSubs': 'weitere…',
 }

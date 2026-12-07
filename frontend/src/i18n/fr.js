@@ -190,4 +190,6 @@ export default {
   'board.add': '+ Ajouter une tâche',
   'board.addPlaceholder': 'Nouvelle tâche…',
   'board.addErr': 'Impossible de créer la tâche',
+  'board.openSubs': 'Ouvrir le tableau des sous-tâches',
+  'board.moreSubs': 'de plus…',
 }

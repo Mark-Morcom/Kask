@@ -44,6 +44,8 @@ type Task struct {
 	// Aggregates for display (direct children only)
 	ChildCount          int64 `json:"childCount"`
 	CompletedChildCount int64  `json:"completedChildCount"`
+	// ChildTitles is populated on board cards for the inline subtask list.
+	ChildTitles []string `json:"childTitles,omitempty"`
 }
 
 // Milestone is a Kanban workflow column. IsDone marks completion columns

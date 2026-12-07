@@ -188,12 +188,23 @@
           {#each m.tasks ?? [] as t (t.id)}
             <article class="card" class:done={t.completedAt} class:dragging={dragTask?.id === t.id} draggable="true"
               ondragstart={(e) => dragStart(e, t)} ondragend={() => { dragTask = null; dropM = null }}>
-              <button class="card-title" onclick={() => t.childCount ? onBoard?.(t.id, t.title) : onOpen?.(t.id)}>{t.title}</button>
+              <button class="card-title" onclick={() => onOpen?.(t.id)}>{t.title}</button>
               <div class="card-meta">
                 {#if t.dueDate}<span class="chip" class:overdue={t.dueDate.split(' ')[0] < new Date().toISOString().slice(0,10) && !t.completedAt}>{fmtDue(t.dueDate)}</span>{/if}
                 {#if t.priority === 2}<span class="chip hi">!</span>{/if}
                 {#if t.childCount}<span class="chip">{t.completedChildCount}/{t.childCount}</span>{/if}
               </div>
+              {#if t.childTitles?.length}
+                <button class="sub-list" onclick={() => onBoard?.(t.id, t.title)}
+                  title={tr('board.openSubs')}>
+                  {#each t.childTitles.slice(0, 4) as ct}
+                    <span class="sub-item">· {ct}</span>
+                  {/each}
+                  {#if t.childTitles.length > 4}
+                    <span class="sub-item more">+{t.childTitles.length - 4} {tr('board.moreSubs')}</span>
+                  {/if}
+                </button>
+              {/if}
               <div class="card-row">
                 <select class="move-sel" value={t.milestoneId} title={tr('board.moveTo')}
                   onchange={(e) => moveTo(t, columns.find(c => c.id === +e.target.value))}>
@@ -283,6 +294,14 @@
   .chip { font-size: 10.5px; color: var(--mute); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; }
   .chip.hi { color: var(--danger); border-color: var(--danger-line); font-weight: 700; }
   .chip.overdue { color: var(--danger); border-color: var(--danger-line); }
+  .sub-list {
+    display: flex; flex-direction: column; gap: 2px; width: 100%; margin-top: 7px;
+    padding: 6px 8px; border: 1px dashed var(--dash-line); border-radius: 5px;
+    background: none; cursor: pointer; text-align: left;
+  }
+  .sub-list:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .sub-item { font-size: 11.5px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sub-item.more { color: var(--accent); }
   .card-row { display: flex; gap: 6px; margin-top: 7px; align-items: center; }
   .move-sel {
     flex: 1; font-size: 11px; border: 1px solid var(--line); border-radius: 4px;
