@@ -206,9 +206,9 @@
     <button class="focus-toggle" class:on={detail.task.isFocus} onclick={toggleFocus}>
       {detail.task.isFocus ? tr('detail.focusOn') : tr('detail.focusOff')}
     </button>
-    <button class="focus-toggle" class:on={detail.task.isMilestone}
-      onclick={async () => { await TaskService.SetTaskMilestone(detail.task.id, !detail.task.isMilestone); await load(detail.task.id); onChanged?.() }}>
-      {detail.task.isMilestone ? tr('detail.milestoneOn') : tr('detail.milestoneOff')}
+    <button class="focus-toggle" class:on={detail.task.isGanttMilestone}
+      onclick={async () => { await TaskService.SetGanttMilestone(detail.task.id, !detail.task.isGanttMilestone); await load(detail.task.id); onChanged?.() }}>
+      {detail.task.isGanttMilestone ? tr('detail.milestoneOn') : tr('detail.milestoneOff')}
     </button>
     {#if detail.blocked}
       <p class="blocked-note">{tr('detail.blockedNote')}</p>

@@ -109,8 +109,8 @@ func (s *TaskService) SetDates(id int64, start, finish string) error {
 	}
 	return s.svc.SetDates(id, sp, fp)
 }
-func (s *TaskService) SetTaskMilestone(id int64, on bool) error {
-	return s.svc.SetTaskMilestone(id, on)
+func (s *TaskService) SetGanttMilestone(id int64, on bool) error {
+	return s.svc.SetGanttMilestone(id, on)
 }
 func (s *TaskService) AddDependency(taskID, depID int64) error {
 	return s.svc.AddDependency(taskID, depID)

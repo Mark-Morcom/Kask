@@ -93,6 +93,9 @@ CREATE TABLE task_deps (
 );
 CREATE INDEX idx_deps_on ON task_deps(depends_on);
 `},
+	{5, "rename gantt milestone", `
+ALTER TABLE tasks RENAME COLUMN is_milestone TO is_gantt_milestone;
+`},
 }
 
 // DB wraps the sql.DB and serialises operations that swap the connection

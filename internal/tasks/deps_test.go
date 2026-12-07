@@ -85,11 +85,11 @@ func TestSetDatesAndMilestone(t *testing.T) {
 	if got.StartDate != nil || got.FinishDate != nil {
 		t.Fatalf("clear failed: %+v", got)
 	}
-	if err := s.SetTaskMilestone(tk.ID, true); err != nil {
+	if err := s.SetGanttMilestone(tk.ID, true); err != nil {
 		t.Fatal(err)
 	}
 	got, _ = s.GetTask(tk.ID)
-	if !got.IsMilestone {
+	if !got.IsGanttMilestone {
 		t.Fatal("milestone flag not set")
 	}
 }

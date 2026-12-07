@@ -124,14 +124,14 @@ func (s *Service) SetDates(id int64, start, finish *string) error {
 	return ensureAffected(res)
 }
 
-// SetTaskMilestone flags/unflags a task as a Gantt milestone.
-func (s *Service) SetTaskMilestone(id int64, on bool) error {
+// SetGanttMilestone flags/unflags a task as a Gantt milestone.
+func (s *Service) SetGanttMilestone(id int64, on bool) error {
 	v := 0
 	if on {
 		v = 1
 	}
 	res, err := s.db.DB().ExecContext(s.ctx(),
-		`UPDATE tasks SET is_milestone=?, updated_at=? WHERE id=? AND deleted_at IS NULL`,
+		`UPDATE tasks SET is_gantt_milestone=?, updated_at=? WHERE id=? AND deleted_at IS NULL`,
 		v, now(), id)
 	if err != nil {
 		return err

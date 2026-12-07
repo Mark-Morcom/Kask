@@ -68,6 +68,31 @@ Both views are pure queries over existing task rows:
   dependency edges + derived parent ranges (computed in SQL from
   children's earliest start / latest finish).
 
+### Refinements (approved amendments)
+
+- **Due date never auto-becomes finish date** — the columns stay
+  independent; nothing derives `finish_date` from `due_date`. Display
+  rule for Calendar/Gantt: a task with only `start_date` is a point on
+  its start day; only `finish_date` a point on its finish day; both
+  gives a bar; neither shows nothing (task stays list-only).
+- **Dependencies never mutate other tasks** — completing a prerequisite
+  only clears the blocked indicator; nothing auto-moves, auto-completes
+  or reschedules the dependent task. Cycle checks traverse the whole
+  dependency graph (DFS reachability), not just direct edges.
+- **Naming**: Gantt milestone flag is `tasks.is_gantt_milestone` /
+  `IsGanttMilestone` — kept visibly distinct from the Kanban `milestones`
+  table. Renamed via migration v5.
+- **Dashboard components are presentation-only** — toggling a component
+  never enables/disables the feature itself; layout is independent of
+  functionality, and the current Home arrangement stays the default for
+  existing users.
+- **Gantt progress** uses subtask completion % (childCount aggregates)
+  as a completeness indicator, not elapsed time — kept visually separate
+  from the time axis.
+- **Hierarchy respected in Calendar/Gantt** — parents show progress and
+  expand/collapse their subtasks; collapsing simplifies the view without
+  touching the data.
+
 ### External calendar boundary
 
 No sync implemented. Future-proofing = the date columns are ISO-local

@@ -18,7 +18,7 @@ var (
 const taskCols = `t.id, t.list_id, t.parent_id, t.title, t.description, t.due_date,
 	t.priority, t.sort_order, t.completed_at, t.created_at, t.updated_at,
 	t.is_focus, t.last_opened_at, t.milestone_id, t.start_date, t.finish_date,
-	t.is_milestone`
+	t.is_gantt_milestone`
 
 func scanTask(row interface{ Scan(...any) error }) (Task, error) {
 	var t Task
@@ -38,7 +38,7 @@ func scanTask(row interface{ Scan(...any) error }) (Task, error) {
 	t.CompletedAt = ns(completed)
 	t.LastOpenedAt = ns(lastOpened)
 	t.IsFocus = focus != 0
-	t.IsMilestone = milestone != 0
+	t.IsGanttMilestone = milestone != 0
 	return t, nil
 }
 
@@ -62,7 +62,7 @@ func scanTaskAgg(row interface{ Scan(...any) error }) (Task, error) {
 	t.CompletedAt = ns(completed)
 	t.LastOpenedAt = ns(lastOpened)
 	t.IsFocus = focus != 0
-	t.IsMilestone = milestone != 0
+	t.IsGanttMilestone = milestone != 0
 	return t, nil
 }
 

@@ -343,7 +343,7 @@ ORDER BY t.completed_at IS NOT NULL, t.updated_at DESC LIMIT 200`, q, q)
 		t.StartDate, t.FinishDate = nsStr(start), nsStr(finish)
 		t.LastOpenedAt = ns(lastOpened)
 		t.IsFocus = focus != 0
-		t.IsMilestone = milestone != 0
+		t.IsGanttMilestone = milestone != 0
 		hits = append(hits, struct {
 			t Task
 			l string

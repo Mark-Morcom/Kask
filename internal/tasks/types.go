@@ -33,9 +33,9 @@ type Task struct {
 	// Neither is required; derived parent ranges come from children instead.
 	StartDate  *string `json:"startDate"`
 	FinishDate *string `json:"finishDate"`
-	// IsMilestone marks the task as a Gantt milestone (a significant point
-	// on a timeline) — unrelated to Kanban workflow milestones.
-	IsMilestone bool `json:"isMilestone"`
+	// IsGanttMilestone marks the task as a Gantt milestone (a significant
+	// point on a timeline) — unrelated to Kanban workflow milestones.
+	IsGanttMilestone bool `json:"isGanttMilestone"`
 	Priority    Priority  `json:"priority"`
 	SortOrder   int64     `json:"sortOrder"`
 	CompletedAt *int64    `json:"completedAt"`
