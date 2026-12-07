@@ -173,6 +173,51 @@ func TestGanttDerivedWindowsAndEdges(t *testing.T) {
 	}
 }
 
+func TestActivityEventLog(t *testing.T) {
+	s, done := newSvc(t)
+	defer done()
+
+	l := mustList(t, s, "L")
+	task := mustTask(t, s, l.ID, nil, "watched")
+	ms := mustMilestones(t, s)
+	var wipID int64
+	for _, m := range ms {
+		if m.IsWip {
+			wipID = m.ID
+		}
+	}
+	if err := s.SetMilestone(task.ID, wipID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.CompleteTask(task.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ReopenTask(task.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	rows, err := s.Activity(&l.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 {
+		t.Fatalf("expected 1 row, got %d", len(rows))
+	}
+	var kinds []string
+	for _, e := range rows[0].Events {
+		kinds = append(kinds, e.Kind)
+	}
+	want := []string{"created", "moved", "completed", "reopened"}
+	if len(kinds) != len(want) {
+		t.Fatalf("events = %v", kinds)
+	}
+	for i, k := range want {
+		if kinds[i] != k {
+			t.Fatalf("events = %v", kinds)
+		}
+	}
+}
+
 func TestDependencySurvivesSoftDelete(t *testing.T) {
 	s, done := newSvc(t)
 	defer done()

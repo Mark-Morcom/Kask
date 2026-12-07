@@ -131,6 +131,13 @@ func (s *TaskService) Gantt(listID int64) (tasks.GanttView, error) {
 	}
 	return s.svc.Gantt(l)
 }
+func (s *TaskService) Activity(listID int64) ([]tasks.ActivityRow, error) {
+	var l *int64
+	if listID > 0 {
+		l = &listID
+	}
+	return s.svc.Activity(l)
+}
 func (s *TaskService) PostponeTask(id int64, days int) error {
 	return s.svc.PostponeTask(id, days)
 }

@@ -11,20 +11,65 @@
 
   const SCALES = { week: 26, month: 9, quarter: 3 } // px per day
   let scale = $state('week')
+  let mode = $state('planned')   // 'planned' | 'activity'
   let rows = $state([])
   let edges = $state([])
   let collapsed = $state({})
+  let milestones = $state([])
   let err = $state('')
 
-  $effect(() => { listID; load() })
+  $effect(() => { listID; mode; load() })
 
   async function load() {
     err = ''
     try {
-      const g = await TaskService.Gantt(listID)
-      rows = g.rows ?? []
-      edges = g.edges ?? []
+      if (mode === 'planned') {
+        const g = await TaskService.Gantt(listID)
+        rows = g.rows ?? []
+        edges = g.edges ?? []
+      } else {
+        if (!milestones.length) milestones = await TaskService.Milestones()
+        const ar = await TaskService.Activity(listID)
+        rows = (ar ?? []).map(r => ({ task: r.task, depth: r.depth, hasChildren: r.hasChildren, segs: segments(r) }))
+        edges = []
+      }
     } catch { err = tr('gantt.loadErr') }
+  }
+
+  // Milestone → bar class: done columns muted, WIP columns accent, rest grey.
+  function phaseClass(milestoneId) {
+    const m = milestones.find(m => m.id === milestoneId)
+    if (m?.isDone) return 'seg-done'
+    if (m?.isWip) return 'seg-doing'
+    return 'seg-todo'
+  }
+
+  // Build observed phase segments from the event log. The task starts in
+  // the first milestone column; each 'moved' event shifts the phase, and
+  // 'completed'/'reopened' bookend periods of done-ness.
+  function segments(r) {
+    const firstCol = milestones.find(m => !m.isDone && m.sortOrder === Math.min(...milestones.filter(m => !m.isDone).map(m => m.sortOrder)))?.id ?? 1
+    let phase = firstCol
+    let open = true
+    const ev = [...(r.events ?? [])].sort((a, b) => a.at - b.at)
+    const bps = []
+    for (const e of ev) {
+      if (e.kind === 'moved' && e.detail) { bps.push({ at: e.at, phase: +e.detail, open: true }); }
+      else if (e.kind === 'completed') { bps.push({ at: e.at, open: false }); }
+      else if (e.kind === 'reopened') { bps.push({ at: e.at, phase: firstCol, open: true }); }
+    }
+    const start = ev.find(e => e.kind === 'created')?.at ?? r.task.createdAt
+    const now = Math.floor(Date.now() / 1000)
+    const out = []
+    let cur = start, curPhase = phase, curOpen = true
+    for (const b of bps) {
+      if (b.at > cur) out.push({ s: cur, f: b.at, cls: curOpen ? phaseClass(curPhase) : 'seg-done' })
+      cur = b.at
+      if (b.phase) curPhase = b.phase
+      curOpen = b.open
+    }
+    if (cur < now) out.push({ s: cur, f: now, cls: curOpen ? phaseClass(r.task.milestoneId) : 'seg-done' })
+    return out.filter(s => s.f > s.s).map(s => ({ ...s, fs: toISO(new Date(s.s * 1000)), ff: toISO(new Date(s.f * 1000)) }))
   }
 
   function toISO(d) {
@@ -51,6 +96,10 @@
   let window_ = $derived.by(() => {
     let lo = today(), hi = today()
     for (const r of visible) {
+      for (const sg of r.segs ?? []) {
+        if (sg.fs < lo) lo = sg.fs
+        if (sg.ff > hi) hi = sg.ff
+      }
       const s = r.effectiveStart ?? r.effectiveFinish
       const f = r.effectiveFinish ?? r.effectiveStart
       if (s && s < lo) lo = s
@@ -109,6 +158,9 @@
   <div class="g-top">
     <h1>{title || tr('gantt.title')}</h1>
     <div class="scales">
+      <button class="mini" class:sel={mode === 'planned'} onclick={() => mode = 'planned'}>{tr('gantt.planned')}</button>
+      <button class="mini" class:sel={mode === 'activity'} onclick={() => mode = 'activity'}>{tr('gantt.activity')}</button>
+      <span class="ssep"></span>
       {#each Object.keys(SCALES) as s}
         <button class="mini" class:sel={scale === s} onclick={() => scale = s}>{tr('gantt.' + s)}</button>
       {/each}
@@ -156,7 +208,12 @@
                 <button class="rname" onclick={() => onOpen?.(r.task.id)}>{r.task.title}</button>
               </div>
             </foreignObject>
-            {#if r.effectiveStart || r.effectiveFinish}
+            {#if r.segs}
+              {#each r.segs as sg}
+                <rect x={LABEL_W + x(sg.fs)} y={y} width={Math.max(x(sg.ff) - x(sg.fs), 2)}
+                  height={14} class={sg.cls} onclick={() => onOpen?.(r.task.id)} />
+              {/each}
+            {:else if r.effectiveStart || r.effectiveFinish}
               {@const bs = r.effectiveStart ?? r.effectiveFinish}
               {@const bf = r.effectiveFinish ?? r.effectiveStart}
               {@const bw = Math.max(x(bf) - x(bs), SCALES[scale])}
@@ -185,12 +242,19 @@
       </svg>
     </div>
     <div class="legend">
-      <span><i class="sw bar-s"></i>{tr('gantt.planned')}</span>
-      <span><i class="sw bar-d"></i>{tr('gantt.derived')}</span>
-      <span><i class="sw fill-s"></i>{tr('gantt.progress')}</span>
-      <span><i class="sw ms-s">◆</i>{tr('gantt.milestone')}</span>
-      <span><i class="sw due-s"></i>{tr('gantt.due')}</span>
-      <span><i class="sw dep-s"></i>{tr('gantt.unmet')}</span>
+      {#if mode === 'planned'}
+        <span><i class="sw bar-s"></i>{tr('gantt.planned')}</span>
+        <span><i class="sw bar-d"></i>{tr('gantt.derived')}</span>
+        <span><i class="sw fill-s"></i>{tr('gantt.progress')}</span>
+        <span><i class="sw ms-s">◆</i>{tr('gantt.milestone')}</span>
+        <span><i class="sw due-s"></i>{tr('gantt.due')}</span>
+        <span><i class="sw dep-s"></i>{tr('gantt.unmet')}</span>
+      {:else}
+        <span><i class="sw seg-todo-s"></i>{tr('gantt.waiting')}</span>
+        <span><i class="sw seg-doing-s"></i>{tr('gantt.inProgress')}</span>
+        <span><i class="sw seg-done-s"></i>{tr('gantt.done')}</span>
+        <span class="note">{tr('gantt.activityNote')}</span>
+      {/if}
     </div>
   {/if}
 </div>
@@ -227,4 +291,12 @@
   .sw.ms-s { background: none; color: var(--accent); height: auto; width: auto; }
   .sw.due-s { width: 2px; height: 10px; background: var(--danger); border-radius: 0; }
   .sw.dep-s { width: 14px; height: 0; border-top: 2px dashed var(--danger); border-radius: 0; }
+  .ssep { width: 8px; }
+  .note { font-style: italic; }
+  .seg-todo { fill: color-mix(in srgb, var(--mute) 35%, transparent); cursor: pointer; }
+  .seg-doing { fill: color-mix(in srgb, var(--accent) 60%, transparent); cursor: pointer; }
+  .seg-done { fill: var(--mute); opacity: .35; cursor: pointer; }
+  .sw.seg-todo-s { background: color-mix(in srgb, var(--mute) 35%, transparent); }
+  .sw.seg-doing-s { background: color-mix(in srgb, var(--accent) 60%, transparent); }
+  .sw.seg-done-s { background: var(--mute); opacity: .5; }
 </style>

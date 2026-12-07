@@ -236,4 +236,9 @@ export default {
   'gantt.milestone': 'Meilenstein',
   'gantt.due': 'Fälligkeit',
   'gantt.unmet': 'Unerfüllte Abhängigkeit',
+  'gantt.activity': 'Aktivität',
+  'gantt.waiting': 'Wartend / zu erledigen',
+  'gantt.inProgress': 'In Arbeit',
+  'gantt.done': 'Erledigt',
+  'gantt.activityNote': 'Aus deinem Verlauf beobachtet — ohne Datumsangaben.',
 }

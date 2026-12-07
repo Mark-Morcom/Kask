@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strconv"
 	"strings"
 )
 
@@ -180,6 +181,9 @@ func (s *Service) SetMilestone(id, milestoneID int64) error {
 		_, err = tx.ExecContext(s.ctx(),
 			`UPDATE tasks SET milestone_id=?, updated_at=? WHERE id=?`, milestoneID, now(), id)
 		if err != nil {
+			return err
+		}
+		if err := logEventTx(s.ctx(), tx, id, "moved", strconv.FormatInt(milestoneID, 10)); err != nil {
 			return err
 		}
 		return s.propagateMilestoneTx(s.ctx(), tx, id)

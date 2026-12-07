@@ -249,4 +249,9 @@ export default {
   'gantt.milestone': 'Milestone',
   'gantt.due': 'Due date',
   'gantt.unmet': 'Unmet dependency',
+  'gantt.activity': 'Activity',
+  'gantt.waiting': 'Waiting / to do',
+  'gantt.inProgress': 'In progress',
+  'gantt.done': 'Done',
+  'gantt.activityNote': 'Observed from your history — no dates needed.',
 }

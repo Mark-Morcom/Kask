@@ -96,6 +96,16 @@ CREATE INDEX idx_deps_on ON task_deps(depends_on);
 	{5, "rename gantt milestone", `
 ALTER TABLE tasks RENAME COLUMN is_milestone TO is_gantt_milestone;
 `},
+	{6, "task event log", `
+CREATE TABLE task_events (
+    id        INTEGER PRIMARY KEY,
+    task_id   INTEGER NOT NULL REFERENCES tasks(id),
+    kind      TEXT NOT NULL,    -- created | moved | completed | reopened | opened
+    detail    TEXT NOT NULL DEFAULT '', -- for 'moved': milestone id as text
+    at        INTEGER NOT NULL
+);
+CREATE INDEX idx_events_task ON task_events(task_id, at);
+`},
 }
 
 // DB wraps the sql.DB and serialises operations that swap the connection

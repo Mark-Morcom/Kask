@@ -129,8 +129,20 @@ func reopenTx(ctx context.Context, tx *sql.Tx, ids []int64) error {
 			`UPDATE tasks SET completed_at=NULL, updated_at=? WHERE id=?`, now(), id); err != nil {
 			return err
 		}
+		if err := logEventTx(ctx, tx, id, "reopened", ""); err != nil {
+			return err
+		}
 	}
 	return nil
+}
+
+// logEventTx records a lifecycle event for the activity timeline. Failures
+// must not break the underlying operation's transaction.
+func logEventTx(ctx context.Context, tx *sql.Tx, taskID int64, kind, detail string) error {
+	_, err := tx.ExecContext(ctx,
+		`INSERT INTO task_events(task_id, kind, detail, at) VALUES(?,?,?,?)`,
+		taskID, kind, detail, now())
+	return err
 }
 
 // cascadeCompleteTx walks ancestors of id and marks each completed while every
@@ -154,6 +166,9 @@ func cascadeCompleteTx(ctx context.Context, tx *sql.Tx, id, doneMilestone int64)
 		if _, err := tx.ExecContext(ctx,
 			`UPDATE tasks SET completed_at=?, updated_at=? WHERE id=? AND completed_at IS NULL`,
 			now(), now(), a); err != nil {
+			return err
+		}
+		if err := logEventTx(ctx, tx, a, "completed", ""); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE tasks SET milestone_id=? WHERE id=?`, doneMilestone, a); err != nil {

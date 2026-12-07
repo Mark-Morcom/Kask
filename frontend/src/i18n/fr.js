@@ -236,4 +236,9 @@ export default {
   'gantt.milestone': 'Jalon',
   'gantt.due': 'Échéance',
   'gantt.unmet': 'Dépendance non satisfaite',
+  'gantt.activity': 'Activité',
+  'gantt.waiting': 'En attente / à faire',
+  'gantt.inProgress': 'En cours',
+  'gantt.done': 'Terminé',
+  'gantt.activityNote': 'Observé depuis votre historique — sans dates.',
 }

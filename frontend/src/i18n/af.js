@@ -236,4 +236,9 @@ export default {
   'gantt.milestone': 'Mylmerk',
   'gantt.due': 'Vervaldatum',
   'gantt.unmet': 'Onvervulde afhanklikheid',
+  'gantt.activity': 'Aktiwiteit',
+  'gantt.waiting': 'Wagtend / om te doen',
+  'gantt.inProgress': 'Besig',
+  'gantt.done': 'Klaar',
+  'gantt.activityNote': 'Waargeneem uit jou geskiedenis — geen datums nodig.',
 }

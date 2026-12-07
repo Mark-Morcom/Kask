@@ -402,6 +402,9 @@ VALUES(?, ?, ?, ?, COALESCE((SELECT MAX(sort_order)+1 FROM tasks WHERE `+sibling
 			return err
 		}
 		t.ID, _ = res.LastInsertId()
+		if err := logEventTx(s.ctx(), tx, t.ID, "created", ""); err != nil {
+			return err
+		}
 		// Rule 6: reopen completed ancestors of the new task.
 		if parentID != nil {
 			ancs, err := ancestorIDs(s.ctx(), tx, t.ID)
@@ -500,6 +503,9 @@ func (s *Service) completeTx(ctx context.Context, tx *sql.Tx, id int64) error {
 		`UPDATE tasks SET completed_at=?, updated_at=? WHERE id=?`, now(), now(), id); err != nil {
 		return err
 	}
+	if err := logEventTx(ctx, tx, id, "completed", ""); err != nil {
+		return err
+	}
 	done, err := s.doneMilestoneID(ctx, tx)
 	if err != nil {
 		return err
@@ -523,6 +529,9 @@ func (s *Service) ReopenTask(id int64) error {
 		}
 		if _, err := tx.ExecContext(s.ctx(),
 			`UPDATE tasks SET completed_at=NULL, updated_at=? WHERE id=?`, now(), id); err != nil {
+			return err
+		}
+		if err := logEventTx(s.ctx(), tx, id, "reopened", ""); err != nil {
 			return err
 		}
 		ancs, err := ancestorIDs(s.ctx(), tx, id)

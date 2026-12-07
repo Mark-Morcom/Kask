@@ -236,4 +236,9 @@ export default {
   'gantt.milestone': 'Hito',
   'gantt.due': 'Vencimiento',
   'gantt.unmet': 'Dependencia incumplida',
+  'gantt.activity': 'Actividad',
+  'gantt.waiting': 'En espera / por hacer',
+  'gantt.inProgress': 'En curso',
+  'gantt.done': 'Hecho',
+  'gantt.activityNote': 'Observado a partir de tu historial — sin fechas.',
 }
