@@ -221,4 +221,6 @@ export default {
   'cal.kind.due': 'Verval',
   'cal.kind.span': 'Duur',
   'cal.kind.ms': 'Mylmerk',
+  'nav.group.views': 'Perspektiewe',
+  'nav.group.library': 'Biblioteek',
 }

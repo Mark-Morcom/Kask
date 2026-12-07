@@ -221,4 +221,6 @@ export default {
   'cal.kind.due': 'Vence',
   'cal.kind.span': 'Durante',
   'cal.kind.ms': 'Hito',
+  'nav.group.views': 'Perspectivas',
+  'nav.group.library': 'Biblioteca',
 }

@@ -234,4 +234,6 @@ export default {
   'cal.kind.due': 'Due',
   'cal.kind.span': 'Span',
   'cal.kind.ms': 'Milestone',
+  'nav.group.views': 'Perspectives',
+  'nav.group.library': 'Library',
 }

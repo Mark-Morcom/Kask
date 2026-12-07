@@ -221,4 +221,6 @@ export default {
   'cal.kind.due': 'Échéance',
   'cal.kind.span': 'Durée',
   'cal.kind.ms': 'Jalon',
+  'nav.group.views': 'Perspectives',
+  'nav.group.library': 'Bibliothèque',
 }

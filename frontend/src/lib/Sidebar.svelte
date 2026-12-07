@@ -27,13 +27,37 @@
     { id: 'home', label: 'nav.home' },
     { id: 'focus', label: 'nav.focus' },
     { id: 'today', label: 'nav.today' },
-    { id: 'board', label: 'nav.board' },
-    { id: 'calendar', label: 'nav.calendar' },
-    { id: 'all', label: 'nav.all' },
-    { id: 'completed', label: 'nav.completed' },
-    { id: 'search', label: 'nav.search' },
-    { id: 'dashboard', label: 'nav.lists' },
   ]
+  const groups = [
+    { id: 'views', label: 'nav.group.views', items: [
+      { id: 'board', label: 'nav.board' },
+      { id: 'calendar', label: 'nav.calendar' },
+      { id: 'all', label: 'nav.all' },
+    ]},
+    { id: 'library', label: 'nav.group.library', items: [
+      { id: 'completed', label: 'nav.completed' },
+      { id: 'search', label: 'nav.search' },
+      { id: 'dashboard', label: 'nav.lists' },
+    ]},
+  ]
+  // Collapsed state persists per group; a group containing the active
+  // view is always shown expanded.
+  let collapsed = $state({})
+  $effect(() => { loadCollapsed() })
+  async function loadCollapsed() {
+    const s = await TaskService.Settings()
+    const out = {}
+    for (const g of groups) out[g.id] = s['nav_group_' + g.id] === '1'
+    collapsed = out
+  }
+  function isOpen(g) {
+    if (g.items.some(i => i.id === view)) return true
+    return !collapsed[g.id]
+  }
+  async function toggleGroup(g) {
+    collapsed = { ...collapsed, [g.id]: !collapsed[g.id] }
+    await TaskService.SetSetting('nav_group_' + g.id, collapsed[g.id] ? '1' : '0')
+  }
 
   async function addList() {
     const name = newListName.trim()
@@ -93,6 +117,24 @@
         onclick={() => onNavigate(item.id)}>
         {t(item.label)}
       </button>
+    {/each}
+    {#each groups as g}
+      <button class="group-head" class:open={isOpen(g)}
+        class:has-active={g.items.some(i => i.id === view)}
+        onclick={() => toggleGroup(g)}>
+        <span class="caret">{isOpen(g) ? '▾' : '▸'}</span>{t(g.label)}
+      </button>
+      {#if isOpen(g)}
+        <div class="group-items">
+          {#each g.items as item}
+            <button
+              class="nav-item" class:active={view === item.id}
+              onclick={() => onNavigate(item.id)}>
+              {t(item.label)}
+            </button>
+          {/each}
+        </div>
+      {/if}
     {/each}
   </nav>
 
@@ -171,6 +213,17 @@
   }
   .nav-item:hover { background: var(--hover); }
   .nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .group-head {
+    display: flex; align-items: center; gap: 5px; width: 100%;
+    text-align: left; padding: 4px 8px; border: 0; border-radius: 5px;
+    background: transparent; cursor: pointer; font-size: 11px;
+    text-transform: uppercase; letter-spacing: .6px; color: var(--mute);
+    margin-top: 8px;
+  }
+  .group-head:hover { color: var(--ink); }
+  .group-head.has-active { color: var(--accent); }
+  .caret { font-size: 9px; width: 10px; }
+  .group-items { display: flex; flex-direction: column; gap: 1px; padding-left: 15px; }
   .section-head {
     display: flex; justify-content: space-between; align-items: center;
     margin: 14px 8px 4px; font-size: 11px; text-transform: uppercase;

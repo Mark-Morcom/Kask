@@ -221,4 +221,6 @@ export default {
   'cal.kind.due': 'Fällig',
   'cal.kind.span': 'Zeitraum',
   'cal.kind.ms': 'Meilenstein',
+  'nav.group.views': 'Perspektiven',
+  'nav.group.library': 'Bibliothek',
 }
