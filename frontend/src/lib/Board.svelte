@@ -65,8 +65,18 @@
   }
 
   // ---- drag & drop ----
-  function dragStart(e, t) { dragTask = t; e.dataTransfer.effectAllowed = 'move' }
-  function dragOver(e, m) { e.preventDefault(); dropM = m.id }
+  function dragStart(e, t) {
+    dragTask = t
+    // WebKit requires setData for the drag to actually initiate.
+    e.dataTransfer.setData('text/plain', String(t.id))
+    e.dataTransfer.effectAllowed = 'move'
+  }
+  function dragOver(e, m) {
+    if (!dragTask) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    dropM = m.id
+  }
   async function drop(e, m) {
     e.preventDefault()
     if (dragTask && dragTask.milestoneId !== m.id) await moveTo(dragTask, m)
@@ -149,7 +159,7 @@
         </header>
         <div class="cards">
           {#each m.tasks ?? [] as t (t.id)}
-            <article class="card" class:done={t.completedAt} draggable="true"
+            <article class="card" class:done={t.completedAt} class:dragging={dragTask?.id === t.id} draggable="true"
               ondragstart={(e) => dragStart(e, t)} ondragend={() => { dragTask = null; dropM = null }}>
               <button class="card-title" onclick={() => t.childCount ? onBoard?.(t.id, t.title) : onOpen?.(t.id)}>{t.title}</button>
               <div class="card-meta">
@@ -217,8 +227,10 @@
   .card {
     background: var(--card); border: 1px solid var(--line); border-radius: 7px;
     padding: 8px 10px; cursor: grab;
+    transition: opacity .12s, transform .12s;
   }
   .card:active { cursor: grabbing; }
+  .card.dragging { opacity: .4; transform: scale(.98); }
   .card.done { opacity: .6; }
   .card-title {
     border: 0; background: none; padding: 0; text-align: left; width: 100%;
