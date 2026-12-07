@@ -165,20 +165,10 @@ func (s *Service) TasksIn(listID int64, parentID *int64) ([]Task, error) {
 	defer rows.Close()
 	out := []Task{}
 	for rows.Next() {
-		var t Task
-		var parent, completed, lastOpened sql.NullInt64
-		var due sql.NullString
-		var focus int
-		if err := rows.Scan(&t.ID, &t.ListID, &parent, &t.Title, &t.Description, &due,
-			&t.Priority, &t.SortOrder, &completed, &t.CreatedAt, &t.UpdatedAt,
-			&focus, &lastOpened, &t.MilestoneID, &t.ChildCount, &t.CompletedChildCount); err != nil {
+		t, err := scanTaskAgg(rows)
+		if err != nil {
 			return nil, err
 		}
-		t.ParentID = ns(parent)
-		t.DueDate = nsStr(due)
-		t.CompletedAt = ns(completed)
-		t.LastOpenedAt = ns(lastOpened)
-		t.IsFocus = focus != 0
 		out = append(out, t)
 	}
 	return out, rows.Err()

@@ -38,6 +38,26 @@ func scanTask(row interface{ Scan(...any) error }) (Task, error) {
 	return t, nil
 }
 
+// scanTaskAgg scans a taskCols row followed by child/completed-child counts.
+func scanTaskAgg(row interface{ Scan(...any) error }) (Task, error) {
+	var t Task
+	var parent, completed, lastOpened sql.NullInt64
+	var due sql.NullString
+	var focus int
+	err := row.Scan(&t.ID, &t.ListID, &parent, &t.Title, &t.Description, &due,
+		&t.Priority, &t.SortOrder, &completed, &t.CreatedAt, &t.UpdatedAt,
+		&focus, &lastOpened, &t.MilestoneID, &t.ChildCount, &t.CompletedChildCount)
+	if err != nil {
+		return t, err
+	}
+	t.ParentID = ns(parent)
+	t.DueDate = nsStr(due)
+	t.CompletedAt = ns(completed)
+	t.LastOpenedAt = ns(lastOpened)
+	t.IsFocus = focus != 0
+	return t, nil
+}
+
 func now() int64 { return time.Now().Unix() }
 
 // ancestors returns ancestor ids of task id, parent first, root last.

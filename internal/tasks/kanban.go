@@ -28,7 +28,10 @@ func (s *Service) Board(listID, parentID *int64) ([]Milestone, error) {
 		where = `t.parent_id IS NULL`
 	}
 	rows, err := s.db.DB().QueryContext(s.ctx(),
-		`SELECT `+taskCols+` FROM tasks t
+		`SELECT `+taskCols+`,
+		(SELECT COUNT(*) FROM tasks c WHERE c.parent_id=t.id AND c.deleted_at IS NULL),
+		(SELECT COUNT(*) FROM tasks c WHERE c.parent_id=t.id AND c.deleted_at IS NULL AND c.completed_at IS NOT NULL)
+		FROM tasks t
 		 WHERE t.deleted_at IS NULL AND `+where+`
 		 ORDER BY t.milestone_id, t.sort_order, t.id`, args...)
 	if err != nil {
@@ -37,7 +40,7 @@ func (s *Service) Board(listID, parentID *int64) ([]Milestone, error) {
 	defer rows.Close()
 	byMs := map[int64][]Task{}
 	for rows.Next() {
-		t, err := scanTask(rows)
+		t, err := scanTaskAgg(rows)
 		if err != nil {
 			return nil, err
 		}
