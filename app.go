@@ -66,6 +66,34 @@ func (s *TaskService) SetThemeMode(dark bool) {
 	}
 }
 func (s *TaskService) RestoreTask(id int64) error           { return s.svc.RestoreDeleted(id) }
+
+// ---- kanban ----
+
+func (s *TaskService) Board(listID, parentID int64) ([]tasks.Milestone, error) {
+	var l, p *int64
+	if listID > 0 {
+		l = &listID
+	}
+	if parentID > 0 {
+		p = &parentID
+	}
+	return s.svc.Board(l, p)
+}
+func (s *TaskService) Milestones() ([]tasks.Milestone, error) { return s.svc.Milestones() }
+func (s *TaskService) SetMilestone(id, milestoneID int64) error {
+	return s.svc.SetMilestone(id, milestoneID)
+}
+func (s *TaskService) CreateMilestone(name string) (tasks.Milestone, error) {
+	return s.svc.CreateMilestone(name)
+}
+func (s *TaskService) RenameMilestone(id int64, name string) error {
+	return s.svc.RenameMilestone(id, name)
+}
+func (s *TaskService) ReorderMilestones(ids []int64) error {
+	return s.svc.ReorderMilestones(ids)
+}
+func (s *TaskService) DeleteMilestone(id int64) error { return s.svc.DeleteMilestone(id) }
+func (s *TaskService) WIPCount() (int, error)         { return s.svc.WIPCount() }
 func (s *TaskService) PostponeTask(id int64, days int) error {
 	return s.svc.PostponeTask(id, days)
 }

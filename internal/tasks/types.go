@@ -38,9 +38,25 @@ type Task struct {
 	IsFocus bool `json:"isFocus"`
 	// LastOpenedAt is the last time the task's detail was viewed (continuity).
 	LastOpenedAt *int64 `json:"lastOpenedAt"`
+	// MilestoneID is the workflow column on Kanban boards. Independent of
+	// completion state — kept consistent by the completion engine.
+	MilestoneID int64 `json:"milestoneId"`
 	// Aggregates for display (direct children only)
 	ChildCount          int64 `json:"childCount"`
 	CompletedChildCount int64  `json:"completedChildCount"`
+}
+
+// Milestone is a Kanban workflow column. IsDone marks completion columns
+// (cards dragged there go through the completion engine); IsWip marks the
+// column a work-in-progress limit applies to.
+type Milestone struct {
+	ID        int64  `json:"id"`
+	Name      string `json:"name"`
+	SortOrder int64  `json:"sortOrder"`
+	IsDone    bool   `json:"isDone"`
+	IsWip     bool   `json:"isWip"`
+	// Tasks is populated on board responses (nil on plain milestone listing).
+	Tasks []Task `json:"tasks,omitempty"`
 }
 
 type TaskDetail struct {

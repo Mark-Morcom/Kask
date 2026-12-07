@@ -17,7 +17,7 @@ var (
 
 const taskCols = `t.id, t.list_id, t.parent_id, t.title, t.description, t.due_date,
 	t.priority, t.sort_order, t.completed_at, t.created_at, t.updated_at,
-	t.is_focus, t.last_opened_at`
+	t.is_focus, t.last_opened_at, t.milestone_id`
 
 func scanTask(row interface{ Scan(...any) error }) (Task, error) {
 	var t Task
@@ -26,7 +26,7 @@ func scanTask(row interface{ Scan(...any) error }) (Task, error) {
 	var focus int
 	err := row.Scan(&t.ID, &t.ListID, &parent, &t.Title, &t.Description, &due,
 		&t.Priority, &t.SortOrder, &completed, &t.CreatedAt, &t.UpdatedAt,
-		&focus, &lastOpened)
+		&focus, &lastOpened, &t.MilestoneID)
 	if err != nil {
 		return t, err
 	}
@@ -107,7 +107,8 @@ func reopenTx(ctx context.Context, tx *sql.Tx, ids []int64) error {
 
 // cascadeCompleteTx walks ancestors of id and marks each completed while every
 // direct child is complete. Stops at the first ancestor that is not eligible.
-func cascadeCompleteTx(ctx context.Context, tx *sql.Tx, id int64) error {
+// Cascaded parents are also moved to the done milestone.
+func cascadeCompleteTx(ctx context.Context, tx *sql.Tx, id, doneMilestone int64) error {
 	ancs, err := ancestorIDs(ctx, tx, id)
 	if err != nil {
 		return err
@@ -125,6 +126,9 @@ func cascadeCompleteTx(ctx context.Context, tx *sql.Tx, id int64) error {
 		if _, err := tx.ExecContext(ctx,
 			`UPDATE tasks SET completed_at=?, updated_at=? WHERE id=? AND completed_at IS NULL`,
 			now(), now(), a); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE tasks SET milestone_id=? WHERE id=?`, doneMilestone, a); err != nil {
 			return err
 		}
 	}

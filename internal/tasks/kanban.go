@@ -1,0 +1,289 @@
+package tasks
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"strings"
+)
+
+// Board scopes: combined (listID nil, parentID nil) shows root tasks across
+// all lists; list board (listID set) shows that list's roots; parent board
+// (parentID set) shows that task's direct children.
+func (s *Service) Board(listID, parentID *int64) ([]Milestone, error) {
+	ms, err := s.Milestones()
+	if err != nil {
+		return nil, err
+	}
+	var where string
+	var args []any
+	switch {
+	case parentID != nil:
+		where = `t.parent_id=?`
+		args = []any{*parentID}
+	case listID != nil:
+		where = `t.list_id=? AND t.parent_id IS NULL`
+		args = []any{*listID}
+	default:
+		where = `t.parent_id IS NULL`
+	}
+	rows, err := s.db.DB().QueryContext(s.ctx(),
+		`SELECT `+taskCols+` FROM tasks t
+		 WHERE t.deleted_at IS NULL AND `+where+`
+		 ORDER BY t.milestone_id, t.sort_order, t.id`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	byMs := map[int64][]Task{}
+	for rows.Next() {
+		t, err := scanTask(rows)
+		if err != nil {
+			return nil, err
+		}
+		byMs[t.MilestoneID] = append(byMs[t.MilestoneID], t)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for i := range ms {
+		ms[i].Tasks = byMs[ms[i].ID]
+	}
+	return ms, nil
+}
+
+// Milestones lists workflow columns in order.
+func (s *Service) Milestones() ([]Milestone, error) {
+	rows, err := s.db.DB().QueryContext(s.ctx(),
+		`SELECT id, name, sort_order, is_done, is_wip FROM milestones ORDER BY sort_order, id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Milestone{}
+	for rows.Next() {
+		var m Milestone
+		var done, wip int
+		if err := rows.Scan(&m.ID, &m.Name, &m.SortOrder, &done, &wip); err != nil {
+			return nil, err
+		}
+		m.IsDone, m.IsWip = done != 0, wip != 0
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+// SetMilestone moves a task to a workflow column. Done columns go through
+// the real completion engine (so open children block the move); dragging a
+// completed task out of Done reopens it per the existing rules.
+func (s *Service) SetMilestone(id, milestoneID int64) error {
+	return s.db.Tx(s.ctx(), func(tx *sql.Tx) error {
+		m, err := s.milestoneByID(s.ctx(), tx, milestoneID)
+		if err != nil {
+			return err
+		}
+		t, err := s.taskByID(s.ctx(), tx, id)
+		if err != nil {
+			return err
+		}
+		if m.IsDone {
+			if t.CompletedAt == nil {
+				if err := s.completeTx(s.ctx(), tx, id); err != nil {
+					return err
+				}
+			}
+			_, err := tx.ExecContext(s.ctx(), `UPDATE tasks SET milestone_id=? WHERE id=?`, milestoneID, id)
+			return err
+		}
+		if t.CompletedAt != nil {
+			// Reopen through the standard engine first (clears ancestors
+			// and resets their milestones), then land on the target column.
+			ancs, err := ancestorIDs(s.ctx(), tx, id)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(s.ctx(),
+				`UPDATE tasks SET completed_at=NULL, updated_at=? WHERE id=?`, now(), id); err != nil {
+				return err
+			}
+			var toReopen []int64
+			for _, a := range ancs {
+				var c sql.NullInt64
+				if err := tx.QueryRowContext(s.ctx(), `SELECT completed_at FROM tasks WHERE id=?`, a).Scan(&c); err != nil {
+					return err
+				}
+				if c.Valid {
+					toReopen = append(toReopen, a)
+				}
+			}
+			if err := reopenTx(s.ctx(), tx, toReopen); err != nil {
+				return err
+			}
+			if err := s.resetMilestonesTx(s.ctx(), tx, toReopen); err != nil {
+				return err
+			}
+		}
+		_, err = tx.ExecContext(s.ctx(),
+			`UPDATE tasks SET milestone_id=?, updated_at=? WHERE id=?`, milestoneID, now(), id)
+		return err
+	})
+}
+
+func (s *Service) CreateMilestone(name string) (Milestone, error) {
+	var m Milestone
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return m, ErrTitleRequired
+	}
+	res, err := s.db.DB().ExecContext(s.ctx(), `
+INSERT INTO milestones(name, sort_order)
+VALUES(?, COALESCE((SELECT MAX(sort_order)+1 FROM milestones),0))`, name)
+	if err != nil {
+		return m, err
+	}
+	m.ID, _ = res.LastInsertId()
+	m.Name = name
+	ms, err := s.Milestones()
+	if err != nil {
+		return m, err
+	}
+	for _, x := range ms {
+		if x.ID == m.ID {
+			return x, nil
+		}
+	}
+	return m, nil
+}
+
+func (s *Service) RenameMilestone(id int64, name string) error {
+	if strings.TrimSpace(name) == "" {
+		return ErrTitleRequired
+	}
+	res, err := s.db.DB().ExecContext(s.ctx(), `UPDATE milestones SET name=? WHERE id=?`, name, id)
+	if err != nil {
+		return err
+	}
+	return ensureAffected(res)
+}
+
+func (s *Service) ReorderMilestones(ids []int64) error {
+	return s.db.Tx(s.ctx(), func(tx *sql.Tx) error {
+		for i, id := range ids {
+			if _, err := tx.ExecContext(s.ctx(),
+				`UPDATE milestones SET sort_order=? WHERE id=?`, i, id); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// DeleteMilestone removes a column; its tasks are merged into the first
+// remaining column. Completion state is preserved — a completed task moved
+// out of a deleted Done column stays completed.
+func (s *Service) DeleteMilestone(id int64) error {
+	return s.db.Tx(s.ctx(), func(tx *sql.Tx) error {
+		if _, err := s.milestoneByID(s.ctx(), tx, id); err != nil {
+			return err
+		}
+		var count int
+		if err := tx.QueryRowContext(s.ctx(), `SELECT COUNT(*) FROM milestones`).Scan(&count); err != nil {
+			return err
+		}
+		if count <= 1 {
+			return errors.New("cannot delete the last milestone")
+		}
+		var target int64
+		if err := tx.QueryRowContext(s.ctx(),
+			`SELECT id FROM milestones WHERE id<>? ORDER BY sort_order, id LIMIT 1`, id).Scan(&target); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(s.ctx(),
+			`UPDATE tasks SET milestone_id=? WHERE milestone_id=?`, target, id); err != nil {
+			return err
+		}
+		// If the deleted column carried the wip flag, pass it to the merge target.
+		if _, err := tx.ExecContext(s.ctx(),
+			`UPDATE milestones SET is_wip=1 WHERE id=? AND (SELECT is_wip FROM milestones WHERE id=?)=1`,
+			target, id); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(s.ctx(), `DELETE FROM milestones WHERE id=?`, id)
+		return err
+	})
+}
+
+// WIPCount returns how many active tasks sit in the is_wip column.
+func (s *Service) WIPCount() (int, error) {
+	var n int
+	err := s.db.DB().QueryRowContext(s.ctx(), `
+SELECT COUNT(*) FROM tasks t JOIN milestones m ON m.id=t.milestone_id
+WHERE t.deleted_at IS NULL AND t.completed_at IS NULL AND m.is_wip=1`).Scan(&n)
+	return n, err
+}
+
+// ---- helpers ----
+
+func (s *Service) milestoneByID(ctx context.Context, tx *sql.Tx, id int64) (Milestone, error) {
+	var m Milestone
+	var done, wip int
+	err := tx.QueryRowContext(ctx,
+		`SELECT id, name, sort_order, is_done, is_wip FROM milestones WHERE id=?`, id).
+		Scan(&m.ID, &m.Name, &m.SortOrder, &done, &wip)
+	if errors.Is(err, sql.ErrNoRows) {
+		return m, ErrNotFound
+	}
+	m.IsDone, m.IsWip = done != 0, wip != 0
+	return m, err
+}
+
+// doneMilestoneID returns the is_done column (first if several).
+func (s *Service) doneMilestoneID(ctx context.Context, q interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}) (int64, error) {
+	var id int64
+	err := q.QueryRowContext(ctx,
+		`SELECT id FROM milestones WHERE is_done=1 ORDER BY sort_order, id LIMIT 1`).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		// No done column defined: create none — return 0 and let callers skip.
+		return 0, nil
+	}
+	return id, err
+}
+
+// firstMilestoneID returns the topmost column.
+func (s *Service) firstMilestoneID(ctx context.Context, tx *sql.Tx) (int64, error) {
+	var id int64
+	err := tx.QueryRowContext(ctx,
+		`SELECT id FROM milestones ORDER BY sort_order, id LIMIT 1`).Scan(&id)
+	return id, err
+}
+
+// resetMilestonesTx moves reopened tasks back to the first column.
+func (s *Service) resetMilestonesTx(ctx context.Context, tx *sql.Tx, ids []int64) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	first, err := s.firstMilestoneID(ctx, tx)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if _, err := tx.ExecContext(ctx, `UPDATE tasks SET milestone_id=? WHERE id=?`, first, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ensureAffected maps "no row changed" to ErrNotFound.
+func ensureAffected(res sql.Result) error {
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}

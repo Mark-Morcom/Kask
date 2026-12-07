@@ -1,0 +1,244 @@
+<script>
+  import { TaskService } from './api.js'
+  import { t as tr } from '../i18n/index.svelte.js'
+
+  let {
+    listID = 0,        // 0 = combined
+    parentID = 0,      // >0 = subtask board
+    title = '',
+    onOpen,            // (taskId) => {}
+    onChanged,         // () => {}
+    offerUndo,
+    capacity = 'normal',
+  } = $props()
+
+  let columns = $state([])
+  let err = $state('')
+  let editing = $state(false)
+  let newCol = $state('')
+  let dragTask = $state(null)
+  let dropM = $state(null)
+  let pendingMove = $state(null)   // {taskId, milestone} awaiting WIP confirm
+  let wipLimit = $state(0)
+  let wipCount = $state(0)
+
+  $effect(() => { load() })
+
+  async function load() {
+    err = ''
+    try {
+      columns = await TaskService.Board(listID, parentID)
+      const s = await TaskService.Settings()
+      if (s.wip_on === '1') wipLimit = parseInt(s['wip_' + capacity] || s.wip_limit || '0') || 0
+      else wipLimit = 0
+      wipCount = await TaskService.WIPCount()
+    } catch { err = tr('board.loadErr') }
+  }
+
+  function wipOf(m) { return m.tasks?.filter(t => !t.completedAt).length ?? 0 }
+
+  async function moveTo(t, m) {
+    if (m.isWip && wipLimit > 0 && !m.isDone) {
+      const over = wipCount + 1 > wipLimit && t.milestoneId !== m.id
+      if (over) { pendingMove = { task: t, milestone: m }; return }
+    }
+    await doMove(t, m)
+  }
+
+  async function doMove(t, m) {
+    pendingMove = null
+    err = ''
+    try { await TaskService.SetMilestone(t.id, m.id) }
+    catch { err = tr('board.blocked'); return }
+    await load()
+    onChanged?.()
+  }
+
+  async function complete(t) {
+    try { await TaskService.CompleteTask(t.id) }
+    catch { err = tr('board.blocked'); return }
+    offerUndo?.(tr('completed.done'), async () => { await TaskService.ReopenTask(t.id); load() })
+    await load()
+    onChanged?.()
+  }
+
+  // ---- drag & drop ----
+  function dragStart(e, t) { dragTask = t; e.dataTransfer.effectAllowed = 'move' }
+  function dragOver(e, m) { e.preventDefault(); dropM = m.id }
+  async function drop(e, m) {
+    e.preventDefault()
+    if (dragTask && dragTask.milestoneId !== m.id) await moveTo(dragTask, m)
+    dragTask = null; dropM = null
+  }
+
+  // ---- column editing ----
+  async function addCol() {
+    const name = newCol.trim()
+    if (!name) return
+    await TaskService.CreateMilestone(name)
+    newCol = ''
+    await load()
+  }
+  async function renameCol(m, name) {
+    const v = name.trim()
+    if (v && v !== m.name) await TaskService.RenameMilestone(m.id, v)
+    await load()
+  }
+  async function swap(i, j) {
+    if (j < 0 || j >= columns.length) return
+    const ids = columns.map(c => c.id)
+    ;[ids[i], ids[j]] = [ids[j], ids[i]]
+    await TaskService.ReorderMilestones(ids)
+    await load()
+  }
+  async function delCol(m) {
+    if (!confirm(tr('board.delConfirm', { name: m.name }))) return
+    await TaskService.DeleteMilestone(m.id)
+    await load()
+    onChanged?.()
+  }
+
+  function fmtDue(d) { return d ? d.split(' ')[0].slice(5) : '' }
+</script>
+
+<div class="board-wrap">
+  <div class="board-top">
+    <h1>{title || tr('board.title')}</h1>
+    <button class="mini" onclick={() => editing = !editing}>
+      {editing ? tr('board.doneCols') : tr('board.editCols')}
+    </button>
+  </div>
+  {#if err}<p class="err">{err}</p>{/if}
+  {#if pendingMove}
+    <div class="wip-warn">
+      <span>{tr('board.wipWarn', { limit: wipLimit })}</span>
+      <button class="mini" onclick={() => doMove(pendingMove.task, pendingMove.milestone)}>
+        {tr('board.wipMove')}
+      </button>
+      <button class="mini" onclick={() => pendingMove = null}>{tr('common.close')}</button>
+    </div>
+  {/if}
+
+  <div class="board">
+    {#each columns as m, i (m.id)}
+      <section class="col" class:over={dropM === m.id} class:done-col={m.isDone}
+        ondragover={(e) => dragOver(e, m)} ondrop={(e) => drop(e, m)}
+        ondragleave={() => { if (dropM === m.id) dropM = null }}>
+        <header>
+          {#if editing}
+            <input class="col-name" value={m.name}
+              onchange={(e) => renameCol(m, e.target.value)} />
+            <span class="col-tools">
+              <button class="tool" onclick={() => swap(i, i - 1)} disabled={i === 0}>←</button>
+              <button class="tool" onclick={() => swap(i, i + 1)} disabled={i === columns.length - 1}>→</button>
+              {#if columns.length > 1}
+                <button class="tool danger" onclick={() => delCol(m)}>×</button>
+              {/if}
+            </span>
+          {:else}
+            <h3>{m.name}</h3>
+            <span class="count">
+              {m.isWip && wipLimit ? `${wipOf(m)}/${wipLimit}` : (m.tasks?.length ?? 0)}
+            </span>
+          {/if}
+        </header>
+        <div class="cards">
+          {#each m.tasks ?? [] as t (t.id)}
+            <article class="card" class:done={t.completedAt} draggable="true"
+              ondragstart={(e) => dragStart(e, t)} ondragend={() => { dragTask = null; dropM = null }}>
+              <button class="card-title" onclick={() => onOpen?.(t.id)}>{t.title}</button>
+              <div class="card-meta">
+                {#if t.dueDate}<span class="chip" class:overdue={t.dueDate.split(' ')[0] < new Date().toISOString().slice(0,10) && !t.completedAt}>{fmtDue(t.dueDate)}</span>{/if}
+                {#if t.priority === 2}<span class="chip hi">!</span>{/if}
+                {#if t.childCount}<span class="chip">{t.completedChildCount}/{t.childCount}</span>{/if}
+              </div>
+              <div class="card-row">
+                <select class="move-sel" value={t.milestoneId} title={tr('board.moveTo')}
+                  onchange={(e) => moveTo(t, columns.find(c => c.id === +e.target.value))}>
+                  {#each columns as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
+                </select>
+                {#if !t.completedAt}
+                  <button class="mini" title={tr('focus.markComplete')} onclick={() => complete(t)}>✓</button>
+                {:else}
+                  <button class="mini" title={tr('completed.restore')}
+                    onclick={async () => { await TaskService.SetMilestone(t.id, columns[0].id); load(); onChanged?.() }}>↺</button>
+                {/if}
+              </div>
+            </article>
+          {/each}
+          {#if !(m.tasks?.length)}
+            <p class="empty-col">{tr('board.emptyCol')}</p>
+          {/if}
+        </div>
+        {#if editing && i === columns.length - 1}
+          <div class="add-col">
+            <input placeholder={tr('board.newCol')} bind:value={newCol}
+              onkeydown={(e) => e.key === 'Enter' && addCol()} />
+            <button class="mini" onclick={addCol}>{tr('lists.add')}</button>
+          </div>
+        {/if}
+      </section>
+    {/each}
+  </div>
+</div>
+
+<style>
+  .board-wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .board-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .board-top h1 { flex: 1; font-size: 17px; margin: 0; }
+  .board {
+    flex: 1; display: flex; gap: 12px; overflow-x: auto; min-height: 0; padding-bottom: 10px;
+  }
+  .col {
+    min-width: 220px; width: 240px; flex-shrink: 0; display: flex; flex-direction: column;
+    background: color-mix(in srgb, var(--panel) 70%, transparent);
+    border: 1px solid var(--line); border-radius: 8px;
+  }
+  .col.over { border-color: var(--accent); background: var(--accent-soft); }
+  .col.done-col { opacity: .85; }
+  .col header {
+    display: flex; align-items: center; gap: 6px; padding: 8px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .col h3 { flex: 1; font-size: 12px; margin: 0; text-transform: uppercase; letter-spacing: .4px; color: var(--mute); }
+  .count { font-size: 11px; color: var(--mute); }
+  .col-name { flex: 1; font-size: 12.5px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); color: var(--ink); min-width: 0; }
+  .col-tools { display: flex; gap: 2px; }
+  .tool { border: 0; background: none; color: var(--mute); cursor: pointer; font-size: 12px; padding: 2px 4px; }
+  .tool:hover { color: var(--accent); }
+  .tool.danger:hover { color: var(--danger); }
+  .tool:disabled { opacity: .3; cursor: default; }
+  .cards { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 7px;
+    padding: 8px 10px; cursor: grab;
+  }
+  .card:active { cursor: grabbing; }
+  .card.done { opacity: .6; }
+  .card-title {
+    border: 0; background: none; padding: 0; text-align: left; width: 100%;
+    font-size: 13.5px; color: var(--ink); cursor: pointer;
+  }
+  .card.done .card-title { text-decoration: line-through; }
+  .card-title:hover { color: var(--accent); }
+  .card-meta { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
+  .chip { font-size: 10.5px; color: var(--mute); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; }
+  .chip.hi { color: var(--danger); border-color: var(--danger-line); font-weight: 700; }
+  .chip.overdue { color: var(--danger); border-color: var(--danger-line); }
+  .card-row { display: flex; gap: 6px; margin-top: 7px; align-items: center; }
+  .move-sel {
+    flex: 1; font-size: 11px; border: 1px solid var(--line); border-radius: 4px;
+    background: var(--card); color: var(--mute); padding: 2px 4px; min-width: 0;
+  }
+  .mini { border: 1px solid var(--line); background: var(--card); border-radius: 4px; padding: 3px 9px; font-size: 11.5px; cursor: pointer; color: var(--mute); }
+  .mini:hover { border-color: var(--accent); color: var(--accent); }
+  .empty-col { font-size: 11.5px; color: var(--mute); text-align: center; margin: 12px 0; }
+  .err { color: var(--danger); font-size: 13px; margin: 6px 0; }
+  .wip-warn {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+    border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px;
+    background: var(--accent-soft); font-size: 12.5px;
+  }
+  .add-col { display: flex; gap: 4px; padding: 8px; border-top: 1px solid var(--line); }
+  .add-col input { flex: 1; font-size: 12px; border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; background: var(--card); color: var(--ink); min-width: 0; }
+</style>

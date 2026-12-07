@@ -5,6 +5,7 @@
   import DetailPanel from './lib/DetailPanel.svelte'
   import Home from './lib/Home.svelte'
   import FocusMode from './lib/FocusMode.svelte'
+  import Board from './lib/Board.svelte'
   import { t as tr, setLocale, locales } from './i18n/index.svelte.js'
 
   let view = $state('home')
@@ -116,6 +117,8 @@
   $effect(() => { armBreakReminder(); return () => clearInterval(breakTimer) })
 
   let refreshKey = $state(0) // bump to force TaskList reloads
+  // Board scope: null = combined, {listID} = list board, {parentID,title} = parent board
+  let boardScope = $state(null)
 
   async function refreshLists() {
     lists = await TaskService.Lists()
@@ -142,6 +145,7 @@
   }
 
   async function navigate(v) {
+    if (v === 'board' && view !== 'board') boardScope = null // combined board by default
     view = v
     TaskService.SetSetting('last_view', v)
     if (v === 'dashboard') await loadDashboard()
@@ -296,8 +300,25 @@
         </section>
       </div>
 
+    {:else if view === 'board'}
+      {#key `${refreshKey}:${boardScope?.listID ?? 0}:${boardScope?.parentID ?? 0}`}
+        <Board
+          listID={boardScope?.listID ?? 0}
+          parentID={boardScope?.parentID ?? 0}
+          title={boardScope?.title ?? tr('nav.board')}
+          capacity={appSettings.capacity || 'normal'}
+          onOpen={(id) => openDetail(id)}
+          onChanged={refresh}
+          {offerUndo} />
+      {/key}
+
     {:else if view === 'list' && selectedList}
-      <h1>{selectedList.name}</h1>
+      <div class="list-head">
+        <h1>{selectedList.name}</h1>
+        <button class="mini" onclick={() => { boardScope = { listID: selectedListID, title: selectedList.name }; view = 'board' }}>
+          {tr('nav.board')}
+        </button>
+      </div>
       {#if selectedList.description}<p class="listdesc">{selectedList.description}</p>{/if}
       {#key refreshKey + ':' + selectedListID}
         <TaskList listID={selectedListID} onOpenDetail={openDetail} onChanged={refresh} {offerUndo} />
@@ -382,6 +403,26 @@
             {/each}
           </div>
         </div>
+        <div class="srow col">
+          <label class="chk">
+            <input type="checkbox" checked={appSettings.wip_on === '1'}
+              onchange={(e) => setPref('wip_on', e.target.checked ? '1' : '0')} />
+            {tr('settings.wip')}
+          </label>
+          {#if appSettings.wip_on === '1'}
+            <div class="wip-limits">
+              {#each ['low', 'normal', 'high'] as cap}
+                <label class="wip-cap">
+                  <span>{tr('home.capacity.' + cap)}</span>
+                  <input type="number" min="1" max="20"
+                    value={appSettings['wip_' + cap] || ''}
+                    placeholder="—"
+                    onchange={(e) => setPref('wip_' + cap, e.target.value)} />
+                </label>
+              {/each}
+            </div>
+          {/if}
+        </div>
         <label class="srow">{tr('settings.language')}
           <select value={appSettings.language || 'default'}
             onchange={(e) => setPref('language', e.target.value)}>
@@ -453,7 +494,8 @@
 
   {#if detailID && !focusMode}
     <DetailPanel taskId={detailID} {lists}
-      onClose={closeDetail} onNavigate={panelNavigate} onChanged={refresh} {offerUndo} />
+      onClose={closeDetail} onNavigate={panelNavigate} onChanged={refresh} {offerUndo}
+      onBoard={(id, name) => { closeDetail(); boardScope = { parentID: id, title: name }; view = 'board' }} />
   {/if}
 
   {#if focusMode}
@@ -479,6 +521,9 @@
 
 <style>
   .app { display: flex; height: 100%; }
+  .list-head { display: flex; align-items: center; gap: 10px; }
+  .list-head .mini { border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 5px 12px; font-size: 12px; cursor: pointer; color: var(--mute); }
+  .list-head .mini:hover { border-color: var(--accent); color: var(--accent); }
   main { flex: 1; overflow-y: auto; padding: 18px 22px; min-width: 0; }
   h1 { font-size: 17px; margin: 0 0 12px; }
   h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--mute); margin: 18px 0 6px; }
@@ -527,6 +572,9 @@
   .srow select { border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; font-size: 12.5px; background: var(--card); }
   .version { margin-top: 24px; font-size: 11.5px; color: var(--mute); }
   .srow.col { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .wip-limits { display: flex; gap: 14px; }
+  .wip-cap { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--mute); }
+  .wip-cap input { width: 60px; border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; font-size: 12.5px; background: var(--card); color: var(--ink); }
   .swatches { display: flex; gap: 8px; }
   .swatch {
     width: 44px; height: 30px; border-radius: 6px; cursor: pointer;

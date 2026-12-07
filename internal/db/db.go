@@ -64,6 +64,22 @@ CREATE TABLE settings (
     updated_at INTEGER NOT NULL
 );
 `},
+	{3, "kanban milestones", `
+CREATE TABLE milestones (
+    id         INTEGER PRIMARY KEY,
+    name       TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    is_done    INTEGER NOT NULL DEFAULT 0,
+    is_wip     INTEGER NOT NULL DEFAULT 0
+);
+INSERT INTO milestones(id, name, sort_order, is_done, is_wip) VALUES
+    (1, 'To Do',       0, 0, 0),
+    (2, 'In Progress', 1, 0, 1),
+    (3, 'Done',        2, 1, 0);
+
+ALTER TABLE tasks ADD COLUMN milestone_id INTEGER NOT NULL DEFAULT 1;
+UPDATE tasks SET milestone_id=3 WHERE completed_at IS NOT NULL;
+`},
 }
 
 // DB wraps the sql.DB and serialises operations that swap the connection

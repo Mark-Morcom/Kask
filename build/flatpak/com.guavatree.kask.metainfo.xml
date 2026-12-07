@@ -14,6 +14,9 @@
   </description>
   <launchable type="desktop-id">com.guavatree.kask.desktop</launchable>
   <releases>
+    <release version="0.7.0" date="2026-12-07">
+      <description><p>Kanban boards with customisable milestones, work-in-progress limits, and background themes.</p></description>
+    </release>
     <release version="0.6.0" date="2026-12-05">
       <description><p>Localisation (English, Spanish, French, German, Afrikaans) and bundled Noto Sans.</p></description>
     </release>

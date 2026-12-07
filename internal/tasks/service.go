@@ -171,7 +171,7 @@ func (s *Service) TasksIn(listID int64, parentID *int64) ([]Task, error) {
 		var focus int
 		if err := rows.Scan(&t.ID, &t.ListID, &parent, &t.Title, &t.Description, &due,
 			&t.Priority, &t.SortOrder, &completed, &t.CreatedAt, &t.UpdatedAt,
-			&focus, &lastOpened, &t.ChildCount, &t.CompletedChildCount); err != nil {
+			&focus, &lastOpened, &t.MilestoneID, &t.ChildCount, &t.CompletedChildCount); err != nil {
 			return nil, err
 		}
 		t.ParentID = ns(parent)
@@ -334,7 +334,7 @@ ORDER BY t.completed_at IS NOT NULL, t.updated_at DESC LIMIT 200`, q, q)
 		var lname string
 		if err := rows.Scan(&t.ID, &t.ListID, &parent, &t.Title, &t.Description, &due,
 			&t.Priority, &t.SortOrder, &completed, &t.CreatedAt, &t.UpdatedAt,
-			&focus, &lastOpened, &lname); err != nil {
+			&focus, &lastOpened, &t.MilestoneID, &lname); err != nil {
 			return nil, err
 		}
 		t.ParentID, t.DueDate, t.CompletedAt = ns(parent), nsStr(due), ns(completed)
@@ -417,6 +417,9 @@ VALUES(?, ?, ?, ?, COALESCE((SELECT MAX(sort_order)+1 FROM tasks WHERE `+sibling
 			if err := reopenTx(s.ctx(), tx, toReopen); err != nil {
 				return err
 			}
+			if err := s.resetMilestonesTx(s.ctx(), tx, toReopen); err != nil {
+				return err
+			}
 		}
 		var err2 error
 		t, err2 = s.taskByID(s.ctx(), tx, t.ID)
@@ -460,28 +463,42 @@ func (s *Service) UpdateTask(id int64, title, description string, dueDate *strin
 // then cascades completion up through eligible ancestors (rules 1–4).
 func (s *Service) CompleteTask(id int64) error {
 	return s.db.Tx(s.ctx(), func(tx *sql.Tx) error {
-		t, err := s.taskByID(s.ctx(), tx, id)
-		if err != nil {
-			return err
-		}
-		if t.CompletedAt != nil {
-			return nil // idempotent
-		}
-		var open int64
-		if err := tx.QueryRowContext(s.ctx(),
-			`SELECT COUNT(*) FROM tasks WHERE parent_id=? AND deleted_at IS NULL AND completed_at IS NULL`,
-			id).Scan(&open); err != nil {
-			return err
-		}
-		if open > 0 {
-			return ErrHasOpenChildren
-		}
-		if _, err := tx.ExecContext(s.ctx(),
-			`UPDATE tasks SET completed_at=?, updated_at=? WHERE id=?`, now(), now(), id); err != nil {
-			return err
-		}
-		return cascadeCompleteTx(s.ctx(), tx, id)
+		return s.completeTx(s.ctx(), tx, id)
 	})
+}
+
+// completeTx completes a task inside an existing transaction. Also moves it
+// (and any cascade-completed ancestors) to the Done milestone so Kanban
+// boards stay consistent with the completion engine.
+func (s *Service) completeTx(ctx context.Context, tx *sql.Tx, id int64) error {
+	t, err := s.taskByID(ctx, tx, id)
+	if err != nil {
+		return err
+	}
+	if t.CompletedAt != nil {
+		return nil // idempotent
+	}
+	var open int64
+	if err := tx.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM tasks WHERE parent_id=? AND deleted_at IS NULL AND completed_at IS NULL`,
+		id).Scan(&open); err != nil {
+		return err
+	}
+	if open > 0 {
+		return ErrHasOpenChildren
+	}
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE tasks SET completed_at=?, updated_at=? WHERE id=?`, now(), now(), id); err != nil {
+		return err
+	}
+	done, err := s.doneMilestoneID(ctx, tx)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE tasks SET milestone_id=? WHERE id=?`, done, id); err != nil {
+		return err
+	}
+	return cascadeCompleteTx(ctx, tx, id, done)
 }
 
 // ReopenTask reopens a completed task and clears completion on every
@@ -513,7 +530,11 @@ func (s *Service) ReopenTask(id int64) error {
 				toReopen = append(toReopen, a)
 			}
 		}
-		return reopenTx(s.ctx(), tx, toReopen)
+		if err := reopenTx(s.ctx(), tx, toReopen); err != nil {
+			return err
+		}
+		// Reopened tasks leave Done — back to the first milestone.
+		return s.resetMilestonesTx(s.ctx(), tx, append(toReopen, id))
 	})
 }
 

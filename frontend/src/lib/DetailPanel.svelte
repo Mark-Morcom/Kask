@@ -9,6 +9,7 @@
     onNavigate,       // (taskId) => {}  — drill into a child / breadcrumb
     onChanged,        // () => {}        — data mutated
     offerUndo,        // (label, fn) => {} — optional undo affordance
+    onBoard,          // (taskId, title) => {} — open subtask Kanban board
   } = $props()
 
   let detail = $state(null)
@@ -196,6 +197,9 @@
         {/if}
       </span>
       <span>
+        {#if detail.children.length + detail.completed.length > 0}
+          <button class="mini" onclick={() => onBoard?.(detail.task.id, detail.task.title)}>{tr('detail.subboard')}</button>
+        {/if}
         <button class="mini" onclick={() => { breakingDown = true; stepsText = '' }}>{tr('detail.breakdown')}</button>
         <button class="mini" onclick={() => addingSub = true}>{tr('detail.add')}</button>
       </span>
