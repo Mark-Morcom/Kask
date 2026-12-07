@@ -186,4 +186,5 @@ export default {
   'board.wipMove': 'Skuif in elk geval',
   'settings.wip': 'Werk-in-vordering limiet (per vermoë)',
   'detail.subboard': 'Bord',
+  'board.back': 'Terug na bord',
 }

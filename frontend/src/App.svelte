@@ -117,8 +117,19 @@
   $effect(() => { armBreakReminder(); return () => clearInterval(breakTimer) })
 
   let refreshKey = $state(0) // bump to force TaskList reloads
-  // Board scope: null = combined, {listID} = list board, {parentID,title} = parent board
+  // Board scope: null = combined, {listID} = list board, {parentID,title} = parent board.
+  // boardStack remembers scopes when drilling into subtask boards.
   let boardScope = $state(null)
+  let boardStack = $state([])
+  function openBoard(scope) {
+    if (view === 'board') boardStack = [...boardStack, boardScope]
+    else boardStack = [null]
+    boardScope = scope
+  }
+  function boardBack() {
+    boardScope = boardStack[boardStack.length - 1] ?? null
+    boardStack = boardStack.slice(0, -1)
+  }
 
   async function refreshLists() {
     lists = await TaskService.Lists()
@@ -145,7 +156,7 @@
   }
 
   async function navigate(v) {
-    if (v === 'board' && view !== 'board') boardScope = null // combined board by default
+    if (v === 'board' && view !== 'board') { boardScope = null; boardStack = [] } // combined board by default
     view = v
     TaskService.SetSetting('last_view', v)
     if (v === 'dashboard') await loadDashboard()
@@ -308,6 +319,8 @@
           title={boardScope?.title ?? tr('nav.board')}
           capacity={appSettings.capacity || 'normal'}
           onOpen={(id) => openDetail(id)}
+          onBoard={(id, name) => openBoard({ parentID: id, title: name })}
+          onBack={boardBack}
           onChanged={refresh}
           {offerUndo} />
       {/key}
@@ -315,7 +328,7 @@
     {:else if view === 'list' && selectedList}
       <div class="list-head">
         <h1>{selectedList.name}</h1>
-        <button class="mini" onclick={() => { boardScope = { listID: selectedListID, title: selectedList.name }; view = 'board' }}>
+        <button class="mini" onclick={() => { openBoard({ listID: selectedListID, title: selectedList.name }); view = 'board' }}>
           {tr('nav.board')}
         </button>
       </div>
@@ -495,7 +508,7 @@
   {#if detailID && !focusMode}
     <DetailPanel taskId={detailID} {lists}
       onClose={closeDetail} onNavigate={panelNavigate} onChanged={refresh} {offerUndo}
-      onBoard={(id, name) => { closeDetail(); boardScope = { parentID: id, title: name }; view = 'board' }} />
+      onBoard={(id, name) => { closeDetail(); openBoard({ parentID: id, title: name }); view = 'board' }} />
   {/if}
 
   {#if focusMode}

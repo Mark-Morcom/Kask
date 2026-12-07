@@ -421,6 +421,11 @@ VALUES(?, ?, ?, ?, COALESCE((SELECT MAX(sort_order)+1 FROM tasks WHERE `+sibling
 				return err
 			}
 		}
+		if parentID != nil {
+			if err := s.propagateMilestoneTx(s.ctx(), tx, t.ID); err != nil {
+				return err
+			}
+		}
 		var err2 error
 		t, err2 = s.taskByID(s.ctx(), tx, t.ID)
 		return err2
@@ -556,7 +561,9 @@ func (s *Service) DeleteTask(id int64) error {
 				return err
 			}
 		}
-		return nil
+		// Ancestors' derived milestones may need recomputing now that this
+		// subtree no longer counts.
+		return s.propagateMilestoneTx(s.ctx(), tx, id)
 	})
 }
 
@@ -647,9 +654,16 @@ func (s *Service) MoveTask(id int64, targetListID int64, targetParentID *int64, 
 				if err := reopenTx(s.ctx(), tx, toReopen); err != nil {
 					return err
 				}
+				if err := s.resetMilestonesTx(s.ctx(), tx, toReopen); err != nil {
+					return err
+				}
 			}
 		}
 		// Old ancestors may now be fully complete (their child left).
+		doneMs, err := s.doneMilestoneID(s.ctx(), tx)
+		if err != nil {
+			return err
+		}
 		for _, a := range oldAncestors {
 			var open int64
 			if err := tx.QueryRowContext(s.ctx(),
@@ -659,15 +673,16 @@ func (s *Service) MoveTask(id int64, targetListID int64, targetParentID *int64, 
 			}
 			if open == 0 {
 				if _, err := tx.ExecContext(s.ctx(),
-					`UPDATE tasks SET completed_at=?, updated_at=? WHERE id=? AND completed_at IS NULL`,
-					now(), now(), a); err != nil {
+					`UPDATE tasks SET completed_at=?, milestone_id=?, updated_at=? WHERE id=? AND completed_at IS NULL`,
+					now(), doneMs, now(), a); err != nil {
 					return err
 				}
 			} else {
 				break
 			}
 		}
-		return nil
+		// The new parent's derived column must reflect the arrived child.
+		return s.propagateMilestoneTx(s.ctx(), tx, id)
 	})
 }
 

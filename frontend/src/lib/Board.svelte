@@ -7,6 +7,8 @@
     parentID = 0,      // >0 = subtask board
     title = '',
     onOpen,            // (taskId) => {}
+    onBoard,           // (taskId, title) => {} — drill into a card's subtask board
+    onBack,            // () => {} — leave a parent board
     onChanged,         // () => {}
     offerUndo,
     capacity = 'normal',
@@ -103,6 +105,9 @@
 
 <div class="board-wrap">
   <div class="board-top">
+    {#if parentID > 0}
+      <button class="mini" onclick={() => onBack?.()}>← {tr('board.back')}</button>
+    {/if}
     <h1>{title || tr('board.title')}</h1>
     <button class="mini" onclick={() => editing = !editing}>
       {editing ? tr('board.doneCols') : tr('board.editCols')}
@@ -146,7 +151,7 @@
           {#each m.tasks ?? [] as t (t.id)}
             <article class="card" class:done={t.completedAt} draggable="true"
               ondragstart={(e) => dragStart(e, t)} ondragend={() => { dragTask = null; dropM = null }}>
-              <button class="card-title" onclick={() => onOpen?.(t.id)}>{t.title}</button>
+              <button class="card-title" onclick={() => t.childCount ? onBoard?.(t.id, t.title) : onOpen?.(t.id)}>{t.title}</button>
               <div class="card-meta">
                 {#if t.dueDate}<span class="chip" class:overdue={t.dueDate.split(' ')[0] < new Date().toISOString().slice(0,10) && !t.completedAt}>{fmtDue(t.dueDate)}</span>{/if}
                 {#if t.priority === 2}<span class="chip hi">!</span>{/if}

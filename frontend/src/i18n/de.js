@@ -186,4 +186,5 @@ export default {
   'board.wipMove': 'Trotzdem verschieben',
   'settings.wip': 'Limit für laufende Arbeiten (je Kapazität)',
   'detail.subboard': 'Board',
+  'board.back': 'Zurück zum Board',
 }

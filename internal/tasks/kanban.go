@@ -125,8 +125,45 @@ func (s *Service) SetMilestone(id, milestoneID int64) error {
 		}
 		_, err = tx.ExecContext(s.ctx(),
 			`UPDATE tasks SET milestone_id=?, updated_at=? WHERE id=?`, milestoneID, now(), id)
-		return err
+		if err != nil {
+			return err
+		}
+		return s.propagateMilestoneTx(s.ctx(), tx, id)
 	})
+}
+
+// propagateMilestoneTx derives each ancestor's column from its children:
+// a parent shows the column of its most-advanced incomplete child, or the
+// first column when every incomplete child is still at the start. Completed
+// children are ignored — the completion engine owns the done state.
+func (s *Service) propagateMilestoneTx(ctx context.Context, tx *sql.Tx, id int64) error {
+	ancs, err := ancestorIDs(ctx, tx, id)
+	if err != nil {
+		return err
+	}
+	for _, a := range ancs {
+		// Already-completed ancestors are handled by the completion engine.
+		var done sql.NullInt64
+		if err := tx.QueryRowContext(ctx, `SELECT completed_at FROM tasks WHERE id=?`, a).Scan(&done); err != nil {
+			return err
+		}
+		if done.Valid {
+			continue
+		}
+		var target sql.NullInt64
+		if err := tx.QueryRowContext(ctx, `
+SELECT m.id FROM tasks t JOIN milestones m ON m.id=t.milestone_id
+WHERE t.parent_id=? AND t.deleted_at IS NULL AND t.completed_at IS NULL
+ORDER BY m.sort_order DESC, m.id DESC LIMIT 1`, a).Scan(&target); err != nil {
+			return err
+		}
+		if target.Valid {
+			if _, err := tx.ExecContext(ctx, `UPDATE tasks SET milestone_id=? WHERE id=?`, target.Int64, a); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func (s *Service) CreateMilestone(name string) (Milestone, error) {

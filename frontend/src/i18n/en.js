@@ -199,4 +199,5 @@ export default {
   'board.wipMove': 'Move anyway',
   'settings.wip': 'Work-in-progress limit (per capacity)',
   'detail.subboard': 'Board',
+  'board.back': 'Back to board',
 }

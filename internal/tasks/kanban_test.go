@@ -203,6 +203,44 @@ func TestMilestoneCRUDAndMerge(t *testing.T) {
 	}
 }
 
+func TestMilestonePropagatesToParents(t *testing.T) {
+	s, done := newSvc(t)
+	defer done()
+
+	ms := mustMilestones(t, s)
+	l := mustList(t, s, "L")
+	p := mustTask(t, s, l.ID, nil, "parent")
+	c1 := mustTask(t, s, l.ID, ptr(p.ID), "child 1")
+	c2 := mustTask(t, s, l.ID, ptr(p.ID), "child 2")
+
+	if err := s.SetMilestone(c1.ID, ms[1].ID); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := s.GetTask(p.ID)
+	if got.MilestoneID != ms[1].ID {
+		t.Fatalf("parent should show In Progress, got milestone %d", got.MilestoneID)
+	}
+	// Child moved back to To Do while sibling still there → parent To Do.
+	if err := s.SetMilestone(c1.ID, ms[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = s.GetTask(p.ID)
+	if got.MilestoneID != ms[0].ID {
+		t.Fatalf("parent should fall back to To Do, got %d", got.MilestoneID)
+	}
+	// Deleting the in-progress child lowers the parent again.
+	if err := s.SetMilestone(c2.ID, ms[1].ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteTask(c2.ID); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = s.GetTask(p.ID)
+	if got.MilestoneID != ms[0].ID {
+		t.Fatalf("parent should return to To Do after child delete, got %d", got.MilestoneID)
+	}
+}
+
 func TestWIPCount(t *testing.T) {
 	s, done := newSvc(t)
 	defer done()
