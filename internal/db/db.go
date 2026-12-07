@@ -256,7 +256,7 @@ func Validate(path string) error {
 		return err
 	}
 	if n < 3 {
-		return errors.New("not a kask database (missing tables)")
+		return errors.New("not a thoughtcompass database (missing tables)")
 	}
 	return nil
 }

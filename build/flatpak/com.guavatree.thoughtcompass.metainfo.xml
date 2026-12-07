@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>com.guavatree.kask</id>
-  <name>Kask</name>
+  <id>com.guavatree.thoughtcompass</id>
+  <name>ThoughtCompass</name>
   <summary>Local-first hierarchical task manager</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>Apache-2.0</project_license>
   <description>
     <p>
-      Kask is a lightweight, single-user desktop task manager. Organise tasks
+      ThoughtCompass is a lightweight, single-user desktop task manager. Organise tasks
       into unlimited hierarchies, capture work quickly, and track completion —
       all stored locally in SQLite. No account, no cloud, fully offline.
     </p>
   </description>
-  <launchable type="desktop-id">com.guavatree.kask.desktop</launchable>
+  <launchable type="desktop-id">com.guavatree.thoughtcompass.desktop</launchable>
   <releases>
     <release version="0.13.0" date="2026-12-08">
       <description><p>Twenty additional languages: Arabic, Bulgarian, Chinese (Simplified), Czech, Danish, Greek, Finnish, Hungarian, Italian, Japanese, Norwegian Bokmål, Dutch, Polish, Portuguese, Romanian, Russian, Slovak, Swedish, Turkish, Ukrainian.</p></description>

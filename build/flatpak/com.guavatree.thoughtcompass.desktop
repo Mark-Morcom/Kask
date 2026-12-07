@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Kask
+Name=ThoughtCompass
 GenericName=Task Manager
 Comment=Local-first hierarchical task manager
-Exec=kask
-Icon=com.guavatree.kask
+Exec=thoughtcompass
+Icon=com.guavatree.thoughtcompass
 Categories=Utility;
 Terminal=false
 StartupNotify=true

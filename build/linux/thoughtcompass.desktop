@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=kask
-Exec=kask
-Icon=kask
+Name=thoughtcompass
+Exec=thoughtcompass
+Icon=thoughtcompass
 Categories=Utility;
 Terminal=false
 Keywords=wails

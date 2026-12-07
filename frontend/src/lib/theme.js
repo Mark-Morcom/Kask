@@ -1,6 +1,6 @@
 // Theme: 'light' | 'dark'. First load follows the OS preference; the user's
 // explicit choice is persisted in localStorage.
-const KEY = 'kask-theme'
+const KEY = 'thoughtcompass-theme'
 
 export function currentTheme() {
   const stored = localStorage.getItem(KEY)
@@ -11,7 +11,7 @@ export function currentTheme() {
 export function applyTheme(t) {
   document.documentElement.dataset.theme = t
   // Native window frame follows the theme (best effort; service exists after startup).
-  import('../../bindings/kask/taskservice.js').then(m => m.SetThemeMode(t === 'dark')).catch(() => {})
+  import('../../bindings/thoughtcompass/taskservice.js').then(m => m.SetThemeMode(t === 'dark')).catch(() => {})
 }
 
 export function toggleTheme() {

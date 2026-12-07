@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"kask/internal/db"
+	"thoughtcompass/internal/db"
 )
 
 func newSvc(t *testing.T) (*Service, func()) {

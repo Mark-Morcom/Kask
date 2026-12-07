@@ -4,9 +4,9 @@
         <key>CFBundlePackageType</key>
             <string>APPL</string>
         <key>CFBundleName</key>
-            <string>Kask</string>
+            <string>ThoughtCompass</string>
         <key>CFBundleExecutable</key>
-            <string>kask</string>
+            <string>thoughtcompass</string>
         <key>CFBundleIdentifier</key>
             <string>com.wails.</string>
         <key>CFBundleVersion</key>

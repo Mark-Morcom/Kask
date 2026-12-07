@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"kask/internal/db"
+	"thoughtcompass/internal/db"
 )
 
 // Service is the single entry point for all task/list operations.

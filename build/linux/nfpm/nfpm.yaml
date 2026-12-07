@@ -3,7 +3,7 @@
 #
 # The lines below are called `modelines`. See `:help modeline`
 
-name: "kask"
+name: "thoughtcompass"
 arch: ${GOARCH}
 platform: "linux"
 version: "0.1.0"
@@ -17,12 +17,12 @@ license: "MIT"
 release: "1"
 
 contents:
-  - src: "./bin/kask"
-    dst: "/usr/local/bin/kask"
+  - src: "./bin/thoughtcompass"
+    dst: "/usr/local/bin/thoughtcompass"
   - src: "./build/appicon.png"
-    dst: "/usr/share/icons/hicolor/128x128/apps/kask.png"
-  - src: "./build/linux/kask.desktop"
-    dst: "/usr/share/applications/kask.desktop"
+    dst: "/usr/share/icons/hicolor/128x128/apps/thoughtcompass.png"
+  - src: "./build/linux/thoughtcompass.desktop"
+    dst: "/usr/share/applications/thoughtcompass.desktop"
 
 # Default dependencies for the GTK4 + WebKitGTK 6.0 stack (Ubuntu 24.04+ / Debian 13+)
 depends:

@@ -8,13 +8,13 @@
         AllowPromptForPassword="false">
     </Settings>
     <Installer
-        Path="kask"
+        Path="thoughtcompass"
         Arguments=""
-        InstallLocation="C:\Program Files\My Company\Kask">
+        InstallLocation="C:\Program Files\My Company\ThoughtCompass">
     </Installer>
     <PackageInformation
-        PackageName="Kask"
-        PackageDisplayName="Kask"
+        PackageName="ThoughtCompass"
+        PackageDisplayName="ThoughtCompass"
         PublisherName="CN=My Company"
         PublisherDisplayName="My Company"
         Version="0.1.0.0"
@@ -27,8 +27,8 @@
             <Application
                 Id="com.wails."
                 Description="My Product Description"
-                DisplayName="Kask"
-                ExecutableName="kask"
+                DisplayName="ThoughtCompass"
+                ExecutableName="thoughtcompass"
                 EntryPoint="Windows.FullTrustApplication">
                 
             </Application>
@@ -41,7 +41,7 @@
         </Dependencies>
         <Properties>
             <Framework>false</Framework>
-            <DisplayName>Kask</DisplayName>
+            <DisplayName>ThoughtCompass</DisplayName>
             <PublisherDisplayName>My Company</PublisherDisplayName>
             <Description>My Product Description</Description>
             <Logo>Assets\AppIcon.png</Logo>

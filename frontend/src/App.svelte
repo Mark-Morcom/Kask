@@ -114,7 +114,7 @@
       if (appSettings.notify_native === '1') {
         try {
           await NotificationService.SendNotification({
-            id: 'kask-break', title: 'Kask', body: tr('prompt.break'),
+            id: 'thoughtcompass-break', title: 'ThoughtCompass', body: tr('prompt.break'),
           })
           return
         } catch { /* fall back to in-app toast */ }
@@ -508,7 +508,7 @@
               onchange={(e) => setPref('notify_native', e.target.checked ? '1' : '0')} />
           </label>
           <button class="mini-btn" onclick={async () => {
-            try { await NotificationService.SendNotification({ id: 'kask-test', title: 'Kask', body: tr('settings.breaks.testBody') }) }
+            try { await NotificationService.SendNotification({ id: 'thoughtcompass-test', title: 'ThoughtCompass', body: tr('settings.breaks.testBody') }) }
             catch { msg = tr('settings.breaks.nativeUnavailable') }
           }}>{tr('settings.breaks.test')}</button>
           <p class="hint">{tr('settings.breaks.hint')}</p>
@@ -524,7 +524,7 @@
         <p class="hint">{tr('settings.backupHint')}</p>
         <h2>{tr('settings.keys')}</h2>
         <p class="hint">{tr('settings.keysHint')}</p>
-        <p class="version">Kask v{appVersion}</p>
+        <p class="version">ThoughtCompass v{appVersion}</p>
       </div>
     {/if}
   </main>

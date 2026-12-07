@@ -8,8 +8,8 @@ import (
 	"runtime"
 	"strings"
 
-	"kask/internal/db"
-	"kask/internal/tasks"
+	"thoughtcompass/internal/db"
+	"thoughtcompass/internal/tasks"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
@@ -68,7 +68,7 @@ func main() {
 	taskSvc := NewTaskService(svc)
 
 	app := application.New(application.Options{
-		Name:        "Kask",
+		Name:        "ThoughtCompass",
 		Description: "Hierarchical task manager",
 		Services: []application.Service{
 			application.NewService(taskSvc),
@@ -83,7 +83,7 @@ func main() {
 		Linux: application.LinuxOptions{
 			// Must match the flatpak app-id so WebKit's sandboxed web
 			// process may own its a11y bus name.
-			ApplicationID: "com.guavatree.kask",
+			ApplicationID: "com.guavatree.thoughtcompass",
 		},
 	})
 
@@ -91,7 +91,7 @@ func main() {
 	app.RegisterService(application.NewService(NewBackupService(database, app)))
 
 	win := app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:         "Kask",
+		Title:         "ThoughtCompass",
 		Width:         1100,
 		Height:        720,
 		MinWidth:      640,

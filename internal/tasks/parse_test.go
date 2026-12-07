@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"kask/internal/db"
+	"thoughtcompass/internal/db"
 )
 
 func TestParseDueISO(t *testing.T) {

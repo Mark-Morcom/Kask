@@ -1,13 +1,13 @@
 [Desktop Entry]
 Version=1.0
-Name=Kask
+Name=ThoughtCompass
 Comment=My Product Description
 # The Exec line includes %u to pass the URL to the application
-Exec=/usr/local/bin/kask %u
+Exec=/usr/local/bin/thoughtcompass %u
 Terminal=false
 Type=Application
-Icon=kask
+Icon=thoughtcompass
 Categories=Utility;
-StartupWMClass=kask
+StartupWMClass=thoughtcompass
 
  

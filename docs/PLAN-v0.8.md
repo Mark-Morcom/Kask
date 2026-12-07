@@ -1,4 +1,4 @@
-# Kask evolution plan — v0.8.x series
+# ThoughtCompass evolution plan — v0.8.x series
 
 Status of the spec's recommended phases against the shipped app:
 

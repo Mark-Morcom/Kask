@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"kask/internal/db"
+	"thoughtcompass/internal/db"
 )
 
 func svc(t *testing.T) (*Service, func()) {

@@ -1,7 +1,7 @@
 version: '3'
 
 vars:
-  APP_NAME: kask
+  APP_NAME: thoughtcompass
   APP_VERSION:
     sh: cat VERSION
   BIN_DIR: bin
@@ -40,8 +40,8 @@ tasks:
     deps:
       - task: build
     cmds:
-      - flatpak-builder --force-clean --user --repo=build/flatpak/repo build/flatpak/build-dir build/flatpak/com.guavatree.kask.yml
-      - flatpak build-bundle build/flatpak/repo bin/kask-{{.APP_VERSION}}-x86_64.flatpak com.guavatree.kask
+      - flatpak-builder --force-clean --user --repo=build/flatpak/repo build/flatpak/build-dir build/flatpak/com.guavatree.thoughtcompass.yml
+      - flatpak build-bundle build/flatpak/repo bin/thoughtcompass-{{.APP_VERSION}}-x86_64.flatpak com.guavatree.thoughtcompass
 
   generate:bindings:
     cmds:
@@ -53,6 +53,6 @@ tasks:
       - task: generate:bindings
       - go test ./internal/...
       - cd frontend && pnpm build
-      - go build -o bin/kask .
+      - go build -o bin/thoughtcompass .
       - task: package:flatpak
       - echo "Tagged: git tag v{{.APP_VERSION}} && git push --tags"

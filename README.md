@@ -1,10 +1,10 @@
-# Kask
+# ThoughtCompass
 
 A lightweight, local-first, cross-platform desktop application that helps
 people whose cognitive abilities have been affected by neurological conditions
 or acquired brain injury manage everyday life with greater independence.
 
-Kask provides external support for memory, planning, organisation, task
+ThoughtCompass provides external support for memory, planning, organisation, task
 initiation, attention, continuity and goal management — built on an
 **unlimited hierarchical task engine** inspired by Remember The Milk.
 
@@ -15,14 +15,14 @@ lives in a local SQLite database on your machine.
 > the cognitive-support experience is in active development — see
 > [docs/MISSION.md](docs/MISSION.md).
 
-## Why Kask exists
+## Why ThoughtCompass exists
 
 For someone living with encephalitis, an acquired or traumatic brain injury,
 stroke, or another condition affecting memory, attention, executive function
 or processing speed, everyday task management can take real effort — and
 difficulty completing tasks is not a failure of motivation or discipline.
 
-Kask acts as an external support for the cognitive work of daily life. It
+ThoughtCompass acts as an external support for the cognitive work of daily life. It
 remembers so you don't have to, helps you get started when the backlog is
 overwhelming, and adapts to days when your capacity is low rather than
 expecting you to adapt to it.
@@ -77,12 +77,12 @@ Prebuilt packages are produced by the build system (`bin/`):
 
 | Package | Notes |
 |---|---|
-| `kask-0.1.0-x86_64.flatpak` | Flatpak bundle (GNOME runtime 49) — install with `flatpak install kask-0.1.0-x86_64.flatpak` |
-| `kask.deb` | Debian/Ubuntu package |
-| `kask-x86_64.AppImage` | Self-contained AppImage |
-| `kask` | Raw Linux binary |
+| `thoughtcompass-0.1.0-x86_64.flatpak` | Flatpak bundle (GNOME runtime 49) — install with `flatpak install thoughtcompass-0.1.0-x86_64.flatpak` |
+| `thoughtcompass.deb` | Debian/Ubuntu package |
+| `thoughtcompass-x86_64.AppImage` | Self-contained AppImage |
+| `thoughtcompass` | Raw Linux binary |
 
-Windows (`kask-windows-amd64.exe`) and macOS (`kask-darwin-arm64`) binaries are
+Windows (`thoughtcompass-windows-amd64.exe`) and macOS (`thoughtcompass-darwin-arm64`) binaries are
 cross-compiled with the experimental `purego` backend and are **untested** —
 proper installers require building on the target OS (see below).
 
@@ -90,7 +90,7 @@ proper installers require building on the target OS (see below).
 
 | OS | Path |
 |---|---|
-| Linux | `~/.local/share/taskmanager/tasks.db` (Flatpak: `~/.var/app/com.guavatree.kask/data/taskmanager/`) |
+| Linux | `~/.local/share/taskmanager/tasks.db` (Flatpak: `~/.var/app/com.guavatree.thoughtcompass/data/taskmanager/`) |
 | Windows | `%APPDATA%\TaskManager\tasks.db` |
 | macOS | `~/Library/Application Support/TaskManager/tasks.db` |
 
@@ -105,7 +105,7 @@ Linux GUI build deps: `libgtk-4-dev libwebkitgtk-6.0-dev`.
 
 ```sh
 cd frontend && pnpm install && pnpm build
-wails3 build                    # → bin/kask
+wails3 build                    # → bin/thoughtcompass
 wails3 task linux:package       # → AppImage + .deb
 wails3 task package:flatpak     # → .flatpak bundle (needs flatpak-builder
                                 #   + org.gnome.Platform/Sdk 49)
@@ -114,8 +114,8 @@ wails3 task package:flatpak     # → .flatpak bundle (needs flatpak-builder
 Cross-compiled binaries (experimental, untested):
 
 ```sh
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags purego -o bin/kask-windows-amd64.exe .
-GOOS=darwin  GOARCH=arm64 CGO_ENABLED=0 go build -tags purego -o bin/kask-darwin-arm64 .
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -tags purego -o bin/thoughtcompass-windows-amd64.exe .
+GOOS=darwin  GOARCH=arm64 CGO_ENABLED=0 go build -tags purego -o bin/thoughtcompass-darwin-arm64 .
 ```
 
 Windows installers (NSIS/MSIX) and signed macOS `.app`/`.dmg` must be produced
@@ -159,7 +159,7 @@ Versioned milestones toward v1.0 — see
 [docs/ROADMAP.md](docs/ROADMAP.md) and
 [docs/VERSIONING.md](docs/VERSIONING.md).
 
-Cognitive support is the foundation of Kask (see
+Cognitive support is the foundation of ThoughtCompass (see
 [docs/MISSION.md](docs/MISSION.md) and [docs/AUDIT.md](docs/AUDIT.md)).
 Implemented so far: cognitive home, capacity selector, focus picks, Focus
 Mode with persisted position, guided breakdown, quick capture, last-opened
@@ -167,7 +167,7 @@ continuity, adjustable text size, in-app break reminders.
 
 Still to come: native OS notifications (investigating Wails v3 support —
 platform limitations will be documented rather than claimed), further
-personalisation, and usability testing with the people Kask is designed for.
+personalisation, and usability testing with the people ThoughtCompass is designed for.
 
 ## License
 

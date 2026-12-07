@@ -1,4 +1,4 @@
-module kask
+module thoughtcompass
 
 go 1.27.1
 

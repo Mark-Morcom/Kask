@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"kask/internal/db"
-	"kask/internal/tasks"
+	"thoughtcompass/internal/db"
+	"thoughtcompass/internal/tasks"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -178,7 +178,7 @@ func (b *BackupService) DatabasePath() string { return b.db.Path() }
 func (b *BackupService) CreateBackup() (string, error) {
 	path, err := b.app.Dialog.SaveFile().
 		SetMessage("Choose a location for the tasks backup").
-		SetFilename(fmt.Sprintf("kask-backup-%s.db", time.Now().Format("2006-01-02-150405"))).
+		SetFilename(fmt.Sprintf("thoughtcompass-backup-%s.db", time.Now().Format("2006-01-02-150405"))).
 		AddFilter("SQLite database", "*.db").
 		CanCreateDirectories(true).
 		PromptForSingleSelection()

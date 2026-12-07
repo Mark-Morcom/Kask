@@ -1,20 +1,20 @@
-# Kask — Founding Mission
+# ThoughtCompass — Founding Mission
 
-> Kask exists to help people whose cognitive abilities have been affected by
+> ThoughtCompass exists to help people whose cognitive abilities have been affected by
 > neurological conditions or acquired brain injury manage everyday life with
 > greater independence.
 >
 > It provides external support for memory, planning, organisation, task
 > initiation, attention, continuity and goal management.
 >
-> Kask recognises that cognitive capacity fluctuates. It adapts to the
+> ThoughtCompass recognises that cognitive capacity fluctuates. It adapts to the
 > individual rather than expecting the individual to adapt to it.
 >
 > It is not about making people more productive. It is about helping people
 > do the things they want and need to do, despite the cognitive difficulties
 > they experience.
 >
-> Kask is designed to give people back some of the independence that
+> ThoughtCompass is designed to give people back some of the independence that
 > cognitive difficulties can take away.
 
 ## Who it's for
@@ -28,18 +28,18 @@ and it is not childish, patronising or restrictive.
 
 ## Non-negotiable principles
 
-A. **Kask remembers so the user doesn't have to** — an external memory system
+A. **ThoughtCompass remembers so the user doesn't have to** — an external memory system
    for commitments, context and previous activity.
-B. **Kask helps users think through tasks** — intentions into concrete steps.
-C. **Kask helps users get started** — a manageable next action, not a wall of
+B. **ThoughtCompass helps users think through tasks** — intentions into concrete steps.
+C. **ThoughtCompass helps users get started** — a manageable next action, not a wall of
    outstanding work.
-D. **Kask reduces unnecessary decisions** — sensible defaults, predictable
+D. **ThoughtCompass reduces unnecessary decisions** — sensible defaults, predictable
    navigation, progressive disclosure.
-E. **Kask accommodates fluctuating capacity** — never assume yesterday's
+E. **ThoughtCompass accommodates fluctuating capacity** — never assume yesterday's
    capacity is today's.
-F. **Kask preserves independence and dignity** — no guilt, no productivity
+F. **ThoughtCompass preserves independence and dignity** — no guilt, no productivity
    scores, no shaming.
-G. **Kask remains capable** — complexity accessible when needed, not removed.
+G. **ThoughtCompass remains capable** — complexity accessible when needed, not removed.
 
 ## The seven areas of cognitive support
 
@@ -53,8 +53,8 @@ G. **Kask remains capable** — complexity accessible when needed, not removed.
 
 ## The central experience
 
-Someone opens Kask on a difficult cognitive day. They don't remember what
-they were doing; the full list would overwhelm. Kask shows: the last thing
+Someone opens ThoughtCompass on a difficult cognitive day. They don't remember what
+they were doing; the full list would overwhelm. ThoughtCompass shows: the last thing
 they were working on, the few things that may need attention today, a calm
 way to pick one and start — and a zero-friction place to drop a thought.
 
@@ -66,9 +66,9 @@ Preserve existing migrations, backups and hierarchy rules.
 
 ## Success is measured by
 
-Whether Kask helps people remember commitments, capture thoughts, understand
+Whether ThoughtCompass helps people remember commitments, capture thoughts, understand
 what to do, start and break down tasks, return to interrupted work, pursue
 goals, and get through difficult days with less frustration — never by tasks
 completed, streaks, or scores.
 
-**Kask must adapt to the person, not demand the person adapt to Kask.**
+**ThoughtCompass must adapt to the person, not demand the person adapt to ThoughtCompass.**

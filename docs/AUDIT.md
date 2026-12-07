@@ -19,7 +19,7 @@ Audit of the current implementation against docs/MISSION.md.
 1. *Executive function* — Dashboard shows lists + due/overdue but offers no
    "what now" guidance. It enumerates; it doesn't help start.
 2. *Forgotten context* — Nothing remembers the last task being worked on.
-   Reopening Kask drops the user on a generic dashboard.
+   Reopening ThoughtCompass drops the user on a generic dashboard.
 3. *Quick capture* — Capture exists but requires first choosing a list
    (decision before capture). No zero-decision inbox.
 4. *Next action* — No concept of "continue", "one next step", or chosen

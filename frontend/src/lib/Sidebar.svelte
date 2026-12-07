@@ -109,7 +109,7 @@
 </script>
 
 <aside class="sidebar">
-  <div class="brand">Kask</div>
+  <div class="brand">ThoughtCompass</div>
 
   <nav>
     {#each nav as item}

@@ -1,12 +1,12 @@
-# Kask — Status Report
+# ThoughtCompass — Status Report
 
-**Date:** 2026-12-08 · **Current version:** 0.10.1 · **Repository:** github.com/Mark-Morcom/Kask · **Licence:** Apache-2.0
+**Date:** 2026-12-08 · **Current version:** 0.10.1 · **Repository:** github.com/Mark-Morcom/ThoughtCompass · **Licence:** Apache-2.0
 
 ---
 
 ## Executive summary
 
-Kask is a local-first, offline desktop application that helps people whose cognitive abilities are affected by neurological conditions or acquired brain injury manage everyday life independently. It supports memory, planning, organisation, task initiation, attention, continuity and goal management — without shame mechanics, gamification, medical claims, or cloud services.
+ThoughtCompass is a local-first, offline desktop application that helps people whose cognitive abilities are affected by neurological conditions or acquired brain injury manage everyday life independently. It supports memory, planning, organisation, task initiation, attention, continuity and goal management — without shame mechanics, gamification, medical claims, or cloud services.
 
 The product has grown from a hierarchical task manager into a multi-view cognitive-support workspace on a single, stable foundation: **one task database, one hierarchy, one completion engine, one date model — several views.** All data stays on the user's device in SQLite. The application ships as a Linux Flatpak and runs localised in five languages.
 
@@ -62,4 +62,4 @@ Status: **on plan.** Nine releases delivered (0.1.0–0.10.1); the current devel
 
 ## Bottom line
 
-Kask's core premise — adapt to the person, not the reverse — is now expressed in the architecture itself: the same tasks, dates and dependencies are viewable as lists, boards, a calendar, a planned timeline, or an observed activity record, without duplicating data or penalising the user. The remaining work is dashboard personalisation and polish; no architectural risks are open.
+ThoughtCompass's core premise — adapt to the person, not the reverse — is now expressed in the architecture itself: the same tasks, dates and dependencies are viewable as lists, boards, a calendar, a planned timeline, or an observed activity record, without duplicating data or penalising the user. The remaining work is dashboard personalisation and polish; no architectural risks are open.
