@@ -32,6 +32,7 @@
     { id: 'views', label: 'nav.group.views', items: [
       { id: 'board', label: 'nav.board' },
       { id: 'calendar', label: 'nav.calendar' },
+      { id: 'gantt', label: 'nav.gantt' },
       { id: 'all', label: 'nav.all' },
     ]},
     { id: 'library', label: 'nav.group.library', items: [

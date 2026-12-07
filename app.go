@@ -124,6 +124,13 @@ func (s *TaskService) Dependencies(taskID int64) ([]tasks.Task, error) {
 func (s *TaskService) CalendarEntries(from, to string) ([]tasks.Task, error) {
 	return s.svc.CalendarEntries(from, to)
 }
+func (s *TaskService) Gantt(listID int64) (tasks.GanttView, error) {
+	var l *int64
+	if listID > 0 {
+		l = &listID
+	}
+	return s.svc.Gantt(l)
+}
 func (s *TaskService) PostponeTask(id int64, days int) error {
 	return s.svc.PostponeTask(id, days)
 }

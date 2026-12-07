@@ -129,6 +129,50 @@ func TestCalendarEntries(t *testing.T) {
 	}
 }
 
+func TestGanttDerivedWindowsAndEdges(t *testing.T) {
+	s, done := newSvc(t)
+	defer done()
+
+	l := mustList(t, s, "L")
+	p := mustTask(t, s, l.ID, nil, "project") // no dates of its own
+	c1 := mustTask(t, s, l.ID, ptr(p.ID), "phase 1")
+	c2 := mustTask(t, s, l.ID, ptr(p.ID), "phase 2")
+	s1, f1 := "2026-03-02", "2026-03-10"
+	s2, f2 := "2026-03-11", "2026-03-20"
+	if err := s.SetDates(c1.ID, &s1, &f1); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetDates(c2.ID, &s2, &f2); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.AddDependency(c2.ID, c1.ID); err != nil {
+		t.Fatal(err)
+	}
+	mustTask(t, s, l.ID, nil, "undated — excluded")
+
+	gv, err := s.Gantt(&l.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(gv.Rows) != 3 {
+		t.Fatalf("expected 3 rows, got %d", len(gv.Rows))
+	}
+	parent := gv.Rows[0]
+	if !parent.Derived || *parent.EffectiveStart != s1 || *parent.EffectiveFinish != f2 {
+		t.Fatalf("parent window wrong: %+v", parent)
+	}
+	if parent.ChildCount != 2 {
+		t.Fatalf("child count = %d", parent.ChildCount)
+	}
+	if len(gv.Edges) != 1 || gv.Edges[0].From != c1.ID || gv.Edges[0].To != c2.ID {
+		t.Fatalf("edges wrong: %+v", gv.Edges)
+	}
+	// Depth ordering: parent(0), c1(1), c2(1).
+	if gv.Rows[1].Depth != 1 || gv.Rows[1].Task.ParentID == nil {
+		t.Fatalf("row order wrong: %+v", gv.Rows[1])
+	}
+}
+
 func TestDependencySurvivesSoftDelete(t *testing.T) {
 	s, done := newSvc(t)
 	defer done()
