@@ -413,6 +413,13 @@
       <h1>{tr('settings.title')}</h1>
       <div class="settings">
         <h2>{tr('settings.comfort')}</h2>
+        <label class="srow">{tr('settings.language')}
+          <select value={appSettings.language || 'default'}
+            onchange={(e) => setPref('language', e.target.value)}>
+            <option value="default">{tr('settings.language.default')}</option>
+            {#each locales as l}<option value={l.id}>{l.label}</option>{/each}
+          </select>
+        </label>
         <label class="srow">{tr('settings.textSize')}
           <select value={appSettings.text_size || 'default'}
             onchange={(e) => setPref('text_size', e.target.value)}>
@@ -458,13 +465,6 @@
             </div>
           {/if}
         </div>
-        <label class="srow">{tr('settings.language')}
-          <select value={appSettings.language || 'default'}
-            onchange={(e) => setPref('language', e.target.value)}>
-            <option value="default">{tr('settings.language.default')}</option>
-            {#each locales as l}<option value={l.id}>{l.label}</option>{/each}
-          </select>
-        </label>
 
         <h2>{tr('settings.prompts')}</h2>
         <label class="srow">{tr('settings.prompts.enabled')}
