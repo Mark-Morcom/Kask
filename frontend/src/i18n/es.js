@@ -187,4 +187,7 @@ export default {
   'settings.wip': 'Límite de trabajo en curso (por capacidad)',
   'detail.subboard': 'Tablero',
   'board.back': 'Volver al tablero',
+  'board.add': '+ Añadir tarea',
+  'board.addPlaceholder': 'Nueva tarea…',
+  'board.addErr': 'No se pudo crear la tarea',
 }

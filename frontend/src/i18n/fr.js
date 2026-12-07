@@ -187,4 +187,7 @@ export default {
   'settings.wip': 'Limite de travail en cours (par capacité)',
   'detail.subboard': 'Tableau',
   'board.back': 'Retour au tableau',
+  'board.add': '+ Ajouter une tâche',
+  'board.addPlaceholder': 'Nouvelle tâche…',
+  'board.addErr': 'Impossible de créer la tâche',
 }

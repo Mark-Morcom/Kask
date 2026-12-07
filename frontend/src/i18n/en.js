@@ -200,4 +200,7 @@ export default {
   'settings.wip': 'Work-in-progress limit (per capacity)',
   'detail.subboard': 'Board',
   'board.back': 'Back to board',
+  'board.add': '+ Add a task',
+  'board.addPlaceholder': 'New task…',
+  'board.addErr': 'Could not create the task',
 }

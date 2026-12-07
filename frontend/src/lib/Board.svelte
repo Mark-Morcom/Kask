@@ -64,6 +64,33 @@
     onChanged?.()
   }
 
+  // ---- quick add per column ----
+  let addingCol = $state(null)
+  let newTask = $state('')
+
+  async function addTask(m) {
+    const title = newTask.trim()
+    if (!title) { addingCol = null; return }
+    addingCol = null
+    newTask = ''
+    try {
+      let created
+      if (parentID) {
+        const d = await TaskService.Detail(parentID)
+        created = await TaskService.CreateTask(d.task.listId, parentID, title)
+      } else if (listID) {
+        created = await TaskService.CreateTask(listID, null, title)
+      } else {
+        created = await TaskService.QuickCapture(title) // combined board → Inbox
+      }
+      if (created?.id && columns[0] && m.id !== columns[0].id) {
+        await TaskService.SetMilestone(created.id, m.id)
+      }
+      await load()
+      onChanged?.()
+    } catch { err = tr('board.addErr') }
+  }
+
   // ---- drag & drop ----
   function dragStart(e, t) {
     dragTask = t
@@ -185,6 +212,20 @@
             <p class="empty-col">{tr('board.emptyCol')}</p>
           {/if}
         </div>
+        {#if !m.isDone}
+          <div class="col-add">
+            {#if addingCol === m.id}
+              <input class="add-input" placeholder={tr('board.addPlaceholder')}
+                bind:value={newTask} autofocus
+                onkeydown={(e) => { if (e.key === 'Enter') addTask(m); if (e.key === 'Escape') { addingCol = null; newTask = '' } }}
+                onblur={() => { if (newTask.trim()) addTask(m); else addingCol = null }} />
+            {:else}
+              <button class="add-btn" onclick={() => { addingCol = m.id; newTask = '' }}>
+                {tr('board.add')}
+              </button>
+            {/if}
+          </div>
+        {/if}
         {#if editing && i === columns.length - 1}
           <div class="add-col">
             <input placeholder={tr('board.newCol')} bind:value={newCol}
@@ -255,6 +296,16 @@
     display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
     border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px;
     background: var(--accent-soft); font-size: 12.5px;
+  }
+  .col-add { padding: 6px 8px 8px; }
+  .add-btn {
+    width: 100%; text-align: left; border: 0; background: none; padding: 6px 8px;
+    font-size: 12px; color: var(--mute); cursor: pointer; border-radius: 5px;
+  }
+  .add-btn:hover { background: var(--hover); color: var(--accent); }
+  .add-input {
+    width: 100%; border: 1px solid var(--accent); border-radius: 5px;
+    padding: 6px 8px; font-size: 13px; background: var(--card); color: var(--ink);
   }
   .add-col { display: flex; gap: 4px; padding: 8px; border-top: 1px solid var(--line); }
   .add-col input { flex: 1; font-size: 12px; border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; background: var(--card); color: var(--ink); min-width: 0; }

@@ -187,4 +187,7 @@ export default {
   'settings.wip': 'Werk-in-vordering limiet (per vermoë)',
   'detail.subboard': 'Bord',
   'board.back': 'Terug na bord',
+  'board.add': '+ Voeg taak by',
+  'board.addPlaceholder': 'Nuwe taak…',
+  'board.addErr': 'Kon nie die taak skep nie',
 }

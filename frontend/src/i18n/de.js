@@ -187,4 +187,7 @@ export default {
   'settings.wip': 'Limit für laufende Arbeiten (je Kapazität)',
   'detail.subboard': 'Board',
   'board.back': 'Zurück zum Board',
+  'board.add': '+ Aufgabe hinzufügen',
+  'board.addPlaceholder': 'Neue Aufgabe…',
+  'board.addErr': 'Aufgabe konnte nicht erstellt werden',
 }
