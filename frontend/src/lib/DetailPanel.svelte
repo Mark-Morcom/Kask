@@ -15,6 +15,10 @@
   let detail = $state(null)
   let title = $state('')
   let description = $state('')
+  let startDate = $state('')
+  let finishDate = $state('')
+  let depQuery = $state('')
+  let depHits = $state([])
   let dueDate = $state('')
   let priority = $state(1)
   let newSub = $state('')
@@ -31,8 +35,12 @@
     title = detail.task.title
     description = detail.task.description ?? ''
     dueDate = detail.task.dueDate ?? ''
+    startDate = detail.task.startDate ?? ''
+    finishDate = detail.task.finishDate ?? ''
     priority = detail.task.priority
     dirty = false
+    depQuery = ''
+    depHits = []
   }
 
   async function save() {
@@ -41,6 +49,7 @@
     try {
       await TaskService.UpdateTask(detail.task.id, title, description,
         dueDate || null, priority)
+      await TaskService.SetDates(detail.task.id, startDate, finishDate)
       dirty = false
       await load(detail.task.id)
       onChanged?.()
@@ -172,6 +181,14 @@
           <button class="post" title={tr('detail.postpone7')} onclick={() => postpone(7)}>+1w</button>
         </span>
       </label>
+      <label>{tr('detail.startDate')}
+        <input type="text" class="due-in" placeholder={tr('detail.startPlaceholder')} bind:value={startDate}
+          onchange={() => { dirty = true; save() }} />
+      </label>
+      <label>{tr('detail.finishDate')}
+        <input type="text" class="due-in" placeholder={tr('detail.finishPlaceholder')} bind:value={finishDate}
+          onchange={() => { dirty = true; save() }} />
+      </label>
       <label>{tr('detail.priority')}
         <select bind:value={priority} onchange={() => { dirty = true; save() }}>
           <option value={0}>{tr('detail.prio.low')}</option>
@@ -189,6 +206,52 @@
     <button class="focus-toggle" class:on={detail.task.isFocus} onclick={toggleFocus}>
       {detail.task.isFocus ? tr('detail.focusOn') : tr('detail.focusOff')}
     </button>
+    <button class="focus-toggle" class:on={detail.task.isMilestone}
+      onclick={async () => { await TaskService.SetTaskMilestone(detail.task.id, !detail.task.isMilestone); await load(detail.task.id); onChanged?.() }}>
+      {detail.task.isMilestone ? tr('detail.milestoneOn') : tr('detail.milestoneOff')}
+    </button>
+    {#if detail.blocked}
+      <p class="blocked-note">{tr('detail.blockedNote')}</p>
+    {/if}
+
+    <div class="sub-head">
+      <span>{tr('detail.dependsOn')}</span>
+      <span>
+        <input class="dep-in" placeholder={tr('detail.depSearch')} bind:value={depQuery}
+          oninput={async () => {
+            if (depQuery.trim().length < 2) { depHits = []; return }
+            const r = await TaskService.Search(depQuery)
+            depHits = r.filter(x => x.task.id !== detail.task.id
+              && !x.task.completedAt
+              && !detail.dependsOn?.some(d => d.id === x.task.id)).slice(0, 5)
+          }} />
+      </span>
+    </div>
+    {#if depHits.length}
+      <div class="dep-hits">
+        {#each depHits as h (h.task.id)}
+          <button class="dep-hit" onclick={async () => {
+            try { await TaskService.AddDependency(detail.task.id, h.task.id) }
+            catch { err = tr('detail.depCycle'); return }
+            depQuery = ''; depHits = []
+            await load(detail.task.id); onChanged?.()
+          }}>+ {h.task.title} <em>{h.listName}</em></button>
+        {/each}
+      </div>
+    {/if}
+    {#if detail.dependsOn?.length}
+      <div class="dep-list">
+        {#each detail.dependsOn as d (d.id)}
+          <div class="dep-row" class:dep-done={d.completedAt}>
+            <button class="dep-title" onclick={() => onNavigate(d.id)}>{d.title}</button>
+            {#if d.completedAt}<span class="dep-ok">✓</span>
+            {:else}<span class="dep-open">•</span>{/if}
+            <button class="mini-x" title={tr('detail.depRemove')}
+              onclick={async () => { await TaskService.RemoveDependency(detail.task.id, d.id); await load(detail.task.id); onChanged?.() }}>×</button>
+          </div>
+        {/each}
+      </div>
+    {/if}
 
     <div class="sub-head">
       <span>{tr('detail.subtasks')}
@@ -311,6 +374,19 @@
   .done-toggle { align-self: flex-start; border: 0; background: none; color: var(--mute); font-size: 12px; cursor: pointer; padding: 4px 0; }
   .meta { font-size: 11px; color: var(--mute); display: flex; flex-direction: column; gap: 2px; }
   .actions { border-top: 1px solid var(--line); padding-top: 12px; }
+  .blocked-note { font-size: 12.5px; color: var(--mute); margin: 4px 0 0; }
+  .dep-in { width: 170px; border: 1px solid var(--line); border-radius: 5px; padding: 3px 7px; font-size: 12px; background: var(--card); color: var(--ink); }
+  .dep-hits { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; }
+  .dep-hit { text-align: left; border: 1px solid var(--line); border-radius: 5px; background: var(--card); padding: 5px 8px; font-size: 12.5px; cursor: pointer; color: var(--ink); }
+  .dep-hit:hover { border-color: var(--accent); }
+  .dep-hit em { color: var(--mute); font-style: normal; font-size: 11px; }
+  .dep-list { display: flex; flex-direction: column; gap: 2px; }
+  .dep-row { display: flex; align-items: center; gap: 6px; padding: 3px 0; }
+  .dep-title { flex: 1; text-align: left; border: 0; background: none; font-size: 13px; color: var(--ink); cursor: pointer; }
+  .dep-title:hover { color: var(--accent); }
+  .dep-done .dep-title { text-decoration: line-through; color: var(--mute); }
+  .dep-ok { color: var(--ok, #4a7a4a); font-size: 12px; }
+  .dep-open { color: var(--mute); font-size: 12px; }
   .danger { border: 1px solid var(--danger-line); background: var(--danger-bg); color: var(--danger); padding: 5px 12px; border-radius: 5px; cursor: pointer; }
   .mini { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 12px; }
   .focus-toggle {

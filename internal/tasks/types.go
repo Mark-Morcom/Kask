@@ -28,7 +28,14 @@ type Task struct {
 	Title       string    `json:"title"`
 	Description string    `json:"description"`
 	// DueDate is "YYYY-MM-DD", or "YYYY-MM-DD HH:MM" when a time was given.
-	DueDate     *string   `json:"dueDate"`
+	DueDate *string `json:"dueDate"`
+	// StartDate / FinishDate are the user's planned span (same format).
+	// Neither is required; derived parent ranges come from children instead.
+	StartDate  *string `json:"startDate"`
+	FinishDate *string `json:"finishDate"`
+	// IsMilestone marks the task as a Gantt milestone (a significant point
+	// on a timeline) — unrelated to Kanban workflow milestones.
+	IsMilestone bool `json:"isMilestone"`
 	Priority    Priority  `json:"priority"`
 	SortOrder   int64     `json:"sortOrder"`
 	CompletedAt *int64    `json:"completedAt"`
@@ -67,6 +74,10 @@ type TaskDetail struct {
 	Children   []Task `json:"children"`   // active children
 	Completed  []Task `json:"completed"`  // completed children
 	ListName   string `json:"listName"`
+	// DependsOn lists this task's prerequisites (finish-to-start).
+	DependsOn  []Task `json:"dependsOn,omitempty"`
+	// Blocked reports whether any prerequisite is still incomplete.
+	Blocked    bool   `json:"blocked"`
 }
 
 type SearchResult struct {

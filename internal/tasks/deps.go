@@ -1,0 +1,148 @@
+package tasks
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"strings"
+)
+
+// ErrDependencyCycle rejects an edge that would create a dependency loop.
+var ErrDependencyCycle = errors.New("dependency would create a cycle")
+
+// AddDependency records that task must finish after dep (finish-to-start).
+// Self-edges and cycles are rejected. Soft-deleted rows cannot be linked.
+func (s *Service) AddDependency(taskID, depID int64) error {
+	if taskID == depID {
+		return ErrDependencyCycle
+	}
+	return s.db.Tx(s.ctx(), func(tx *sql.Tx) error {
+		if _, err := s.taskByID(s.ctx(), tx, taskID); err != nil {
+			return err
+		}
+		if _, err := s.taskByID(s.ctx(), tx, depID); err != nil {
+			return err
+		}
+		// Cycle check: dep must not already (transitively) depend on task.
+		if err := assertNoPathTx(s.ctx(), tx, taskID, depID); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(s.ctx(),
+			`INSERT OR IGNORE INTO task_deps(task_id, depends_on, created_at) VALUES(?,?,?)`,
+			taskID, depID, now())
+		return err
+	})
+}
+
+// assertNoPathTx walks the dep graph from depID; if taskID is reachable,
+// adding taskID→depID would close a cycle.
+func assertNoPathTx(ctx context.Context, tx *sql.Tx, taskID, depID int64) error {
+	seen := map[int64]bool{depID: true}
+	stack := []int64{depID}
+	for len(stack) > 0 {
+		cur := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if cur == taskID {
+			return ErrDependencyCycle
+		}
+		rows, err := tx.QueryContext(ctx, `SELECT depends_on FROM task_deps WHERE task_id=?`, cur)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var d int64
+			if err := rows.Scan(&d); err != nil {
+				rows.Close()
+				return err
+			}
+			if !seen[d] {
+				seen[d] = true
+				stack = append(stack, d)
+			}
+		}
+		rows.Close()
+	}
+	return nil
+}
+
+// RemoveDependency drops a finish-to-start edge (idempotent).
+func (s *Service) RemoveDependency(taskID, depID int64) error {
+	res, err := s.db.DB().ExecContext(s.ctx(),
+		`DELETE FROM task_deps WHERE task_id=? AND depends_on=?`, taskID, depID)
+	if err != nil {
+		return err
+	}
+	return ensureAffected(res)
+}
+
+// Dependencies returns the task's prerequisite tasks (active ones only).
+func (s *Service) Dependencies(taskID int64) ([]Task, error) {
+	rows, err := s.db.DB().QueryContext(s.ctx(),
+		`SELECT `+taskCols+` FROM tasks t
+		 JOIN task_deps d ON d.depends_on=t.id
+		 WHERE d.task_id=? AND t.deleted_at IS NULL
+		 ORDER BY t.sort_order, t.id`, taskID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Task{}
+	for rows.Next() {
+		t, err := scanTask(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
+// BlockedBy returns active, incomplete prerequisites for a task.
+func (s *Service) BlockedBy(taskID int64) ([]Task, error) {
+	deps, err := s.Dependencies(taskID)
+	if err != nil {
+		return nil, err
+	}
+	out := deps[:0]
+	for _, d := range deps {
+		if d.CompletedAt == nil {
+			out = append(out, d)
+		}
+	}
+	return out, nil
+}
+
+// SetDates updates a task's planned start/finish. Empty strings clear.
+// Values are stored verbatim — naive local 'YYYY-MM-DD[ HH:MM]'.
+func (s *Service) SetDates(id int64, start, finish *string) error {
+	res, err := s.db.DB().ExecContext(s.ctx(),
+		`UPDATE tasks SET start_date=?, finish_date=?, updated_at=? WHERE id=? AND deleted_at IS NULL`,
+		nsStrPtr(start), nsStrPtr(finish), now(), id)
+	if err != nil {
+		return err
+	}
+	return ensureAffected(res)
+}
+
+// SetTaskMilestone flags/unflags a task as a Gantt milestone.
+func (s *Service) SetTaskMilestone(id int64, on bool) error {
+	v := 0
+	if on {
+		v = 1
+	}
+	res, err := s.db.DB().ExecContext(s.ctx(),
+		`UPDATE tasks SET is_milestone=?, updated_at=? WHERE id=? AND deleted_at IS NULL`,
+		v, now(), id)
+	if err != nil {
+		return err
+	}
+	return ensureAffected(res)
+}
+
+// nsStrPtr maps a *string to sql.NullString (nil → NULL).
+func nsStrPtr(s *string) sql.NullString {
+	if s == nil || strings.TrimSpace(*s) == "" {
+		return sql.NullString{}
+	}
+	return sql.NullString{String: strings.TrimSpace(*s), Valid: true}
+}

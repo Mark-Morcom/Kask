@@ -80,6 +80,19 @@ INSERT INTO milestones(id, name, sort_order, is_done, is_wip) VALUES
 ALTER TABLE tasks ADD COLUMN milestone_id INTEGER NOT NULL DEFAULT 1;
 UPDATE tasks SET milestone_id=3 WHERE completed_at IS NOT NULL;
 `},
+	{4, "dates dependencies gantt", `
+ALTER TABLE tasks ADD COLUMN start_date TEXT;   -- 'YYYY-MM-DD' or 'YYYY-MM-DD HH:MM', local
+ALTER TABLE tasks ADD COLUMN finish_date TEXT;  -- same; user's planned completion
+ALTER TABLE tasks ADD COLUMN is_milestone INTEGER NOT NULL DEFAULT 0; -- Gantt milestone marker
+
+CREATE TABLE task_deps (
+    task_id    INTEGER NOT NULL REFERENCES tasks(id),
+    depends_on INTEGER NOT NULL REFERENCES tasks(id),
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (task_id, depends_on)
+);
+CREATE INDEX idx_deps_on ON task_deps(depends_on);
+`},
 }
 
 // DB wraps the sql.DB and serialises operations that swap the connection

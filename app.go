@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"kask/internal/db"
@@ -94,6 +95,32 @@ func (s *TaskService) ReorderMilestones(ids []int64) error {
 }
 func (s *TaskService) DeleteMilestone(id int64) error { return s.svc.DeleteMilestone(id) }
 func (s *TaskService) WIPCount() (int, error)         { return s.svc.WIPCount() }
+
+// ---- dates & dependencies ----
+
+// SetDates updates a task's planned start/finish (empty string clears).
+func (s *TaskService) SetDates(id int64, start, finish string) error {
+	var sp, fp *string
+	if strings.TrimSpace(start) != "" {
+		sp = &start
+	}
+	if strings.TrimSpace(finish) != "" {
+		fp = &finish
+	}
+	return s.svc.SetDates(id, sp, fp)
+}
+func (s *TaskService) SetTaskMilestone(id int64, on bool) error {
+	return s.svc.SetTaskMilestone(id, on)
+}
+func (s *TaskService) AddDependency(taskID, depID int64) error {
+	return s.svc.AddDependency(taskID, depID)
+}
+func (s *TaskService) RemoveDependency(taskID, depID int64) error {
+	return s.svc.RemoveDependency(taskID, depID)
+}
+func (s *TaskService) Dependencies(taskID int64) ([]tasks.Task, error) {
+	return s.svc.Dependencies(taskID)
+}
 func (s *TaskService) PostponeTask(id int64, days int) error {
 	return s.svc.PostponeTask(id, days)
 }

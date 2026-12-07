@@ -266,7 +266,19 @@ func (s *Service) Detail(id int64) (TaskDetail, error) {
 			d.Children = append(d.Children, t)
 		}
 	}
-	return d, rows.Err()
+	if err := rows.Err(); err != nil {
+		return d, err
+	}
+	if d.DependsOn, err = s.Dependencies(id); err != nil {
+		return d, err
+	}
+	for _, dep := range d.DependsOn {
+		if dep.CompletedAt == nil {
+			d.Blocked = true
+			break
+		}
+	}
+	return d, nil
 }
 
 // DueFilter selects active tasks due today or overdue (date-only compare,
@@ -319,17 +331,19 @@ ORDER BY t.completed_at IS NOT NULL, t.updated_at DESC LIMIT 200`, q, q)
 	for rows.Next() {
 		var t Task
 		var parent, completed, lastOpened sql.NullInt64
-		var due sql.NullString
-		var focus int
+		var due, start, finish sql.NullString
+		var focus, milestone int
 		var lname string
 		if err := rows.Scan(&t.ID, &t.ListID, &parent, &t.Title, &t.Description, &due,
 			&t.Priority, &t.SortOrder, &completed, &t.CreatedAt, &t.UpdatedAt,
-			&focus, &lastOpened, &t.MilestoneID, &lname); err != nil {
+			&focus, &lastOpened, &t.MilestoneID, &start, &finish, &milestone, &lname); err != nil {
 			return nil, err
 		}
 		t.ParentID, t.DueDate, t.CompletedAt = ns(parent), nsStr(due), ns(completed)
+		t.StartDate, t.FinishDate = nsStr(start), nsStr(finish)
 		t.LastOpenedAt = ns(lastOpened)
 		t.IsFocus = focus != 0
+		t.IsMilestone = milestone != 0
 		hits = append(hits, struct {
 			t Task
 			l string

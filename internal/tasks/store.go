@@ -17,24 +17,28 @@ var (
 
 const taskCols = `t.id, t.list_id, t.parent_id, t.title, t.description, t.due_date,
 	t.priority, t.sort_order, t.completed_at, t.created_at, t.updated_at,
-	t.is_focus, t.last_opened_at, t.milestone_id`
+	t.is_focus, t.last_opened_at, t.milestone_id, t.start_date, t.finish_date,
+	t.is_milestone`
 
 func scanTask(row interface{ Scan(...any) error }) (Task, error) {
 	var t Task
 	var parent, completed, lastOpened sql.NullInt64
-	var due sql.NullString
-	var focus int
+	var due, start, finish sql.NullString
+	var focus, milestone int
 	err := row.Scan(&t.ID, &t.ListID, &parent, &t.Title, &t.Description, &due,
 		&t.Priority, &t.SortOrder, &completed, &t.CreatedAt, &t.UpdatedAt,
-		&focus, &lastOpened, &t.MilestoneID)
+		&focus, &lastOpened, &t.MilestoneID, &start, &finish, &milestone)
 	if err != nil {
 		return t, err
 	}
 	t.ParentID = ns(parent)
 	t.DueDate = nsStr(due)
+	t.StartDate = nsStr(start)
+	t.FinishDate = nsStr(finish)
 	t.CompletedAt = ns(completed)
 	t.LastOpenedAt = ns(lastOpened)
 	t.IsFocus = focus != 0
+	t.IsMilestone = milestone != 0
 	return t, nil
 }
 
@@ -42,19 +46,23 @@ func scanTask(row interface{ Scan(...any) error }) (Task, error) {
 func scanTaskAgg(row interface{ Scan(...any) error }) (Task, error) {
 	var t Task
 	var parent, completed, lastOpened sql.NullInt64
-	var due sql.NullString
-	var focus int
+	var due, start, finish sql.NullString
+	var focus, milestone int
 	err := row.Scan(&t.ID, &t.ListID, &parent, &t.Title, &t.Description, &due,
 		&t.Priority, &t.SortOrder, &completed, &t.CreatedAt, &t.UpdatedAt,
-		&focus, &lastOpened, &t.MilestoneID, &t.ChildCount, &t.CompletedChildCount)
+		&focus, &lastOpened, &t.MilestoneID, &start, &finish, &milestone,
+		&t.ChildCount, &t.CompletedChildCount)
 	if err != nil {
 		return t, err
 	}
 	t.ParentID = ns(parent)
 	t.DueDate = nsStr(due)
+	t.StartDate = nsStr(start)
+	t.FinishDate = nsStr(finish)
 	t.CompletedAt = ns(completed)
 	t.LastOpenedAt = ns(lastOpened)
 	t.IsFocus = focus != 0
+	t.IsMilestone = milestone != 0
 	return t, nil
 }
 
