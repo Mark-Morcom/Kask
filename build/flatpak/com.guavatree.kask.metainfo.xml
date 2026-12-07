@@ -14,6 +14,9 @@
   </description>
   <launchable type="desktop-id">com.guavatree.kask.desktop</launchable>
   <releases>
+    <release version="0.11.0" date="2026-12-08">
+      <description><p>Configurable dashboard: reorder or hide Home components — in progress, recent, board and week overviews — presentation only, features unaffected.</p></description>
+    </release>
     <release version="0.10.1" date="2026-12-08">
       <description><p>Activity mode on the timeline: observes when tasks were created, moved between board columns and completed — no dates required.</p></description>
     </release>

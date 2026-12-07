@@ -153,6 +153,24 @@ type HomeData struct {
 	InboxID    int64  `json:"inboxId"`
 	Capacity   string `json:"capacity"`
 	FocusTaskID int64 `json:"focusTaskId"`
+	// Optional dashboard components (presentation-only; features are
+	// unaffected by whether these sections are displayed).
+	InProgress []Task           `json:"inProgress"`
+	Recent     []Task           `json:"recent"`
+	BoardStrip []MilestoneCount `json:"boardStrip"`
+	WeekStrip  []DayStrip       `json:"weekStrip"`
+}
+
+// MilestoneCount pairs a board column with its active task count.
+type MilestoneCount struct {
+	Milestone
+	Count int `json:"count"`
+}
+
+// DayStrip is one day on the dashboard calendar strip.
+type DayStrip struct {
+	Date  string `json:"date"`
+	Count int    `json:"count"`
 }
 
 // Home gathers everything the simplified landing view needs in one call.
@@ -183,7 +201,104 @@ func (s *Service) Home() (HomeData, error) {
 	}
 	h.Capacity, _ = s.Setting("capacity")
 	h.FocusTaskID, _ = s.FocusTaskID()
-	return h, nil
+	if h.InProgress, err = s.inProgress(); err != nil {
+		return h, err
+	}
+	if h.Recent, err = s.recentlyTouched(); err != nil {
+		return h, err
+	}
+	if h.BoardStrip, err = s.boardStrip(); err != nil {
+		return h, err
+	}
+	h.WeekStrip, err = s.weekStrip(today)
+	return h, err
+}
+
+// inProgress returns active tasks sitting in WIP-limited board columns.
+func (s *Service) inProgress() ([]Task, error) {
+	return s.tasksWhere(`
+JOIN milestones m ON m.id = t.milestone_id AND m.is_wip = 1
+WHERE t.deleted_at IS NULL AND t.completed_at IS NULL
+ORDER BY t.updated_at DESC LIMIT 8`)
+}
+
+// recentlyTouched returns active tasks by last-opened/updated recency.
+func (s *Service) recentlyTouched() ([]Task, error) {
+	return s.tasksWhere(`
+WHERE t.deleted_at IS NULL AND t.completed_at IS NULL
+ORDER BY COALESCE(t.last_opened_at, t.updated_at) DESC LIMIT 8`)
+}
+
+func (s *Service) tasksWhere(clause string) ([]Task, error) {
+	rows, err := s.db.DB().QueryContext(s.ctx(), `SELECT `+taskCols+` FROM tasks t `+clause)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Task{}
+	for rows.Next() {
+		t, err := scanTask(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
+// boardStrip counts active tasks per milestone column.
+func (s *Service) boardStrip() ([]MilestoneCount, error) {
+	ms, err := s.Milestones()
+	if err != nil {
+		return nil, err
+	}
+	counts := map[int64]int{}
+	rows, err := s.db.DB().QueryContext(s.ctx(), `
+SELECT milestone_id, COUNT(*) FROM tasks
+WHERE deleted_at IS NULL AND completed_at IS NULL GROUP BY milestone_id`)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var id int64
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		counts[id] = n
+	}
+	rows.Close()
+	out := make([]MilestoneCount, 0, len(ms))
+	for _, m := range ms {
+		out = append(out, MilestoneCount{Milestone: m, Count: counts[m.ID]})
+	}
+	return out, nil
+}
+
+// weekStrip counts dated activity for each of the next 7 days.
+func (s *Service) weekStrip(today string) ([]DayStrip, error) {
+	tm, _ := time.Parse("2006-01-02", today)
+	end := tm.AddDate(0, 0, 6).Format("2006-01-02")
+	ts, err := s.CalendarEntries(today, end)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]DayStrip, 0, 7)
+	for i := 0; i < 7; i++ {
+		day := tm.AddDate(0, 0, i).Format("2006-01-02")
+		n := 0
+		for _, t := range ts {
+			for _, d := range []*string{t.DueDate, t.StartDate, t.FinishDate} {
+				if d != nil && len(*d) >= 10 && (*d)[:10] == day {
+					n++
+					break
+				}
+			}
+		}
+		out = append(out, DayStrip{Date: day, Count: n})
+	}
+	return out, nil
 }
 
 func (s *Service) dueOn(today string) ([]Task, error) {

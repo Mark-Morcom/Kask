@@ -9,21 +9,68 @@
     offerUndo,        // (label, fn) => {}
   } = $props()
 
+  // Dashboard components. 'on' defaults preserve the classic Home layout;
+  // newer components start hidden so nothing changes for existing users.
+  const COMPONENTS = [
+    { id: 'continue',   on: true  },
+    { id: 'capacity',   on: true  },
+    { id: 'focus',      on: true  },
+    { id: 'due',        on: true  },
+    { id: 'overdue',    on: true  },
+    { id: 'upcoming',   on: true  },
+    { id: 'inProgress', on: false },
+    { id: 'recent',     on: false },
+    { id: 'boardStrip', on: false },
+    { id: 'weekStrip',  on: false },
+    { id: 'capture',    on: true  },
+  ]
+
   let home = $state(null)
   let capture = $state('')
   let captured = $state(false)
   let prompt = $state(null)   // { text, action? } — one gentle prompt at a time
+  let layout = $state(COMPONENTS.map(c => ({ ...c })))
+  let editing = $state(false)
 
   $effect(() => { load() })
   async function load() {
     home = await TaskService.Home()
-    await maybePrompt()
+    const s = await TaskService.Settings()
+    if (s.dashboard_layout) {
+      try {
+        const saved = JSON.parse(s.dashboard_layout)
+        // Merge: saved order first, then any components the save predates.
+        const merged = []
+        for (const it of saved) {
+          const def = COMPONENTS.find(c => c.id === it.id)
+          if (def) merged.push({ id: def.id, on: !!it.on })
+        }
+        for (const c of COMPONENTS) if (!merged.some(m => m.id === c.id)) merged.push({ ...c })
+        layout = merged
+      } catch { /* invalid JSON — keep defaults */ }
+    }
+    await maybePrompt(s)
+  }
+
+  async function saveLayout() {
+    await TaskService.SetSetting('dashboard_layout', JSON.stringify(layout))
+  }
+  function move(i, dir) {
+    const j = i + dir
+    if (j < 0 || j >= layout.length) return
+    const l = [...layout]
+    ;[l[i], l[j]] = [l[j], l[i]]
+    layout = l
+    saveLayout()
+  }
+  function toggle(i) {
+    layout = layout.map((c, k) => k === i ? { ...c, on: !c.on } : c)
+    saveLayout()
   }
 
   // Gentle prompts: at most one per configured interval, contextual,
   // dismissible, globally disableable. Never guilt-based.
-  async function maybePrompt() {
-    const s = await TaskService.Settings()
+  async function maybePrompt(s) {
     if (s.prompts_enabled !== '1') { prompt = null; return }
     const everyH = parseInt(s.prompt_every_hours || '4') || 4
     const last = parseInt(s.prompt_last_shown || '0') || 0
@@ -80,16 +127,39 @@
   const dueToday = $derived(home?.dueToday ?? [])
   const overdue = $derived(home?.overdue ?? [])
   const upcoming = $derived(home?.upcoming ?? [])
+  const inProgress = $derived(home?.inProgress ?? [])
+  const recent = $derived(home?.recent ?? [])
+  const boardStrip = $derived(home?.boardStrip ?? [])
+  const weekStrip = $derived(home?.weekStrip ?? [])
 
   // Capacity shapes how much is shown. Low = a short, calm list.
   const visibleFocus = $derived(capacity === 'low' ? focusTasks.slice(0, 3) : focusTasks)
   const visibleDue = $derived(capacity === 'low' ? dueToday.slice(0, 3) : dueToday)
   const showUpcoming = $derived(capacity !== 'low')
+  const visible = $derived(layout.filter(c => c.on).map(c => c.id))
 </script>
 
 {#if home}
 <div class="home">
-  <h1>{tr('home.greeting')}</h1>
+  <div class="top">
+    <h1>{tr('home.greeting')}</h1>
+    <button class="mini editbtn" class:sel={editing} onclick={() => editing = !editing}>
+      {editing ? tr('home.editDone') : tr('home.editLayout')}
+    </button>
+  </div>
+
+  {#if editing}
+    <div class="editor">
+      <p class="ed-lead">{tr('home.editHint')}</p>
+      {#each layout as c, i}
+        <div class="ed-row">
+          <label class="ed-name"><input type="checkbox" checked={c.on} onchange={() => toggle(i)} /> {tr('dash.' + c.id)}</label>
+          <button class="mini" disabled={i === 0} onclick={() => move(i, -1)}>▲</button>
+          <button class="mini" disabled={i === layout.length - 1} onclick={() => move(i, 1)}>▼</button>
+        </div>
+      {/each}
+    </div>
+  {/if}
 
   {#if prompt}
     <div class="prompt">
@@ -101,7 +171,9 @@
     </div>
   {/if}
 
-  {#if home.lastOpened}
+  {#each visible as cid (cid)}
+
+  {#if cid === 'continue' && home.lastOpened}
     <section class="continue">
       <p class="lead">{tr('home.lastOpened')}</p>
       <div class="row">
@@ -113,17 +185,18 @@
     </section>
   {/if}
 
-  <section class="cap">
-    <span class="cap-label">{tr('home.capacity')}</span>
-    <div class="cap-btns" role="radiogroup" aria-label="Today's capacity">
-      {#each [['low','home.cap.low'],['normal','home.cap.normal'],['high','home.cap.high']] as [v, labelKey]}
-        <button class="cap-btn" class:sel={capacity === v} onclick={() => setCapacity(v)}>{tr(labelKey)}</button>
-      {/each}
+  {#if cid === 'capacity'}
+    <section class="cap">
+      <span class="cap-label">{tr('home.capacity')}</span>
+      <div class="cap-btns" role="radiogroup" aria-label="Today's capacity">
+        {#each [['low','home.cap.low'],['normal','home.cap.normal'],['high','home.cap.high']] as [v, labelKey]}
+          <button class="cap-btn" class:sel={capacity === v} onclick={() => setCapacity(v)}>{tr(labelKey)}</button>
+        {/each}
+      </div>
+    </section>
+  {/if}
 
-    </div>
-  </section>
-
-  {#if visibleFocus.length}
+  {#if cid === 'focus' && visibleFocus.length}
     <section>
       <h2>{tr('home.yourFocus')}</h2>
       {#each visibleFocus as t (t.id)}
@@ -137,7 +210,7 @@
     </section>
   {/if}
 
-  {#if visibleDue.length}
+  {#if cid === 'due' && visibleDue.length}
     <section>
       <h2>{tr('home.dueToday')}</h2>
       {#each visibleDue as t (t.id)}
@@ -150,7 +223,7 @@
     </section>
   {/if}
 
-  {#if overdue.length}
+  {#if cid === 'overdue' && overdue.length}
     <section>
       <h2>{tr('home.overdue')}</h2>
       {#each (capacity === 'low' ? overdue.slice(0,2) : overdue) as t (t.id)}
@@ -164,7 +237,7 @@
     </section>
   {/if}
 
-  {#if showUpcoming && upcoming.length}
+  {#if cid === 'upcoming' && showUpcoming && upcoming.length}
     <section>
       <h2>{tr('home.upcoming')}</h2>
       {#each upcoming.slice(0, 8) as t (t.id)}
@@ -176,25 +249,85 @@
     </section>
   {/if}
 
-  <section class="capture">
-    <h2>{tr('home.capturePrompt')}</h2>
-    <div class="capture-row">
-      <input class="capture-in" placeholder={tr('home.capturePlaceholder')}
-        bind:value={capture}
-        onkeydown={(e) => e.key === 'Enter' && quickCapture()} />
-      <button class="ghost" onclick={quickCapture}>{tr('home.save')}</button>
-    </div>
-    {#if captured}<p class="ok">{tr('home.saved')}</p>{/if}
-  </section>
+  {#if cid === 'inProgress' && inProgress.length}
+    <section>
+      <h2>{tr('dash.inProgress')}</h2>
+      {#each inProgress.slice(0, 8) as t (t.id)}
+        <div class="task-row">
+          <button class="task-link" onclick={() => onOpenDetail(t)}>{t.title}</button>
+          <button class="ghost" onclick={() => onEnterFocus(t.id)}>{tr('home.focus')}</button>
+        </div>
+      {/each}
+    </section>
+  {/if}
+
+  {#if cid === 'recent' && recent.length}
+    <section>
+      <h2>{tr('dash.recent')}</h2>
+      {#each recent.slice(0, 6) as t (t.id)}
+        <div class="task-row">
+          <button class="task-link" onclick={() => onOpenDetail(t)}>{t.title}</button>
+        </div>
+      {/each}
+    </section>
+  {/if}
+
+  {#if cid === 'boardStrip' && boardStrip.length}
+    <section>
+      <h2>{tr('dash.boardStrip')}</h2>
+      <div class="strip">
+        {#each boardStrip as m (m.id)}
+          <span class="chip">{m.name} <b>{m.count}</b></span>
+        {/each}
+      </div>
+    </section>
+  {/if}
+
+  {#if cid === 'weekStrip' && weekStrip.length}
+    <section>
+      <h2>{tr('dash.weekStrip')}</h2>
+      <div class="strip">
+        {#each weekStrip as d (d.date)}
+          {@const dt = new Date(d.date + 'T00:00')}
+          <span class="chip" class:today={d.date === weekStrip[0]?.date}>
+            {dt.toLocaleDateString(undefined, { weekday: 'short' })} {dt.getDate()}
+            {#if d.count}<b>{d.count}</b>{/if}
+          </span>
+        {/each}
+      </div>
+    </section>
+  {/if}
+
+  {#if cid === 'capture'}
+    <section class="capture">
+      <h2>{tr('home.capturePrompt')}</h2>
+      <div class="capture-row">
+        <input class="capture-in" placeholder={tr('home.capturePlaceholder')}
+          bind:value={capture}
+          onkeydown={(e) => e.key === 'Enter' && quickCapture()} />
+        <button class="ghost" onclick={quickCapture}>{tr('home.save')}</button>
+      </div>
+      {#if captured}<p class="ok">{tr('home.saved')}</p>{/if}
+    </section>
+  {/if}
+
+  {/each}
 </div>
 {/if}
 
 <style>
   .home { max-width: 560px; }
-  h1 { font-size: 20px; margin: 0 0 14px; font-weight: 600; }
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  h1 { font-size: 20px; margin: 0; font-weight: 600; }
   h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--mute); margin: 20px 0 6px; }
   .lead { color: var(--mute); font-size: 13px; margin: 0 0 4px; }
   .continue { margin-bottom: 4px; }
+  .editbtn { border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; font-size: 12px; }
+  .editbtn.sel { border-color: var(--accent); color: var(--accent); }
+  .editor { border: 1px dashed var(--line); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; }
+  .ed-lead { font-size: 12px; color: var(--mute); margin: 0 0 6px; }
+  .ed-row { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+  .ed-name { flex: 1; font-size: 13px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
   .task-row, .continue .row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
   .task-link {
     flex: 1; text-align: left; border: 0; background: none; cursor: pointer;
@@ -209,6 +342,7 @@
   .ghost:hover { border-color: var(--accent); background: var(--accent-soft); }
   .mini { border: 0; background: none; color: var(--mute); cursor: pointer; font-size: 13px; }
   .mini:hover { color: var(--danger); }
+  .mini:disabled { opacity: .3; cursor: default; }
   .due { font-size: 11.5px; color: var(--mute); }
   .cap { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
   .cap-label { font-size: 12.5px; color: var(--mute); }
@@ -225,6 +359,13 @@
     background: var(--card); font-size: 13.5px;
   }
   .prompt span { flex: 1; }
+  .strip { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px;
+    font-size: 12.5px; color: var(--mute); background: var(--card);
+  }
+  .chip b { color: var(--accent); margin-left: 4px; }
+  .chip.today { border-color: var(--accent); color: var(--ink); }
   .capture { margin-top: 24px; }
   .capture-row { display: flex; gap: 8px; }
   .capture-in {

@@ -198,3 +198,51 @@ func TestFocusTaskPersistence(t *testing.T) {
 		t.Fatalf("cleared focus id = %d", id)
 	}
 }
+
+func TestHomeDashboardComponents(t *testing.T) {
+	s, done := newSvc(t)
+	defer done()
+
+	l := mustList(t, s, "L")
+	task := mustTask(t, s, l.ID, nil, "wip task")
+	ms := mustMilestones(t, s)
+	var wipID, doneID int64
+	for _, m := range ms {
+		if m.IsWip {
+			wipID = m.ID
+		}
+		if m.IsDone {
+			doneID = m.ID
+		}
+	}
+	if err := s.SetMilestone(task.ID, wipID); err != nil {
+		t.Fatal(err)
+	}
+	_ = doneID
+
+	h, err := s.Home()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(h.InProgress) != 1 || h.InProgress[0].ID != task.ID {
+		t.Fatalf("inProgress = %+v", h.InProgress)
+	}
+	if len(h.Recent) == 0 {
+		t.Fatal("recent empty")
+	}
+	found := false
+	for _, mc := range h.BoardStrip {
+		if mc.ID == wipID {
+			found = true
+			if mc.Count != 1 {
+				t.Fatalf("wip count = %d", mc.Count)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("boardStrip missing wip milestone")
+	}
+	if len(h.WeekStrip) != 7 {
+		t.Fatalf("weekStrip len = %d", len(h.WeekStrip))
+	}
+}
