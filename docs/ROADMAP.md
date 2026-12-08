@@ -5,18 +5,63 @@ Each milestone is a shippable `0.x.0` version; patches become `0.x.y`.
 
 ## Workspace evolution — rolling check (2026-12-08)
 
-Current source milestone: **0.14.0 — safety and adapter foundations**.
-The application still uses its existing single-view shell. There are no tabs,
-workspace tables, organisational scopes, split editors or AI integrations yet.
+Current source milestone: **0.15.0 — workspace shell foundation**.
+The application has an activity rail, contextual sidebar and one editor host.
+Everything is the default shared-data workspace. Tabs, named-workspace management,
+organisational scopes, split editors and AI integrations are not implemented yet.
 
 | Milestone | Status | Scope |
 |---|---|---|
 | 0.14 Foundations | Implemented and verified | Required migration backups, staged restore/migration, schema compatibility checks, task-ID navigation, refresh without view destruction |
-| 0.15 Shell | Pending | Activity bar, contextual/collapsible sidebar, editor host, one group, default Everything workspace |
+| 0.15 Shell | Implemented and verified | Activity bar, contextual/collapsible sidebar, editor host, one group, default Everything workspace |
 | 0.16 Tabs | Pending | Independent instances, tab ordering/close/reopen, editor context serialisation and draft protection |
 | 0.17 Named environments | Pending | Workspace CRUD, per-workspace sessions, safe switching and recovery |
 | 0.18 Organisational scope | Pending | Overlapping list/project-subtree membership; consistent scoped queries and capture destinations |
 | 0.19 Acceptance | Pending | Keyboard, screen reader, narrow/wide layout, localisation, performance and package testing |
+
+### 0.15 completed
+
+- Persistent activity rail for Home, Tasks, Board, Calendar, Timeline, Activity
+  and Settings. Existing search, completed tasks, lists, Today and Focus Mode
+  remain available through contextual navigation and keyboard shortcuts.
+- Collapsible sidebar, Ctrl/Cmd+B, focus recovery on close, pointer resizing,
+  keyboard width controls (arrow keys and Home/End) and double-click width reset.
+  The sidebar overlays rather than squeezing the editor below 900px.
+- A dedicated EditorHost mounts the existing primary views in one group (`main`).
+  Inline utility screens are retained through its fallback snippet. Refresh
+  continuity from 0.14 is retained. The task inspector sits inside the central
+  surface so a separate optional assistance host can be added later.
+- Schema v7 adds only `workspaces` and `workspace_sessions`, seeded with Everything.
+  Task rows, lists, dependencies, workflow columns and completion rules are not
+  rewritten. Existing installations require the successful pre-migration backup
+  introduced in 0.14. Restore of older backups runs the new migration safely.
+- Session format v1 stores active editor kind, selected list, timeline mode and
+  sidebar visibility/width. Save requests are ordered and revision checked.
+  Invalid/unreadable sessions do not get silently overwritten; the explicit
+  Reset layout action affects only layout, never tasks.
+- Legacy last-view/list preferences seed the first session, including when there
+  are no lists. No named-workspace selector or empty Projects screen is exposed.
+- Added backend session persistence/validation/stale-write tests and a v6 upgrade
+  test preserving hierarchy, task notes and dependencies; regenerated bindings.
+
+### Still to do after 0.15
+
+- 0.16: real tab descriptors/registry, multiple instances, tab close/reorder/reopen,
+  per-editor view state, draft/save boundaries and lazy restoration. Current
+  Calendar date, hierarchy expansion and Board drill history remain local to the
+  mounted view; they are not yet restored across navigation/restart.
+- 0.17: named environments, management UI, richer session recovery/history and
+  workspace switching. Everything is the only workspace currently used by the UI.
+- 0.18: list/project-subtree membership and consistent scoped queries/capture.
+  Projects will reference selected existing task subtrees rather than duplicate
+  tasks. Split-editor controls and AI functionality remain deferred.
+- New shell-specific messages currently fall back to English outside English;
+  translating those labels and an optional labelled activity-rail presentation
+  remain accessibility/localisation acceptance work. Existing translated feature
+  labels and preferences are retained.
+- There is no classic-shell toggle. Schema v7 is intentionally rejected by 0.14;
+  prefer forward fixes rather than a binary downgrade. Restoring an older database
+  backup would discard later edits and must be a separately confirmed recovery.
 
 ### 0.14 completed
 
@@ -42,11 +87,14 @@ workspace tables, organisational scopes, split editors or AI integrations yet.
 
 - 0.14 verification: 54 named backend tests pass, race tests and vet pass,
   six browser checks pass, frontend and root Go builds pass, Flatpak builds.
+- 0.15 verification: 58 named backend tests, race tests/vet, four frontend
+  state tests and twelve browser checks pass. Frontend/Go builds and Flatpak
+  packaging pass. Browser layout checks cover 640/1280/1920px.
 - Backend: `go test ./internal/...`; race/vet: `go test -race ./internal/...`
   and `go vet ./internal/...`.
-- Frontend: `cd frontend && npm run build`.
+- Frontend: `cd frontend && npm test && npm run build`.
 - Browser regressions: `cd frontend && npm run test:ui`, then open the displayed
-  local address. Six automatic checks publish `window.foundationResults` and an
+  local address. Twelve automatic checks publish `window.foundationResults` and an
   on-page report. These exercise the real Svelte shell/components with test-only
   service aliases. They are not a substitute for native Wails/WebKit acceptance.
 - No backend exports changed, so binding regeneration is not required for 0.14.

@@ -1,4 +1,15 @@
 export default {
+  'shell.navigation': 'Main navigation',
+  'shell.context': 'Context navigation',
+  'shell.everything': 'Everything',
+  'shell.tasks': 'Tasks',
+  'shell.editor': 'Working area',
+  'shell.hideSidebar': 'Hide sidebar (Ctrl/Cmd+B)',
+  'shell.showSidebar': 'Show sidebar (Ctrl/Cmd+B)',
+  'shell.resizeSidebar': 'Sidebar width; arrow keys resize, Home/End set limits',
+  'shell.sharedData': 'Everything workspace — all your lists and tasks remain shared.',
+  'shell.sessionError': 'The working layout could not be saved or restored. Your task data is unaffected.',
+  'shell.resetLayout': 'Reset layout',
   // Navigation
   'nav.home': 'Home',
   'nav.focus': 'Focus Mode',

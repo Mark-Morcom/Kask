@@ -9,7 +9,19 @@ const milestones = [{ id: 1, name: 'To Do', sortOrder: 0 }, { id: 2, name: 'In P
 const copy = value => structuredClone(value)
 const calls = {}
 const settings = { capacity: 'normal', language: 'en', last_view: 'home' }
+const sessionKey = 'thoughtcompass-foundation-session'
+if (!new URLSearchParams(location.search).has('restore-check')) sessionStorage.removeItem(sessionKey)
+const readRecord = () => JSON.parse(sessionStorage.getItem(sessionKey) || '{"payload":"","revision":0}')
+const flags = {}
 const api = {
+  WorkspaceSession: () => readRecord(),
+  SaveWorkspaceSession: (payload, revision) => {
+    if (flags.failNextSave) { flags.failNextSave = false; throw new Error('Test write failure') }
+    const current = readRecord()
+    if (current.revision !== revision) throw new Error('Stale test session')
+    sessionStorage.setItem(sessionKey, JSON.stringify({ payload, revision: revision + 1 }))
+    return revision + 1
+  },
   Lists: () => copy(lists),
   Settings: () => copy(settings),
   SetSetting: (key, value) => { settings[key] = value },
@@ -43,4 +55,4 @@ export const TaskService = Object.fromEntries(Object.entries(api).map(([key, fn]
 export const BackupService = { DatabasePath: async () => 'test.db' }
 export const NotificationService = {}
 export function SetThemeMode() {}
-globalThis.foundationMock = { calls, tasks }
+globalThis.foundationMock = { calls, tasks, flags, get record() { return readRecord() } }

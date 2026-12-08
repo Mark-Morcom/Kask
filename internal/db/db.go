@@ -106,6 +106,22 @@ CREATE TABLE task_events (
 );
 CREATE INDEX idx_events_task ON task_events(task_id, at);
 `},
+	{7, "workspace shell sessions", `
+CREATE TABLE workspaces (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    scope_mode TEXT NOT NULL DEFAULT 'all' CHECK(scope_mode IN ('all','selected')),
+    sort_order INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE workspace_sessions (
+    workspace_id TEXT PRIMARY KEY REFERENCES workspaces(id),
+    payload TEXT NOT NULL DEFAULT '',
+    revision INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL DEFAULT 0
+);
+INSERT INTO workspaces(id,name) VALUES('everything','Everything');
+INSERT INTO workspace_sessions(workspace_id) VALUES('everything');
+`},
 }
 
 // DB wraps the sql.DB and serialises operations that swap the connection

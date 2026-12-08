@@ -3,14 +3,23 @@
   import Sidebar from './lib/Sidebar.svelte'
   import TaskList from './lib/TaskList.svelte'
   import DetailPanel from './lib/DetailPanel.svelte'
-  import Home from './lib/Home.svelte'
   import FocusMode from './lib/FocusMode.svelte'
-  import Board from './lib/Board.svelte'
-  import Calendar from './lib/Calendar.svelte'
-  import Gantt from './lib/Gantt.svelte'
+  import ActivityBar from './lib/ActivityBar.svelte'
+  import EditorHost from './lib/EditorHost.svelte'
+  import { activityFor, shellSnapshot, parseShellSnapshot } from './lib/shell-state.js'
+  import { onMount } from 'svelte'
   import { t as tr, setLocale, locales } from './i18n/index.svelte.js'
 
   let view = $state('home')
+  let timelineMode = $state('planned')
+  let sidebarVisible = $state(true)
+  let sidebarWidth = $state(240)
+  let sessionReady = $state(false)
+  let sessionBlocked = $state(false)
+  let sessionError = $state('')
+  let sessionRevision = 0
+  let saveQueue = Promise.resolve()
+  const activity = $derived(activityFor(view, timelineMode))
   let focusMode = $state(false)
   let lists = $state([])
   let selectedListID = $state(null)
@@ -87,6 +96,11 @@
   // Keyboard: Escape backs out of whatever is open; single letters
   // switch views when not typing in a field.
   function onKey(e) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'b') {
+      e.preventDefault()
+      toggleSidebar()
+      return
+    }
     if (e.key === 'Escape') {
       if (focusMode) { focusMode = false; refresh(); return }
       if (detailID) { detailID = null; return }
@@ -168,6 +182,8 @@
   }
 
   async function navigate(v) {
+    if (v === 'activity') { timelineMode = 'activity'; v = 'gantt' }
+    else if (v === 'gantt') timelineMode = 'planned'
     if (v === 'board' && view !== 'board') { boardScope = null; boardStack = [] } // combined board by default
     view = v
     TaskService.SetSetting('last_view', v)
@@ -218,6 +234,9 @@
   }
   async function restore() {
     msg = ''
+    await saveQueue
+    const wasReady = sessionReady
+    sessionReady = false
     try {
       const path = await BackupService.RestoreBackup()
       if (path) {
@@ -231,12 +250,12 @@
         archived = []
         query = ''
         results = null
-        restored = true
-        await loadSettings()
+        await initialiseShell()
         await refresh()
         msg = tr('settings.restored', { path })
       }
     } catch (e) { msg = String(e?.message ?? e) }
+    finally { sessionReady = wasReady }
   }
 
   const selectedList = $derived(lists.find(l => l.id === selectedListID))
@@ -270,35 +289,95 @@
   }
 
   // Continuity: reopen where the user left off (only on first load).
-  let restored = $state(false)
-  $effect(() => {
-    if (restored || !lists.length || !Object.keys(appSettings).length) return
-    restored = true
-    const v = appSettings.last_view
-    if (v === 'list' && appSettings.last_list) {
-      const l = lists.find(x => String(x.id) === appSettings.last_list)
-      if (l) { selectedListID = l.id; view = 'list'; return }
+  async function initialiseShell() {
+    sessionReady = false
+    sessionBlocked = false
+    sessionError = ''
+    await Promise.all([refreshLists(), loadSettings()])
+    let state = null
+    try {
+      const record = await TaskService.WorkspaceSession()
+      sessionRevision = record.revision
+      if (record.payload) state = parseShellSnapshot(record.payload)
+    } catch {
+      sessionBlocked = true
+      sessionError = tr('shell.sessionError')
     }
-    if (v && v !== 'home' && v !== 'list') navigate(v) // navigate() also loads the view's data
+    if (state) {
+      sidebarVisible = state.sidebar.visible
+      sidebarWidth = state.sidebar.width
+      selectedListID = state.editor.listID || null
+      const kind = state.editor.kind === 'list' && !lists.some(l => l.id === selectedListID) ? 'home' : state.editor.kind
+      await navigate(kind === 'gantt' && state.editor.mode === 'activity' ? 'activity' : kind)
+    } else {
+      const previous = appSettings.last_view
+      const l = lists.find(x => String(x.id) === appSettings.last_list)
+      if (previous === 'list' && l) selectList(l)
+      else await navigate(['home', 'dashboard', 'all', 'today', 'completed', 'search', 'settings', 'board', 'calendar', 'gantt'].includes(previous) ? previous : 'home') // navigate() also loads the view's data
+    }
+    sessionReady = true
+  }
+
+  function toggleSidebar() {
+    sidebarVisible = !sidebarVisible
+    if (!sidebarVisible && document.activeElement?.closest('#context-sidebar')) document.getElementById('sidebar-toggle')?.focus()
+  }
+
+  async function resetShell() {
+    try {
+      await saveQueue
+      const record = await TaskService.WorkspaceSession()
+      sessionRevision = record.revision
+      sessionBlocked = false
+      sessionError = ''
+      sidebarVisible = true
+      sidebarWidth = 240
+      await navigate('home')
+      sessionReady = true
+    } catch { sessionError = tr('shell.sessionError') }
+  }
+
+  $effect(() => {
+    if (!sessionReady || sessionBlocked) return
+    const payload = JSON.stringify(shellSnapshot(view, selectedListID, timelineMode, sidebarVisible, sidebarWidth))
+    saveQueue = saveQueue.then(async () => {
+      if (sessionBlocked) return
+      try { sessionRevision = await TaskService.SaveWorkspaceSession(payload, sessionRevision) }
+      catch { sessionBlocked = true; sessionError = tr('shell.sessionError') }
+    })
   })
 
-  $effect(() => { refreshLists(); loadSettings() })
+  onMount(() => { initialiseShell().catch(() => { sessionError = tr('shell.sessionError') }) })
 </script>
 
 <svelte:window onkeydown={onKey} />
 
 <div class="app">
-  <Sidebar
-    {view} {lists} {selectedListID}
-    onNavigate={navigate}
-    onSelectList={selectList}
-    onListsChanged={refresh} />
-
-  <main>
-    {#if view === 'home'}
-      <Home revision={refreshKey} onOpenDetail={openDetail} onEnterFocus={enterFocus} onChanged={refresh} {offerUndo} />
-
-    {:else if view === 'dashboard'}
+  <ActivityBar {activity} onNavigate={navigate} />
+  {#if sidebarVisible}
+    <div class="sidebar-slot">
+      <Sidebar {view} {lists} {selectedListID} {activity} width={sidebarWidth}
+        onNavigate={navigate} onSelectList={selectList} onListsChanged={refresh}
+        onClose={toggleSidebar} onResize={(width) => sidebarWidth = width}
+        onSelectBoard={(l) => { openBoard({ listID: l.id, title: l.name }); view = 'board' }} />
+    </div>
+  {/if}
+  <div class="workspace-column">
+    <header class="workspace-header">
+      <button id="sidebar-toggle" aria-controls="context-sidebar" aria-expanded={sidebarVisible}
+        aria-label={tr(sidebarVisible ? 'shell.hideSidebar' : 'shell.showSidebar')}
+        title={tr(sidebarVisible ? 'shell.hideSidebar' : 'shell.showSidebar')} onclick={toggleSidebar}>☰</button>
+      <span class="workspace-name">ThoughtCompass <span aria-hidden="true">/</span> {tr('shell.everything')}</span>
+      <span class="editor-label">{tr(view === 'list' ? 'nav.lists' : view === 'gantt' && timelineMode === 'activity' ? 'gantt.activity' : 'nav.' + (view === 'dashboard' ? 'lists' : view))}</span>
+    </header>
+    {#if sessionError}
+      <div class="session-error" role="status">{sessionError} <button onclick={resetShell}>{tr('shell.resetLayout')}</button></div>
+    {/if}
+    <div class="editor-surface">
+    <EditorHost kind={view} revision={refreshKey} {selectedList} {boardScope} capacity={appSettings.capacity || 'normal'} bind:timelineMode
+      onOpen={openDetail} onChanged={refresh} onEnterFocus={enterFocus} {offerUndo} onBack={boardBack}
+      onBoard={(id, name, listID) => { openBoard(id ? { parentID: id, title: name } : { listID, title: name }); view = 'board' }}>
+    {#if view === 'dashboard'}
       <h1>{tr('nav.lists')}</h1>
       <div class="dash">
         <section>
@@ -333,38 +412,6 @@
           {:else}<p class="empty">{tr('dash.nothingOverdue')}</p>{/each}
         </section>
       </div>
-
-    {:else if view === 'board'}
-      {#key `${boardScope?.listID ?? 0}:${boardScope?.parentID ?? 0}`}
-        <Board revision={refreshKey}
-          listID={boardScope?.listID ?? 0}
-          parentID={boardScope?.parentID ?? 0}
-          title={boardScope?.title ?? tr('nav.board')}
-          capacity={appSettings.capacity || 'normal'}
-          onOpen={(id) => openDetail(id)}
-          onBoard={(id, name) => openBoard({ parentID: id, title: name })}
-          onBack={boardBack}
-          onChanged={refresh}
-          {offerUndo} />
-      {/key}
-
-    {:else if view === 'calendar'}
-      <Calendar revision={refreshKey} onOpen={openDetail} onChanged={refresh} />
-
-    {:else if view === 'gantt'}
-      <Gantt revision={refreshKey} onOpen={openDetail} onChanged={refresh} />
-
-    {:else if view === 'list' && selectedList}
-      <div class="list-head">
-        <h1>{selectedList.name}</h1>
-        <button class="mini" onclick={() => { openBoard({ listID: selectedListID, title: selectedList.name }); view = 'board' }}>
-          {tr('nav.board')}
-        </button>
-      </div>
-      {#if selectedList.description}<p class="listdesc">{selectedList.description}</p>{/if}
-      {#key selectedListID}
-        <TaskList revision={refreshKey} listID={selectedListID} onOpenDetail={openDetail} onChanged={refresh} {offerUndo} />
-      {/key}
 
     {:else if view === 'all'}
       <h1>{tr('nav.all')}</h1>
@@ -532,13 +579,16 @@
         <p class="version">ThoughtCompass v{appVersion}</p>
       </div>
     {/if}
-  </main>
+    </EditorHost>
 
   {#if detailID && !focusMode}
     <DetailPanel taskId={detailID} {lists}
       onClose={closeDetail} onNavigate={panelNavigate} onChanged={refresh} {offerUndo}
       onBoard={(id, name) => { closeDetail(); openBoard({ parentID: id, title: name }); view = 'board' }} />
   {/if}
+
+    </div>
+  </div>
 
   {#if focusMode}
     <FocusMode onExit={() => { focusMode = false; refresh() }} onChanged={refresh} />
@@ -562,11 +612,19 @@
 </div>
 
 <style>
-  .app { display: flex; height: 100%; }
-  .list-head { display: flex; align-items: center; gap: 10px; }
-  .list-head .mini { border: 1px solid var(--line); background: var(--card); border-radius: 6px; padding: 5px 12px; font-size: 12px; cursor: pointer; color: var(--mute); }
-  .list-head .mini:hover { border-color: var(--accent); color: var(--accent); }
-  main { flex: 1; overflow-y: auto; padding: 18px 22px; min-width: 0; }
+  .app { display: flex; height: 100%; position: relative; }
+  .sidebar-slot { flex-shrink: 0; min-height: 0; }
+  .workspace-column { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+  .workspace-header { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .workspace-header button, .session-error button { border: 1px solid var(--line); background: var(--card); border-radius: 5px; color: var(--ink); cursor: pointer; padding: 5px 10px; }
+  .workspace-name { font-size: 12px; min-width: 0; }
+  .editor-label { margin-left: auto; font-size: 12px; color: var(--mute); }
+  .editor-surface { display: flex; flex: 1; min-width: 0; min-height: 0; position: relative; }
+  .session-error { padding: 8px 12px; color: var(--danger); background: var(--danger-bg); font-size: 12px; }
+  @media (max-width: 900px) {
+    .sidebar-slot { position: absolute; left: 54px; top: 0; bottom: 0; z-index: 20; box-shadow: 4px 0 12px rgb(0 0 0 / .15); }
+    .editor-surface :global(.panel) { position: absolute; right: 0; top: 0; bottom: 0; z-index: 15; max-width: 100%; }
+  }
   h1 { font-size: 17px; margin: 0 0 12px; }
   h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--mute); margin: 18px 0 6px; }
   h2.group { margin-top: 14px; }
@@ -600,7 +658,6 @@
   .hit-title { display: block; font-size: 13.5px; }
   .hit-title.done { text-decoration: line-through; color: var(--mute); }
   .hit-meta { display: block; font-size: 11.5px; color: var(--mute); }
-  .listdesc { color: var(--mute); font-size: 12.5px; margin: -8px 0 10px; }
   .settings { max-width: 480px; }
   .settings .path { font-size: 12.5px; color: var(--mute); }
   .settings .row { display: flex; gap: 10px; margin: 14px 0; }

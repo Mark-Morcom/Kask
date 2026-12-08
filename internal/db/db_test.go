@@ -260,6 +260,50 @@ func TestNoMigrationPreservesPreviousSafetyBackup(t *testing.T) {
 	}
 }
 
+func TestWorkspaceUpgradePreservesV6Tasks(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tasks.db")
+	createLegacyDatabase(t, path, 6)
+	raw, err := connect(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := raw.Exec(`INSERT INTO tasks(id,list_id,title,description,created_at,updated_at) VALUES(12,1,'project','private notes',1,2);
+INSERT INTO tasks(id,list_id,parent_id,title,created_at,updated_at) VALUES(13,1,12,'child',1,2);
+INSERT INTO task_deps(task_id,depends_on,created_at) VALUES(13,12,1)`); err != nil {
+		t.Fatal(err)
+	}
+	raw.Close()
+	d, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	var title, notes string
+	if err := d.DB().QueryRow(`SELECT title,description FROM tasks WHERE id=12`).Scan(&title, &notes); err != nil || title != "project" || notes != "private notes" {
+		t.Fatalf("task changed: %q %q %v", title, notes, err)
+	}
+	var parent, dependency int
+	if err := d.DB().QueryRow(`SELECT parent_id FROM tasks WHERE id=13`).Scan(&parent); err != nil || parent != 12 {
+		t.Fatalf("hierarchy changed: %d %v", parent, err)
+	}
+	if err := d.DB().QueryRow(`SELECT depends_on FROM task_deps WHERE task_id=13`).Scan(&dependency); err != nil || dependency != 12 {
+		t.Fatalf("dependency changed: %d %v", dependency, err)
+	}
+	var payload string
+	if err := d.DB().QueryRow(`SELECT payload FROM workspace_sessions WHERE workspace_id='everything'`).Scan(&payload); err != nil || payload != "" {
+		t.Fatalf("default workspace: %q %v", payload, err)
+	}
+	backup, err := sql.Open("sqlite", "file:"+path+".pre-migration-backup?mode=ro")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer backup.Close()
+	var version int
+	if err := backup.QueryRow(`SELECT MAX(version) FROM schema_migrations`).Scan(&version); err != nil || version != 6 {
+		t.Fatalf("pre-upgrade backup missing: %d %v", version, err)
+	}
+}
+
 func TestMigrationIdempotent(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "tasks.db")
 	createLegacyDatabase(t, path, 1)

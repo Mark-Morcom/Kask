@@ -15,7 +15,9 @@ function click(selector) {
   return node
 }
 async function navigate(label, selector) {
-  const button = [...document.querySelectorAll('.sidebar .nav-item')].find(b => b.textContent.trim().toLowerCase() === label.toLowerCase())
+  const activities = { calendar: 'calendar', timeline: 'timeline', board: 'boards', 'all tasks': 'tasks', home: 'home', settings: 'settings' }
+  const button = document.querySelector(`.activity-bar [data-activity="${activities[label.toLowerCase()]}"]`)
+    || [...document.querySelectorAll('.sidebar .nav-item')].find(b => b.textContent.trim().toLowerCase() === label.toLowerCase())
   assert(button, 'Missing navigation: ' + label)
   button.click()
   return waitFor(() => document.querySelector(selector))
@@ -105,6 +107,84 @@ export async function runChecks() {
       click('.hit')
       await waitFor(() => document.querySelector('.panel .title-in'))
       closeDetail()
+    })
+    await check('Sidebar hides without unmounting the editor and returns keyboard focus', async () => {
+      const calendar = await navigate('Calendar', '.cal')
+      const close = await waitFor(() => document.querySelector('#context-sidebar .sidebar-heading button'))
+      close.focus()
+      close.click()
+      await pause()
+      assert(!document.querySelector('#context-sidebar'), 'Sidebar remained visible')
+      assert(document.querySelector('.cal') === calendar, 'Hiding sidebar remounted editor')
+      assert(document.activeElement.id === 'sidebar-toggle', 'Focus was lost when sidebar closed')
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true }))
+      await waitFor(() => document.querySelector('#context-sidebar'))
+      assert(document.querySelector('.cal') === calendar, 'Showing sidebar remounted editor')
+    })
+    await check('Activity rail remains usable with sidebar hidden', async () => {
+      click('#sidebar-toggle')
+      await pause()
+      click('[data-activity="activity"]')
+      await waitFor(() => document.querySelector('.seg-todo'))
+      assert(!document.querySelector('#context-sidebar'), 'Navigation forced sidebar open')
+      assert(document.querySelector('[data-activity="activity"]').getAttribute('aria-current') === 'page', 'Activity selection is wrong')
+      assert(document.querySelector('#main-editor').dataset.editorGroup === 'main', 'Editor group boundary missing')
+      click('#sidebar-toggle')
+      await waitFor(() => document.querySelector('#context-sidebar'))
+    })
+    await check('Sidebar keyboard resizing is bounded and persisted', async () => {
+      const handle = document.querySelector('.resize-handle')
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
+      await waitFor(() => handle.getAttribute('aria-valuenow') === '360')
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+      await pause()
+      assert(handle.getAttribute('aria-valuenow') === '360', 'Sidebar exceeded maximum width')
+      handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
+      await waitFor(() => handle.getAttribute('aria-valuenow') === '200')
+      await waitFor(() => JSON.parse(foundationMock.record.payload).sidebar.width === 200)
+    })
+    await check('Session write failure offers layout-only recovery', async () => {
+      foundationMock.flags.failNextSave = true
+      click('#sidebar-toggle')
+      await waitFor(() => document.querySelector('.session-error'))
+      assert(foundationMock.tasks.length === 2, 'Task data changed after layout failure')
+      click('.session-error button')
+      await waitFor(() => !document.querySelector('.session-error') && document.querySelector('.home'))
+      await waitFor(() => JSON.parse(foundationMock.record.payload).editor.kind === 'home')
+    })
+    await check('A fresh app restores active editor and hidden sidebar', async () => {
+      await navigate('Calendar', '.cal')
+      click('#sidebar-toggle')
+      await waitFor(() => {
+        const saved = JSON.parse(foundationMock.record.payload)
+        return saved.editor.kind === 'calendar' && saved.sidebar.visible === false
+      })
+      const frame = document.createElement('iframe')
+      frame.src = '/?restore-check=1'
+      frame.style.width = '640px'
+      frame.style.height = '480px'
+      document.body.append(frame)
+      try {
+        await waitFor(() => frame.contentDocument?.querySelector('#main-editor[data-editor-kind="calendar"]'))
+        assert(!frame.contentDocument.querySelector('#context-sidebar'), 'Restored sidebar visibility is wrong')
+        assert(frame.contentDocument.documentElement.scrollWidth <= 640, 'Narrow restored shell overflows window')
+      } finally { frame.remove() }
+    })
+    await check('Shell uses available width at 640, 1280 and 1920 pixels', async () => {
+      for (const width of [640, 1280, 1920]) {
+        const frame = document.createElement('iframe')
+        frame.src = '/?restore-check=1'
+        frame.style.width = width + 'px'
+        frame.style.height = '720px'
+        document.body.append(frame)
+        try {
+          const doc = await waitFor(() => frame.contentDocument?.querySelector('#main-editor') && frame.contentDocument)
+          if (!doc.querySelector('#context-sidebar')) doc.querySelector('#sidebar-toggle').click()
+          await waitFor(() => doc.querySelector('#context-sidebar'))
+          assert(doc.documentElement.scrollWidth <= width, 'Shell overflows at ' + width)
+          assert(doc.querySelector('#main-editor').clientWidth >= width - (width <= 900 ? 60 : 430), 'Editor is unnecessarily squeezed at ' + width)
+        } finally { frame.remove() }
+      }
     })
   } catch (error) {
     console.error(error)

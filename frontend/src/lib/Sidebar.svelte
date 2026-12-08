@@ -7,6 +7,11 @@
     view,
     lists,
     selectedListID,
+    activity,
+    width = 240,
+    onClose,
+    onResize,
+    onSelectBoard,
     onNavigate,      // (viewName) => {}
     onSelectList,    // (list) => {}
     onListsChanged,  // () => {}  refresh
@@ -30,9 +35,6 @@
   ]
   const groups = [
     { id: 'views', label: 'nav.group.views', items: [
-      { id: 'board', label: 'nav.board' },
-      { id: 'calendar', label: 'nav.calendar' },
-      { id: 'gantt', label: 'nav.gantt' },
       { id: 'all', label: 'nav.all' },
     ]},
     { id: 'library', label: 'nav.group.library', items: [
@@ -106,12 +108,42 @@
     onListsChanged()
   }
   function onListDragEnd() { dragListID = null; dropIndex = null }
+
+  const labels = { home: 'nav.home', tasks: 'nav.lists', boards: 'nav.board', calendar: 'nav.calendar', timeline: 'nav.gantt', activity: 'gantt.activity', settings: 'nav.settings' }
+  let dragWidth = $state(null)
+  let resizeStart = 0
+  let resizeWidth = 240
+  function beginResize(e) {
+    if (e.button !== 0) return
+    resizeStart = e.clientX
+    resizeWidth = width
+    dragWidth = width
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  function moveResize(e) {
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) dragWidth = Math.max(200, Math.min(360, resizeWidth + e.clientX - resizeStart))
+  }
+  function finishResize(e) {
+    if (dragWidth === null) return
+    onResize(dragWidth)
+    dragWidth = null
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
+  }
+  function resizeKey(e) {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return
+    e.preventDefault()
+    onResize(e.key === 'Home' ? 200 : e.key === 'End' ? 360 : Math.max(200, Math.min(360, width + (e.key === 'ArrowLeft' ? -20 : 20))))
+  }
 </script>
 
-<aside class="sidebar">
-  <div class="brand">ThoughtCompass</div>
+<aside id="context-sidebar" class="sidebar" style:width="{dragWidth ?? width}px" aria-label={t(labels[activity])}>
+  <div class="sidebar-heading">
+    <div class="brand">{t(labels[activity])}</div>
+    <button class="mini" aria-label={t('shell.hideSidebar')} title={t('shell.hideSidebar')} onclick={onClose}>×</button>
+  </div>
 
-  <nav>
+  <nav aria-label={t('shell.context')}>
+    {#if activity === 'home'}
     {#each nav as item}
       <button
         class="nav-item" class:active={view === item.id}
@@ -119,6 +151,7 @@
         {t(item.label)}
       </button>
     {/each}
+    {:else if activity === 'tasks'}
     {#each groups as g}
       <button class="group-head" class:open={isOpen(g)}
         class:has-active={g.items.some(i => i.id === view)}
@@ -137,8 +170,15 @@
         </div>
       {/if}
     {/each}
+    {:else if activity === 'timeline' || activity === 'activity'}
+      <button class="nav-item" class:active={activity === 'timeline'} onclick={() => onNavigate('gantt')}>{t('gantt.planned')}</button>
+      <button class="nav-item" class:active={activity === 'activity'} onclick={() => onNavigate('activity')}>{t('gantt.activity')}</button>
+    {:else}
+      <button class="nav-item active" onclick={() => onNavigate(activity === 'boards' ? 'board' : activity)}>{t(labels[activity])}</button>
+    {/if}
   </nav>
 
+  {#if activity === 'tasks' || activity === 'boards'}
   <div class="section-head">
     <span>{t('nav.lists')}</span>
     <button class="mini" title={t('nav.newList')} onclick={() => { addingList = true }}>+</button>
@@ -161,7 +201,7 @@
             onkeydown={(e) => { if (e.key === 'Enter') commitRename(l); if (e.key === 'Escape') renamingID = null }} />
         {:else}
           <button class="list-btn" class:active={view === 'list' && selectedListID === l.id}
-            onclick={() => onSelectList(l)}
+            onclick={() => activity === 'boards' ? onSelectBoard(l) : onSelectList(l)}
             ondblclick={() => { renamingID = l.id; renameText = l.name }}>
             <span class="name">{l.name}</span>
             {#if l.outstanding > 0}<span class="count">{l.outstanding}</span>{/if}
@@ -180,7 +220,7 @@
         {/if}
       </div>
     {/each}
-    <div class="drop-end" ondragover={(e) => onListDragOver(e, lists.length)} ondrop={(e) => onListDrop(e, lists.length)}></div>
+    <div class="drop-end" role="listitem" ondragover={(e) => onListDragOver(e, lists.length)} ondrop={(e) => onListDrop(e, lists.length)}></div>
   </div>
 
   {#if addingList}
@@ -189,6 +229,8 @@
       onblur={addList} />
   {/if}
 
+  {/if}
+  <p class="scope-hint">{t('shell.sharedData')}</p>
   <div class="spacer"></div>
   <div class="foot">
     <button class="nav-item theme" onclick={flipTheme} title={t('lists.theme')}>
@@ -198,15 +240,23 @@
       {t('nav.settings')}
     </button>
   </div>
+  <div class="resize-handle" role="slider" tabindex="0" aria-orientation="horizontal"
+    aria-label={t('shell.resizeSidebar')} aria-valuemin="200" aria-valuemax="360" aria-valuenow={dragWidth ?? width}
+    onpointerdown={beginResize} onpointermove={moveResize} onpointerup={finishResize} onpointercancel={finishResize}
+    onkeydown={resizeKey} ondblclick={() => onResize(240)}></div>
 </aside>
 
 <style>
   .sidebar {
-    width: 210px; flex-shrink: 0; display: flex; flex-direction: column;
+    position: relative; flex-shrink: 0; display: flex; flex-direction: column;
     border-right: 1px solid var(--line); background: var(--panel);
     padding: 10px 8px; gap: 4px; height: 100%; overflow-y: auto;
   }
+  .sidebar-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .brand { font-weight: 700; font-size: 15px; padding: 2px 8px 10px; letter-spacing: .2px; }
+  .scope-hint { font-size: 12px; color: var(--mute); padding: 8px; }
+  .resize-handle { position: absolute; right: 0; top: 0; bottom: 0; width: 5px; cursor: col-resize; touch-action: none; }
+  .resize-handle:hover, .resize-handle:focus-visible { background: var(--accent); }
   nav { display: flex; flex-direction: column; gap: 1px; }
   .nav-item {
     text-align: left; padding: 5px 8px; border: 0; border-radius: 5px;

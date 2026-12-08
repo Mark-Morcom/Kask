@@ -20,7 +20,7 @@ type TaskService struct {
 
 func NewTaskService(svc *tasks.Service) *TaskService { return &TaskService{svc: svc} }
 
-func (s *TaskService) Lists() ([]tasks.List, error)         { return s.svc.Lists() }
+func (s *TaskService) Lists() ([]tasks.List, error) { return s.svc.Lists() }
 func (s *TaskService) CreateList(name, description string) (tasks.List, error) {
 	return s.svc.CreateList(name, description)
 }
@@ -37,15 +37,19 @@ func (s *TaskService) Detail(id int64) (tasks.TaskDetail, error) { return s.svc.
 func (s *TaskService) Search(q string) ([]tasks.SearchResult, error) {
 	return s.svc.Search(q)
 }
-func (s *TaskService) TodayTasks() ([]tasks.Task, error)   { return s.svc.DueOnOrBefore(todayStr(), false) }
-func (s *TaskService) OverdueTasks() ([]tasks.Task, error) { return s.svc.DueOnOrBefore(todayStr(), true) }
+func (s *TaskService) TodayTasks() ([]tasks.Task, error) {
+	return s.svc.DueOnOrBefore(todayStr(), false)
+}
+func (s *TaskService) OverdueTasks() ([]tasks.Task, error) {
+	return s.svc.DueOnOrBefore(todayStr(), true)
+}
 
 // ---- cognitive support ----
 
-func (s *TaskService) Home() (tasks.HomeData, error)          { return s.svc.Home() }
-func (s *TaskService) SetCapacity(v string) error             { return s.svc.SetCapacity(v) }
-func (s *TaskService) SetFocus(id int64, on bool) error       { return s.svc.SetFocus(id, on) }
-func (s *TaskService) SetFocusTaskID(id int64) error          { return s.svc.SetFocusTaskID(id) }
+func (s *TaskService) Home() (tasks.HomeData, error)    { return s.svc.Home() }
+func (s *TaskService) SetCapacity(v string) error       { return s.svc.SetCapacity(v) }
+func (s *TaskService) SetFocus(id int64, on bool) error { return s.svc.SetFocus(id, on) }
+func (s *TaskService) SetFocusTaskID(id int64) error    { return s.svc.SetFocusTaskID(id) }
 func (s *TaskService) QuickCapture(text string) (tasks.Task, error) {
 	return s.svc.QuickCapture(text)
 }
@@ -54,6 +58,12 @@ func (s *TaskService) Breakdown(parentID int64, steps []string) ([]tasks.Task, e
 }
 func (s *TaskService) Settings() (map[string]string, error) { return s.svc.AllSettings() }
 func (s *TaskService) SetSetting(k, v string) error         { return s.svc.SetSetting(k, v) }
+func (s *TaskService) WorkspaceSession() (tasks.WorkspaceSession, error) {
+	return s.svc.WorkspaceSession()
+}
+func (s *TaskService) SaveWorkspaceSession(payload string, revision int64) (int64, error) {
+	return s.svc.SaveWorkspaceSession(payload, revision)
+}
 
 // SetThemeMode adjusts the native window background to match the UI theme.
 func (s *TaskService) SetThemeMode(dark bool) {
@@ -66,7 +76,7 @@ func (s *TaskService) SetThemeMode(dark bool) {
 		s.window.SetBackgroundColour(application.NewRGB(250, 250, 248))
 	}
 }
-func (s *TaskService) RestoreTask(id int64) error           { return s.svc.RestoreDeleted(id) }
+func (s *TaskService) RestoreTask(id int64) error { return s.svc.RestoreDeleted(id) }
 
 // ---- kanban ----
 

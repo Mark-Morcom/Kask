@@ -14,6 +14,9 @@
   </description>
   <launchable type="desktop-id">com.guavatree.thoughtcompass.desktop</launchable>
   <releases>
+    <release version="0.15.0" date="2026-12-08">
+      <description><p>Introduce the workspace shell foundation: persistent activity navigation, a contextual collapsible and resizable sidebar, a single-editor host and a default Everything workspace. Store the active view, selected list, timeline mode and sidebar layout in a validated, revision-checked SQLite session. Existing task records and task-engine behaviour are unchanged.</p></description>
+    </release>
     <release version="0.14.0" date="2026-12-08">
       <description><p>Workspace foundations: require safety backups before migrations, prepare and migrate restored database snapshots before replacement, reject newer schemas, standardise task navigation, and preserve active view context during data refresh. The current shell and task schema remain unchanged.</p></description>
     </release>

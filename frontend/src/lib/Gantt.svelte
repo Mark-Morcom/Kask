@@ -6,13 +6,13 @@
     revision = 0,
     listID = 0,       // 0 = all lists
     title = '',
+    mode = $bindable('planned'),   // 'planned' | 'activity'
     onOpen,           // (taskId) => {}
     onChanged,
   } = $props()
 
   const SCALES = { week: 26, month: 9, quarter: 3 } // px per day
   let scale = $state('week')
-  let mode = $state('planned')   // 'planned' | 'activity'
   let rows = $state([])
   let edges = $state([])
   let collapsed = $state({})
