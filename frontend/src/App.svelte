@@ -397,13 +397,13 @@
       <input class="search" placeholder={tr('search.placeholder')} bind:value={query} oninput={doSearch} autofocus />
       {#if results}
         {#each results as r (r.task.id)}
-          <div class="hit" onclick={() => openDetail(r.task)}>
-            <div class="hit-title" class:done={r.task.completedAt}>{r.task.title}</div>
-            <div class="hit-meta">
+          <button type="button" class="hit" onclick={() => openDetail(r.task)}>
+            <span class="hit-title" class:done={r.task.completedAt}>{r.task.title}</span>
+            <span class="hit-meta">
               {r.listName}{#each r.breadcrumb as b} / {b.title}{/each}
               {#if r.task.completedAt} · {tr('completed.done')}{/if}
-            </div>
-          </div>
+            </span>
+          </button>
         {:else}
           <p class="empty">{tr('search.empty')}</p>
         {/each}
@@ -589,11 +589,12 @@
     border-radius: 6px; font-size: 14px; outline: none; margin-bottom: 12px;
   }
   .search:focus { border-color: var(--accent); }
-  .hit { padding: 7px 10px; border-radius: 6px; cursor: pointer; }
-  .hit:hover { background: var(--hover); }
-  .hit-title { font-size: 13.5px; }
+  .hit { display: block; width: 100%; border: 0; background: none; color: var(--ink); text-align: left; font: inherit; padding: 7px 10px; border-radius: 6px; cursor: pointer; }
+  .hit:hover, .hit:focus-visible { background: var(--hover); }
+  .hit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .hit-title { display: block; font-size: 13.5px; }
   .hit-title.done { text-decoration: line-through; color: var(--mute); }
-  .hit-meta { font-size: 11.5px; color: var(--mute); }
+  .hit-meta { display: block; font-size: 11.5px; color: var(--mute); }
   .listdesc { color: var(--mute); font-size: 12.5px; margin: -8px 0 10px; }
   .settings { max-width: 480px; }
   .settings .path { font-size: 12.5px; color: var(--mute); }

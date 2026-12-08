@@ -134,6 +134,12 @@
   const ROW_H = 34, LABEL_W = 240
   function barY(i) { return i * ROW_H + 6 }
   function rowOf(id) { return visible.findIndex(r => r.task.id === id) }
+  function openFromKey(event, id) {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    event.preventDefault()
+    event.stopPropagation()
+    onOpen?.(id)
+  }
 
   // Dependency connectors between visible rows.
   let links = $derived.by(() => {
@@ -158,11 +164,11 @@
   <div class="g-top">
     <h1>{title || tr('gantt.title')}</h1>
     <div class="scales">
-      <button class="mini" class:sel={mode === 'planned'} onclick={() => mode = 'planned'}>{tr('gantt.planned')}</button>
-      <button class="mini" class:sel={mode === 'activity'} onclick={() => mode = 'activity'}>{tr('gantt.activity')}</button>
+      <button class="mini" class:sel={mode === 'planned'} aria-pressed={mode === 'planned'} onclick={() => mode = 'planned'}>{tr('gantt.planned')}</button>
+      <button class="mini" class:sel={mode === 'activity'} aria-pressed={mode === 'activity'} onclick={() => mode = 'activity'}>{tr('gantt.activity')}</button>
       <span class="ssep"></span>
       {#each Object.keys(SCALES) as s}
-        <button class="mini" class:sel={scale === s} onclick={() => scale = s}>{tr('gantt.' + s)}</button>
+        <button class="mini" class:sel={scale === s} aria-pressed={scale === s} onclick={() => scale = s}>{tr('gantt.' + s)}</button>
       {/each}
     </div>
   </div>
@@ -201,7 +207,8 @@
             <foreignObject x={0} y={y - 2} width={LABEL_W - 6} height={ROW_H}>
               <div class="label" style="padding-left:{r.depth * 16}px">
                 {#if r.hasChildren}
-                  <button class="tw" onclick={() => collapsed = { ...collapsed, [r.task.id]: !collapsed[r.task.id] }}>
+                  <button class="tw" aria-label={r.task.title} aria-expanded={!collapsed[r.task.id]}
+                    onclick={() => collapsed = { ...collapsed, [r.task.id]: !collapsed[r.task.id] }}>
                     {collapsed[r.task.id] ? '▸' : '▾'}
                   </button>
                 {:else}<span class="tw"></span>{/if}
@@ -211,7 +218,8 @@
             {#if r.segs}
               {#each r.segs as sg}
                 <rect x={LABEL_W + x(sg.fs)} y={y} width={Math.max(x(sg.ff) - x(sg.fs), 2)}
-                  height={14} class={sg.cls} onclick={() => onOpen?.(r.task.id)} />
+                  height={14} class={sg.cls} role="button" tabindex="0" aria-label={r.task.title}
+                  onkeydown={(event) => openFromKey(event, r.task.id)} onclick={() => onOpen?.(r.task.id)} />
               {/each}
             {:else if r.effectiveStart || r.effectiveFinish}
               {@const bs = r.effectiveStart ?? r.effectiveFinish}
@@ -219,7 +227,8 @@
               {@const bw = Math.max(x(bf) - x(bs), SCALES[scale])}
               <rect x={LABEL_W + x(bs)} y={y} width={bw} height={14} rx={3}
                 class="bar" class:derived={r.derived} class:completed={r.task.completedAt}
-                onclick={() => onOpen?.(r.task.id)} />
+                role="button" tabindex="0" aria-label={r.task.title}
+                  onkeydown={(event) => openFromKey(event, r.task.id)} onclick={() => onOpen?.(r.task.id)} />
               {#if r.childCount > 0}
                 <rect x={LABEL_W + x(bs)} y={y} width={bw * (r.completedChildCount / r.childCount)}
                   height={14} rx={3} class="fill" />
@@ -229,7 +238,8 @@
               {@const mx = r.effectiveFinish ?? r.effectiveStart ?? r.task.dueDate?.slice(0,10)}
               {#if mx}
                 <path d={`M ${LABEL_W + x(mx)} ${y + 2} l 7 7 l -7 7 l -7 -7 z`} class="ms"
-                  onclick={() => onOpen?.(r.task.id)} />
+                  role="button" tabindex="0" aria-label={r.task.title}
+                  onkeydown={(event) => openFromKey(event, r.task.id)} onclick={() => onOpen?.(r.task.id)} />
               {/if}
             {/if}
             {#if r.task.dueDate && r.task.dueDate.slice(0,10) !== r.effectiveFinish}
@@ -277,6 +287,7 @@
     padding: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .rname:hover { color: var(--accent); }
+  button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .done .rname { text-decoration: line-through; color: var(--mute); }
   .bar { fill: color-mix(in srgb, var(--accent) 45%, transparent); cursor: pointer; }
   .bar.derived { fill: none; stroke: var(--accent); stroke-dasharray: 4 3; stroke-width: 1.2; }

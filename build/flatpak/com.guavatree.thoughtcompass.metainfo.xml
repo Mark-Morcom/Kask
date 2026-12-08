@@ -14,6 +14,9 @@
   </description>
   <launchable type="desktop-id">com.guavatree.thoughtcompass.desktop</launchable>
   <releases>
+    <release version="0.13.1" date="2026-12-08">
+      <description><p>ThoughtCompass replaces the Kask codename. The Flatpak application identity has changed; existing users should export a backup from Kask and restore it in ThoughtCompass. Task database schema and native data locations are unchanged.</p></description>
+    </release>
     <release version="0.13.0" date="2026-12-08">
       <description><p>Twenty additional languages: Arabic, Bulgarian, Chinese (Simplified), Czech, Danish, Greek, Finnish, Hungarian, Italian, Japanese, Norwegian Bokmål, Dutch, Polish, Portuguese, Romanian, Russian, Slovak, Swedish, Turkish, Ukrainian.</p></description>
     </release>

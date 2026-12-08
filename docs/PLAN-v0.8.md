@@ -5,13 +5,34 @@ Status of the spec's recommended phases against the shipped app:
 | Spec phase | State |
 |---|---|
 | 1 – Milestone architecture | **Done (v0.7.0)**: `milestones` table, `tasks.milestone_id`, merge/delete safety, completion-engine separation |
-| 1 – Dependency model | Not started — planned below |
-| 1 – Task date model | Partial: `due_date` only. Planned: `start_date`, `finish_date`, optional times |
+| 1 – Dependency model | Implemented (v0.8.0): multiple prerequisites, full-graph cycle prevention, advisory indicators |
+| 1 – Task date model | Implemented (v0.8.0): independent due/start/finish dates and optional times |
 | 2 – Kanban | **Done (v0.7.0)**: combined/list/parent boards, custom columns, WIP, capacity limits, derived parent milestones |
-| 3 – Calendar | Not started |
-| 4 – Gantt | Not started |
-| 5 – Dashboard | Partial: Home view covers focus/continue/due/overdue/upcoming/capacity/capture; no configurable components yet |
-| 6 – Personal workspace | Partial: text size, density, wallpaper, language persist; no component layout config |
+| 3 – Calendar | Implemented (v0.9.0): month/week/day/agenda; hierarchy presentation still needs acceptance testing |
+| 4 – Gantt | Implemented (v0.10.x): Planned and observed Activity modes; date fallbacks still need acceptance review |
+| 5 – Dashboard | Implemented (v0.11.0): independent components with persistent visibility and ordering |
+| 6 – Personal workspace | Implemented: text size, density, wallpaper, language and dashboard layout persist |
+
+## Release-hardening backlog (2026-12-08)
+
+The feature sequence through v0.12 is implemented; v0.13 added 20 locales.
+Version 0.13.1 is being prepared for the ThoughtCompass identity, not yet published.
+The design sections below preserve the original plan and amendments, not proof of acceptance testing.
+
+- Validate the renamed Flatpak visually and confirm existing data in the UI.
+- Test the documented backup/restore upgrade from the legacy Flatpak identity.
+- Rebuild and verify Flatpak, Debian and AppImage artifacts before publication.
+- Validate Windows/macOS packaging on their target platforms.
+- Review all translations with native speakers and implement Arabic RTL layout.
+- Perform keyboard/accessibility, hierarchy and large-dataset acceptance testing.
+  Search results now use native buttons; timeline shapes support Enter/Space,
+  focus indicators and accessible names. Timeline selectors expose their selected
+  state and hierarchy toggles expose expanded state. Native UI acceptance is pending.
+  Remaining compiler warnings include detail breadcrumbs, drag/drop semantics and
+  autofocus; the installed Node 22.11 is below Vite's supported 22.12+.
+- Review Planned timeline deadline fallbacks; keep planned dates distinct from actual activity.
+- Activity records lifecycle/board events; measured focus-session duration is not established.
+- Natural-language date parsing remains English-only; ISO dates work in all locales.
 
 ## Architecture decisions
 

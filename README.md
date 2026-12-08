@@ -77,7 +77,7 @@ Prebuilt packages are produced by the build system (`bin/`):
 
 | Package | Notes |
 |---|---|
-| `thoughtcompass-0.1.0-x86_64.flatpak` | Flatpak bundle (GNOME runtime 49) — install with `flatpak install thoughtcompass-0.1.0-x86_64.flatpak` |
+| `thoughtcompass-<version>-x86_64.flatpak` | Flatpak bundle (GNOME runtime 49); install the downloaded bundle with `flatpak install <bundle-path>` |
 | `thoughtcompass.deb` | Debian/Ubuntu package |
 | `thoughtcompass-x86_64.AppImage` | Self-contained AppImage |
 | `thoughtcompass` | Raw Linux binary |
@@ -94,9 +94,31 @@ proper installers require building on the target OS (see below).
 | Windows | `%APPDATA%\TaskManager\tasks.db` |
 | macOS | `~/Library/Application Support/TaskManager/tasks.db` |
 
-Your data survives app upgrades and reinstalls; uninstalling never deletes it.
-A safety copy is written next to the database before every migration and
-restore.
+Ordinary upgrades retain your data. Uninstall options that delete application
+data can remove it; keep an independent backup. A safety copy is written next
+to the database before every migration and restore.
+
+### Upgrading from the Kask Flatpak
+
+ThoughtCompass uses `com.guavatree.thoughtcompass`; the legacy Kask Flatpak used
+`com.guavatree.kask`. These are separate Flatpak applications, not an automatic
+in-place upgrade. ThoughtCompass does not automatically move the old sandbox.
+
+1. In Kask, use the backup/export control to save a database backup to a folder
+   you control outside the application sandbox. Keep the original installation.
+2. Close Kask, install ThoughtCompass, and launch it.
+3. If ThoughtCompass already contains work, export a separate backup first.
+   Restore replaces the current database; it does not merge two databases.
+4. Use ThoughtCompass's restore control to select the Kask backup.
+5. Confirm your lists, tasks, settings and activity history before retiring Kask.
+   Keep the exported backup even after successful verification.
+
+If you have already moved the legacy data directory, check your existing data
+in ThoughtCompass before restoring anything. Do not copy a live `tasks.db`
+alone: SQLite may have pending changes in its WAL file. If Kask cannot launch,
+retain its entire data directory and seek recovery help rather than deleting it.
+
+Native Linux, Windows and macOS data locations are unchanged by the rename.
 
 ## Build from source
 
