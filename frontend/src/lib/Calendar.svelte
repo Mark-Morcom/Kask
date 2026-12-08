@@ -3,6 +3,7 @@
   import { t as tr } from '../i18n/index.svelte.js'
 
   let {
+    revision = 0,
     onOpen,       // (taskId) => {}
     onChanged,    // () => {}
   } = $props()
@@ -23,14 +24,17 @@
   function addDays(s, n) { const d = parseISO(s); d.setDate(d.getDate() + n); return toISO(d) }
   function dayOf(s) { return s ? s.slice(0, 10) : null }
 
-  $effect(() => { mode; cursor; load() })
+  let loadVersion = 0
+  $effect(() => { revision; mode; cursor; load() })
 
   async function load() {
+    const version = ++loadVersion
     err = ''
     try {
       const { from, to } = range()
-      tasks = await TaskService.CalendarEntries(from, to)
-    } catch { err = tr('cal.loadErr') }
+      const nextTasks = await TaskService.CalendarEntries(from, to)
+      if (version === loadVersion) tasks = nextTasks
+    } catch { if (version === loadVersion) err = tr('cal.loadErr') }
   }
 
   // Visible date window per mode.

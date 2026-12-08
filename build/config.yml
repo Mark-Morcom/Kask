@@ -11,7 +11,7 @@ info:
   description: "Local-first cognitive support and hierarchical task management" # The application description
   copyright: "(c) 2026, Guavatree Studios" # Copyright text
   comments: "Offline desktop cognitive support" # Comments
-  version: "0.13.4" # The application version — keep in sync with ./VERSION
+  version: "0.14.0" # The application version — keep in sync with ./VERSION
   # cfBundleIconName: "appicon" # The macOS icon name in Assets.car icon bundles (optional)
   #                               # Should match the name of your .icon file without the extension
   #                               # If not set and Assets.car exists, defaults to "appicon"

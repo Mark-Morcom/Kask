@@ -3,6 +3,7 @@
   import { t as tr } from '../i18n/index.svelte.js'
 
   let {
+    revision = 0,
     listID = 0,        // 0 = combined
     parentID = 0,      // >0 = subtask board
     title = '',
@@ -24,17 +25,22 @@
   let wipLimit = $state(0)
   let wipCount = $state(0)
 
-  $effect(() => { load() })
+  let loadVersion = 0
+  $effect(() => { revision; capacity; load() })
 
   async function load() {
+    const version = ++loadVersion
+    const currentCapacity = capacity
     err = ''
     try {
-      columns = await TaskService.Board(listID, parentID)
-      const s = await TaskService.Settings()
-      if (s.wip_on === '1') wipLimit = parseInt(s['wip_' + capacity] || s.wip_limit || '0') || 0
-      else wipLimit = 0
-      wipCount = await TaskService.WIPCount()
-    } catch { err = tr('board.loadErr') }
+      const [nextColumns, s, count] = await Promise.all([
+        TaskService.Board(listID, parentID), TaskService.Settings(), TaskService.WIPCount(),
+      ])
+      if (version !== loadVersion) return
+      columns = nextColumns
+      wipLimit = s.wip_on === '1' ? parseInt(s['wip_' + currentCapacity] || s.wip_limit || '0') || 0 : 0
+      wipCount = count
+    } catch { if (version === loadVersion) err = tr('board.loadErr') }
   }
 
   function wipOf(m) { return m.tasks?.filter(t => !t.completedAt).length ?? 0 }

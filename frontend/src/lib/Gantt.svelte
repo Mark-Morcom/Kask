@@ -3,6 +3,7 @@
   import { t as tr } from '../i18n/index.svelte.js'
 
   let {
+    revision = 0,
     listID = 0,       // 0 = all lists
     title = '',
     onOpen,           // (taskId) => {}
@@ -18,22 +19,26 @@
   let milestones = $state([])
   let err = $state('')
 
-  $effect(() => { listID; mode; load() })
+  let loadVersion = 0
+  $effect(() => { revision; listID; mode; load() })
 
   async function load() {
+    const version = ++loadVersion
     err = ''
     try {
       if (mode === 'planned') {
         const g = await TaskService.Gantt(listID)
+        if (version !== loadVersion) return
         rows = g.rows ?? []
         edges = g.edges ?? []
       } else {
-        if (!milestones.length) milestones = await TaskService.Milestones()
-        const ar = await TaskService.Activity(listID)
+        const [nextMilestones, ar] = await Promise.all([TaskService.Milestones(), TaskService.Activity(listID)])
+        if (version !== loadVersion) return
+        milestones = nextMilestones
         rows = (ar ?? []).map(r => ({ task: r.task, depth: r.depth, hasChildren: r.hasChildren, segs: segments(r) }))
         edges = []
       }
-    } catch { err = tr('gantt.loadErr') }
+    } catch { if (version === loadVersion) err = tr('gantt.loadErr') }
   }
 
   // Milestone → bar class: done columns muted, WIP columns accent, rest grey.

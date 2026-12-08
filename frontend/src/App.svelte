@@ -128,7 +128,7 @@
   }
   $effect(() => { armBreakReminder(); return () => clearInterval(breakTimer) })
 
-  let refreshKey = $state(0) // bump to force TaskList reloads
+  let refreshKey = $state(0) // bump to request data reloads
   // Board scope: null = combined, {listID} = list board, {parentID,title} = parent board.
   // boardStack remembers scopes when drilling into subtask boards.
   let boardScope = $state(null)
@@ -187,7 +187,7 @@
     TaskService.SetSetting('last_list', String(l.id))
   }
 
-  function openDetail(t) { detailID = t.id }
+  function openDetail(id) { if (Number.isSafeInteger(id) && id > 0) detailID = id }
   function closeDetail() { detailID = null }
 
   // Detail panel navigation: taskId to drill, 'list:<id>' to jump to a list.
@@ -221,9 +221,20 @@
     try {
       const path = await BackupService.RestoreBackup()
       if (path) {
-        msg = tr('settings.restored', { path })
         detailID = null
+        clearTimeout(undoTimer)
+        undo = null
+        boardScope = null
+        boardStack = []
+        selectedListID = null
+        allTasks = []
+        archived = []
+        query = ''
+        results = null
+        restored = true
+        await loadSettings()
         await refresh()
+        msg = tr('settings.restored', { path })
       }
     } catch (e) { msg = String(e?.message ?? e) }
   }
@@ -285,7 +296,7 @@
 
   <main>
     {#if view === 'home'}
-      <Home onOpenDetail={openDetail} onEnterFocus={enterFocus} onChanged={refresh} {offerUndo} />
+      <Home revision={refreshKey} onOpenDetail={openDetail} onEnterFocus={enterFocus} onChanged={refresh} {offerUndo} />
 
     {:else if view === 'dashboard'}
       <h1>{tr('nav.lists')}</h1>
@@ -311,12 +322,12 @@
         <section>
           <h2>{tr('dash.today')}</h2>
           {#each todayTasks as t}
-            <div class="dash-task"><button onclick={() => openDetail(t)}>{t.title}</button></div>
+            <div class="dash-task"><button onclick={() => openDetail(t.id)}>{t.title}</button></div>
           {:else}<p class="empty">{tr('dash.nothingDue')}</p>{/each}
           <h2>{tr('dash.overdue')}</h2>
           {#each overdueTasks as t}
             <div class="dash-task overdue">
-              <button onclick={() => openDetail(t)}>{t.title}</button>
+              <button onclick={() => openDetail(t.id)}>{t.title}</button>
               <span class="due">{t.dueDate}</span>
             </div>
           {:else}<p class="empty">{tr('dash.nothingOverdue')}</p>{/each}
@@ -324,8 +335,8 @@
       </div>
 
     {:else if view === 'board'}
-      {#key `${refreshKey}:${boardScope?.listID ?? 0}:${boardScope?.parentID ?? 0}`}
-        <Board
+      {#key `${boardScope?.listID ?? 0}:${boardScope?.parentID ?? 0}`}
+        <Board revision={refreshKey}
           listID={boardScope?.listID ?? 0}
           parentID={boardScope?.parentID ?? 0}
           title={boardScope?.title ?? tr('nav.board')}
@@ -338,14 +349,10 @@
       {/key}
 
     {:else if view === 'calendar'}
-      {#key refreshKey}
-        <Calendar onOpen={(id) => openDetail(id)} onChanged={refresh} />
-      {/key}
+      <Calendar revision={refreshKey} onOpen={openDetail} onChanged={refresh} />
 
     {:else if view === 'gantt'}
-      {#key refreshKey}
-        <Gantt onOpen={(id) => openDetail(id)} onChanged={refresh} />
-      {/key}
+      <Gantt revision={refreshKey} onOpen={openDetail} onChanged={refresh} />
 
     {:else if view === 'list' && selectedList}
       <div class="list-head">
@@ -355,18 +362,16 @@
         </button>
       </div>
       {#if selectedList.description}<p class="listdesc">{selectedList.description}</p>{/if}
-      {#key refreshKey + ':' + selectedListID}
-        <TaskList listID={selectedListID} onOpenDetail={openDetail} onChanged={refresh} {offerUndo} />
+      {#key selectedListID}
+        <TaskList revision={refreshKey} listID={selectedListID} onOpenDetail={openDetail} onChanged={refresh} {offerUndo} />
       {/key}
 
     {:else if view === 'all'}
       <h1>{tr('nav.all')}</h1>
       {#each allByList() as g (g.list.id)}
         <h2 class="group">{g.list.name}</h2>
-        {#key refreshKey}
-          <TaskList listID={g.list.id} tasks={g.roots}
-            onOpenDetail={openDetail} onChanged={refresh} {offerUndo} />
-        {/key}
+        <TaskList revision={refreshKey} listID={g.list.id} tasks={g.roots}
+          onOpenDetail={openDetail} onChanged={refresh} {offerUndo} />
       {:else}
         <p class="empty">{tr('tasks.none')}</p>
       {/each}
@@ -375,18 +380,18 @@
       <h1>{tr('today.title')}</h1>
       <h2 class="group">{tr('today.dueToday')}</h2>
       {#each todayTasks as t (t.id)}
-        <div class="due-row"><button class="t" onclick={() => openDetail(t)}>{t.title}</button><span class="due">{t.dueDate}</span></div>
+        <div class="due-row"><button class="t" onclick={() => openDetail(t.id)}>{t.title}</button><span class="due">{t.dueDate}</span></div>
       {:else}<p class="empty">{tr('dash.nothingDue')}</p>{/each}
       <h2 class="group">{tr('today.overdue')}</h2>
       {#each overdueTasks as t (t.id)}
-        <div class="due-row"><button class="t overdue" onclick={() => openDetail(t)}>{t.title}</button><span class="due over">{t.dueDate}</span></div>
+        <div class="due-row"><button class="t overdue" onclick={() => openDetail(t.id)}>{t.title}</button><span class="due over">{t.dueDate}</span></div>
       {:else}<p class="empty">{tr('dash.nothingOverdue')}</p>{/each}
 
     {:else if view === 'completed'}
       <h1>{tr('completed.title')}</h1>
       {#each archived as t (t.id)}
         <div class="arch-row">
-          <button class="t done" onclick={() => openDetail(t)}>{t.title}</button>
+          <button class="t done" onclick={() => openDetail(t.id)}>{t.title}</button>
           <span class="due">{t.completedAt ? new Date(t.completedAt*1000).toLocaleDateString() : ''}</span>
           <button class="mini" onclick={() => restoreFromArchive(t)}>{tr('completed.restore')}</button>
         </div>
@@ -397,7 +402,7 @@
       <input class="search" placeholder={tr('search.placeholder')} bind:value={query} oninput={doSearch} autofocus />
       {#if results}
         {#each results as r (r.task.id)}
-          <button type="button" class="hit" onclick={() => openDetail(r.task)}>
+          <button type="button" class="hit" onclick={() => openDetail(r.task.id)}>
             <span class="hit-title" class:done={r.task.completedAt}>{r.task.title}</span>
             <span class="hit-meta">
               {r.listName}{#each r.breadcrumb as b} / {b.title}{/each}

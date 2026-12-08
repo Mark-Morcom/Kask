@@ -1,0 +1,117 @@
+const pause = () => new Promise(resolve => setTimeout(resolve, 20))
+async function waitFor(check) {
+  for (let i = 0; i < 200; i++) {
+    const result = check()
+    if (result) return result
+    await pause()
+  }
+  throw new Error('Timed out waiting for application state')
+}
+function assert(value, message) { if (!value) throw new Error(message) }
+function click(selector) {
+  const node = document.querySelector(selector)
+  assert(node, 'Missing control: ' + selector)
+  node.click()
+  return node
+}
+async function navigate(label, selector) {
+  const button = [...document.querySelectorAll('.sidebar .nav-item')].find(b => b.textContent.trim().toLowerCase() === label.toLowerCase())
+  assert(button, 'Missing navigation: ' + label)
+  button.click()
+  return waitFor(() => document.querySelector(selector))
+}
+async function saveDetail() {
+  const field = await waitFor(() => document.querySelector('.panel .desc'))
+  const before = foundationMock.calls.Lists
+  field.value += 'saved '
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await pause()
+  field.dispatchEvent(new FocusEvent('blur'))
+  await waitFor(() => foundationMock.calls.Lists > before)
+  await pause()
+}
+function closeDetail() { click('.panel .close') }
+
+export async function runChecks() {
+  const results = []
+  async function check(name, run) {
+    try { await run(); results.push({ name, passed: true }) }
+    catch (error) { results.push({ name, passed: false, error: error.message }); throw error }
+  }
+  try {
+    await waitFor(() => document.querySelector('.home .task-link'))
+    await check('Home sends task ID to detail panel', async () => {
+      click('.home .task-link')
+      await waitFor(() => document.querySelector('.panel .title-in'))
+      assert(document.querySelector('.panel .title-in').value === foundationMock.tasks[0].title, 'Wrong task opened')
+      closeDetail()
+    })
+    await check('Calendar preserves mode, date and component through save/refresh', async () => {
+      const calendar = await navigate('Calendar', '.cal')
+      document.querySelectorAll('.cal-modes button')[1].click()
+      await pause()
+      document.querySelectorAll('.cal-nav button')[2].click()
+      await pause()
+      const heading = document.querySelector('.cal h1').textContent
+      click('.cal .ev')
+      await saveDetail()
+      assert(document.querySelector('.cal') === calendar, 'Calendar was remounted')
+      assert(document.querySelector('.cal-modes .sel').textContent === 'Week', 'Calendar mode reset')
+      assert(document.querySelector('.cal h1').textContent === heading, 'Calendar date reset')
+      closeDetail()
+    })
+    await check('Timeline preserves Activity mode, scale and collapsed rows through refresh', async () => {
+      const timeline = await navigate('Timeline', '.gantt')
+      document.querySelectorAll('.scales button')[1].click()
+      await waitFor(() => document.querySelector('.seg-todo'))
+      document.querySelectorAll('.scales button')[3].click()
+      click('.gantt button.tw')
+      click('.gantt .rname')
+      await saveDetail()
+      assert(document.querySelector('.gantt') === timeline, 'Timeline was remounted')
+      assert(document.querySelectorAll('.scales button')[1].classList.contains('sel'), 'Activity mode reset')
+      assert(document.querySelectorAll('.scales button')[3].classList.contains('sel'), 'Timeline scale reset')
+      assert(document.querySelector('.gantt button.tw').getAttribute('aria-expanded') === 'false', 'Collapsed rows reset')
+      closeDetail()
+    })
+    await check('Board preserves column-editing context through refresh', async () => {
+      const board = await navigate('Board', '.board-wrap')
+      await waitFor(() => document.querySelector('.card-title'))
+      click('.board-top .mini')
+      click('.card-title')
+      await saveDetail()
+      assert(document.querySelector('.board-wrap') === board, 'Board was remounted')
+      assert(document.querySelector('.col-name'), 'Column editor reset')
+      closeDetail()
+    })
+    await check('Task list preserves expanded children through refresh', async () => {
+      await navigate('All tasks', '.tasklist')
+      await waitFor(() => document.querySelector('.tasklist .exp'))
+      const list = document.querySelector('.tasklist')
+      click('.tasklist .exp')
+      await waitFor(() => document.querySelectorAll('.tasklist .title').length === 2)
+      click('.tasklist .title')
+      await saveDetail()
+      assert(document.querySelector('.tasklist') === list, 'Task list was remounted')
+      assert(document.querySelectorAll('.tasklist .title').length === 2, 'Expanded children disappeared')
+      closeDetail()
+    })
+    await check('Search sends task ID to detail panel', async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '/' }))
+      const field = await waitFor(() => document.querySelector('input.search'))
+      field.value = 'Foundation'
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+      await waitFor(() => document.querySelector('.hit'))
+      click('.hit')
+      await waitFor(() => document.querySelector('.panel .title-in'))
+      closeDetail()
+    })
+  } catch (error) {
+    console.error(error)
+  }
+  const status = document.createElement('pre')
+  status.id = 'foundation-test-results'
+  status.textContent = JSON.stringify(results, null, 2)
+  document.body.append(status)
+  return results
+}

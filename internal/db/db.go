@@ -131,8 +131,16 @@ func Open(path string) (*DB, error) {
 	}
 	w := &DB{db: d, path: path}
 
-	if existed {
-		_ = w.backupToLocked(path + ".pre-migration-backup") // best-effort safety copy
+	current, err := schemaVersion(d)
+	if err != nil {
+		d.Close()
+		return nil, err
+	}
+	if existed && current < migrations[len(migrations)-1].version {
+		if err := w.backupToLocked(path + ".pre-migration-backup"); err != nil { // required safety copy
+			d.Close()
+			return nil, fmt.Errorf("pre-migration safety backup failed: %w", err)
+		}
 	}
 	if err := w.migrate(); err != nil {
 		d.Close()
@@ -179,6 +187,24 @@ func (w *DB) Tx(ctx context.Context, fn func(*sql.Tx) error) error {
 	return tx.Commit()
 }
 
+func schemaVersion(d *sql.DB) (int, error) {
+	var exists int
+	if err := d.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='schema_migrations'`).Scan(&exists); err != nil {
+		return 0, err
+	}
+	if exists == 0 {
+		return 0, nil
+	}
+	var current int
+	if err := d.QueryRow(`SELECT COALESCE(MAX(version),0) FROM schema_migrations`).Scan(&current); err != nil {
+		return 0, err
+	}
+	if current > migrations[len(migrations)-1].version {
+		return 0, fmt.Errorf("database schema %d is newer than supported schema %d", current, migrations[len(migrations)-1].version)
+	}
+	return current, nil
+}
+
 func (w *DB) migrate() error {
 	d := w.db
 	if _, err := d.Exec(`CREATE TABLE IF NOT EXISTS schema_migrations(
@@ -187,8 +213,8 @@ func (w *DB) migrate() error {
 		applied_at INTEGER NOT NULL)`); err != nil {
 		return err
 	}
-	var current int
-	if err := d.QueryRow(`SELECT COALESCE(MAX(version),0) FROM schema_migrations`).Scan(&current); err != nil {
+	current, err := schemaVersion(d)
+	if err != nil {
 		return err
 	}
 	for _, m := range migrations {
@@ -258,7 +284,8 @@ func Validate(path string) error {
 	if n < 3 {
 		return errors.New("not a thoughtcompass database (missing tables)")
 	}
-	return nil
+	_, err = schemaVersion(d)
+	return err
 }
 
 // Restore replaces the live database with the validated file at src.
@@ -270,22 +297,70 @@ func (w *DB) Restore(src string) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 
+	tmp, err := os.CreateTemp(filepath.Dir(w.path), ".thoughtcompass-restore-*.db")
+	if err != nil {
+		return err
+	}
+	stagedPath := tmp.Name()
+	if err := tmp.Close(); err != nil {
+		os.Remove(stagedPath)
+		return err
+	}
+	defer func() {
+		os.Remove(stagedPath)
+		os.Remove(stagedPath + "-wal")
+		os.Remove(stagedPath + "-shm")
+	}()
+	source, err := sql.Open("sqlite", "file:"+src+"?mode=ro&_pragma=busy_timeout(5000)")
+	if err != nil {
+		return err
+	}
+	_, snapshotErr := source.Exec(`VACUUM INTO ?`, stagedPath)
+	closeErr := source.Close()
+	if err := errors.Join(snapshotErr, closeErr); err != nil {
+		return fmt.Errorf("prepare restore snapshot: %w", err)
+	}
+	if err := Validate(stagedPath); err != nil {
+		return err
+	}
+	staged, err := connect(stagedPath)
+	if err != nil {
+		return err
+	}
+	candidate := &DB{db: staged, path: stagedPath}
+	migrationErr := candidate.migrate()
+	closeErr = staged.Close()
+	if err := errors.Join(migrationErr, closeErr); err != nil {
+		return fmt.Errorf("prepare restored database: %w", err)
+	}
+
 	safety := w.path + ".pre-restore-backup"
 	if err := w.backupToLocked(safety); err != nil {
 		return fmt.Errorf("safety backup failed: %w", err)
 	}
 
-	w.db.Close()
-	if err := copyFile(src, w.path); err != nil {
-		return fmt.Errorf("restore failed (safety backup at %s): %w", safety, err)
+	if err := w.db.Close(); err != nil {
+		w.db, closeErr = connect(w.path)
+		return fmt.Errorf("close before restore (safety backup at %s): %w", safety, errors.Join(err, closeErr))
 	}
 	// Remove stale WAL/SHM from the replaced file's lineage.
-	os.Remove(w.path + "-wal")
-	os.Remove(w.path + "-shm")
-
+	for _, suffix := range []string{"-wal", "-shm"} {
+		if err := os.Remove(w.path + suffix); err != nil && !os.IsNotExist(err) {
+			w.db, closeErr = connect(w.path)
+			return fmt.Errorf("prepare restore destination: %w", errors.Join(err, closeErr))
+		}
+	}
+	if err := os.Rename(stagedPath, w.path); err != nil {
+		w.db, closeErr = connect(w.path)
+		return fmt.Errorf("install restored database (safety backup at %s): %w", safety, errors.Join(err, closeErr))
+	}
 	d, err := connect(w.path)
 	if err != nil {
-		return fmt.Errorf("reopen failed (safety backup at %s): %w", safety, err)
+		if rollbackErr := copyFile(safety, w.path); rollbackErr != nil {
+			return fmt.Errorf("restore reopen and rollback failed (safety backup at %s): %w", safety, errors.Join(err, rollbackErr))
+		}
+		w.db, closeErr = connect(w.path)
+		return fmt.Errorf("restore failed; recovered safety backup at %s: %w", safety, errors.Join(err, closeErr))
 	}
 	w.db = d
 	return nil

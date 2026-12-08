@@ -1,6 +1,7 @@
 package db
 
 import (
+	"database/sql"
 	"os"
 	"path/filepath"
 	"testing"
@@ -50,8 +51,218 @@ func TestBackupRestoreValidate(t *testing.T) {
 	}
 }
 
+func createLegacyDatabase(t *testing.T, path string, version int) {
+	t.Helper()
+	d, err := connect(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	if _, err := d.Exec(`CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at INTEGER NOT NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range migrations {
+		if m.version > version {
+			break
+		}
+		if _, err := d.Exec(m.sql); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := d.Exec(`INSERT INTO schema_migrations VALUES(?,?,1)`, m.version, m.name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := d.Exec(`INSERT INTO lists(id,name,created_at,updated_at) VALUES(1,'legacy',1,1)`); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func assertListName(t *testing.T, d *sql.DB, want string) {
+	t.Helper()
+	var name string
+	if err := d.QueryRow(`SELECT name FROM lists WHERE id=1`).Scan(&name); err != nil || name != want {
+		t.Fatalf("list name=%q, want %q, err=%v", name, want, err)
+	}
+}
+
+func TestMigrationRequiresBackup(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tasks.db")
+	createLegacyDatabase(t, path, 1)
+	if err := os.Mkdir(path+".pre-migration-backup", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	d, err := Open(path)
+	if err == nil {
+		d.Close()
+		t.Fatal("migration proceeded without a safety backup")
+	}
+	raw, err := connect(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer raw.Close()
+	var version int
+	if err := raw.QueryRow(`SELECT MAX(version) FROM schema_migrations`).Scan(&version); err != nil || version != 1 {
+		t.Fatalf("schema changed without backup: version=%d err=%v", version, err)
+	}
+}
+
+func TestRestoreMigratesLegacyDatabase(t *testing.T) {
+	dir := t.TempDir()
+	source := filepath.Join(dir, "legacy.db")
+	createLegacyDatabase(t, source, 1)
+	d, err := Open(filepath.Join(dir, "live.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	if err := d.Restore(source); err != nil {
+		t.Fatal(err)
+	}
+	assertListName(t, d.DB(), "legacy")
+	if _, err := d.DB().Exec(`INSERT INTO settings(key,value,updated_at) VALUES('restored','yes',1)`); err != nil {
+		t.Fatalf("restored database was not migrated: %v", err)
+	}
+	if _, err := d.DB().Exec(`SELECT * FROM task_events`); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := connect(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer raw.Close()
+	var version int
+	if err := raw.QueryRow(`SELECT MAX(version) FROM schema_migrations`).Scan(&version); err != nil || version != 1 {
+		t.Fatalf("restore modified source: version=%d err=%v", version, err)
+	}
+}
+
+func TestRestoreMigrationFailurePreservesLiveDatabase(t *testing.T) {
+	dir := t.TempDir()
+	source := filepath.Join(dir, "broken-legacy.db")
+	createLegacyDatabase(t, source, 1)
+	raw, err := connect(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := raw.Exec(`CREATE TABLE settings(conflict TEXT)`); err != nil {
+		t.Fatal(err)
+	}
+	raw.Close()
+	d, err := Open(filepath.Join(dir, "live.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	if _, err := d.DB().Exec(`INSERT INTO lists(id,name,created_at,updated_at) VALUES(1,'live',1,1)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Restore(source); err == nil {
+		t.Fatal("expected migration failure")
+	}
+	assertListName(t, d.DB(), "live")
+}
+
+func TestRestoreIncludesSourceWAL(t *testing.T) {
+	dir := t.TempDir()
+	source, err := Open(filepath.Join(dir, "source.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer source.Close()
+	if _, err := source.DB().Exec(`PRAGMA wal_autocheckpoint=0; INSERT INTO lists(id,name,created_at,updated_at) VALUES(1,'in WAL',1,1)`); err != nil {
+		t.Fatal(err)
+	}
+	d, err := Open(filepath.Join(dir, "live.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	if err := d.Restore(source.Path()); err != nil {
+		t.Fatal(err)
+	}
+	assertListName(t, d.DB(), "in WAL")
+}
+
+func TestFutureSchemaRejected(t *testing.T) {
+	dir := t.TempDir()
+	source := filepath.Join(dir, "future.db")
+	createLegacyDatabase(t, source, 1)
+	raw, err := connect(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := raw.Exec(`INSERT INTO schema_migrations VALUES(999,'future',1)`); err != nil {
+		t.Fatal(err)
+	}
+	raw.Close()
+	if err := Validate(source); err == nil {
+		t.Error("validation accepted future schema")
+	}
+	if d, err := Open(source); err == nil {
+		d.Close()
+		t.Error("open accepted future schema")
+	}
+	d, err := Open(filepath.Join(dir, "live.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	if err := d.Restore(source); err == nil {
+		t.Error("restore accepted future schema")
+	}
+	if _, err := d.DB().Exec(`SELECT * FROM settings`); err != nil {
+		t.Fatalf("live connection unusable: %v", err)
+	}
+}
+
+func TestRestoreRequiresSafetyBackup(t *testing.T) {
+	dir := t.TempDir()
+	source := filepath.Join(dir, "source.db")
+	createLegacyDatabase(t, source, 1)
+	d, err := Open(filepath.Join(dir, "live.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	if _, err := d.DB().Exec(`INSERT INTO lists(id,name,created_at,updated_at) VALUES(1,'live',1,1)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(d.Path()+".pre-restore-backup", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Restore(source); err == nil {
+		t.Fatal("restore proceeded without safety backup")
+	}
+	assertListName(t, d.DB(), "live")
+}
+
+func TestNoMigrationPreservesPreviousSafetyBackup(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tasks.db")
+	createLegacyDatabase(t, path, 1)
+	d, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.Close()
+	before, err := os.ReadFile(path + ".pre-migration-backup")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err = Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.Close()
+	after, err := os.ReadFile(path + ".pre-migration-backup")
+	if err != nil || string(after) != string(before) {
+		t.Fatalf("no-op startup replaced the safety backup: %v", err)
+	}
+}
+
 func TestMigrationIdempotent(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "tasks.db")
+	createLegacyDatabase(t, path, 1)
 	d1, err := Open(path)
 	if err != nil {
 		t.Fatal(err)

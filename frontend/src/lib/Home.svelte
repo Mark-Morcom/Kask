@@ -3,7 +3,8 @@
   import { t as tr } from '../i18n/index.svelte.js'
 
   let {
-    onOpenDetail,     // (task) => {}
+    revision = 0,
+    onOpenDetail,     // (taskId) => {}
     onEnterFocus,     // (taskId) => {}
     onChanged,        // () => {}
     offerUndo,        // (label, fn) => {}
@@ -32,7 +33,7 @@
   let layout = $state(COMPONENTS.map(c => ({ ...c })))
   let editing = $state(false)
 
-  $effect(() => { load() })
+  $effect(() => { revision; load() })
   async function load() {
     home = await TaskService.Home()
     const s = await TaskService.Settings()
@@ -177,7 +178,7 @@
     <section class="continue">
       <p class="lead">{tr('home.lastOpened')}</p>
       <div class="row">
-        <button class="task-link" onclick={() => onOpenDetail(home.lastOpened)}>
+        <button class="task-link" onclick={() => onOpenDetail(home.lastOpened.id)}>
           {home.lastOpened.title}
         </button>
         <button class="ghost" onclick={() => onEnterFocus(home.lastOpened.id)}>{tr('home.continue')}</button>
@@ -202,7 +203,7 @@
       {#each visibleFocus as t (t.id)}
         <div class="task-row">
           <input type="checkbox" title={tr('home.complete')} onchange={() => complete(t)} />
-          <button class="task-link" onclick={() => onOpenDetail(t)}>{t.title}</button>
+          <button class="task-link" onclick={() => onOpenDetail(t.id)}>{t.title}</button>
           <button class="ghost" onclick={() => onEnterFocus(t.id)}>{tr('home.focus')}</button>
           <button class="mini" title={tr('home.unfocus')} onclick={() => unfocus(t)}>×</button>
         </div>
@@ -216,7 +217,7 @@
       {#each visibleDue as t (t.id)}
         <div class="task-row">
           <input type="checkbox" title={tr('home.complete')} onchange={() => complete(t)} />
-          <button class="task-link" onclick={() => onOpenDetail(t)}>{t.title}</button>
+          <button class="task-link" onclick={() => onOpenDetail(t.id)}>{t.title}</button>
           <button class="ghost" onclick={() => onEnterFocus(t.id)}>{tr('home.focus')}</button>
         </div>
       {/each}
@@ -229,7 +230,7 @@
       {#each (capacity === 'low' ? overdue.slice(0,2) : overdue) as t (t.id)}
         <div class="task-row">
           <input type="checkbox" title={tr('home.complete')} onchange={() => complete(t)} />
-          <button class="task-link" onclick={() => onOpenDetail(t)}>{t.title}</button>
+          <button class="task-link" onclick={() => onOpenDetail(t.id)}>{t.title}</button>
           <span class="due">{t.dueDate}</span>
           <button class="mini" title={tr('home.postponeTomorrow')} onclick={() => postpone(t)}>{tr('home.postponeTomorrow')}</button>
         </div>
@@ -242,7 +243,7 @@
       <h2>{tr('home.upcoming')}</h2>
       {#each upcoming.slice(0, 8) as t (t.id)}
         <div class="task-row">
-          <button class="task-link" onclick={() => onOpenDetail(t)}>{t.title}</button>
+          <button class="task-link" onclick={() => onOpenDetail(t.id)}>{t.title}</button>
           <span class="due">{t.dueDate}</span>
         </div>
       {/each}
@@ -254,7 +255,7 @@
       <h2>{tr('dash.inProgress')}</h2>
       {#each inProgress.slice(0, 8) as t (t.id)}
         <div class="task-row">
-          <button class="task-link" onclick={() => onOpenDetail(t)}>{t.title}</button>
+          <button class="task-link" onclick={() => onOpenDetail(t.id)}>{t.title}</button>
           <button class="ghost" onclick={() => onEnterFocus(t.id)}>{tr('home.focus')}</button>
         </div>
       {/each}
@@ -266,7 +267,7 @@
       <h2>{tr('dash.recent')}</h2>
       {#each recent.slice(0, 6) as t (t.id)}
         <div class="task-row">
-          <button class="task-link" onclick={() => onOpenDetail(t)}>{t.title}</button>
+          <button class="task-link" onclick={() => onOpenDetail(t.id)}>{t.title}</button>
         </div>
       {/each}
     </section>

@@ -1,19 +1,21 @@
 <script>
+  import { untrack } from 'svelte'
   import { TaskService } from './api.js'
   import { t as tr } from '../i18n/index.svelte.js'
   import Self from './TaskList.svelte'
 
   let {
+    revision = 0,
     listID,
     parentID = null,
     depth = 0,
     tasks = null,          // null → load own
-    onOpenDetail,          // (task) => {}
+    onOpenDetail,          // (taskId) => {}
     onChanged,             // () => {} — bubble refresh
     offerUndo,             // (label, fn) => {} — optional undo affordance
   } = $props()
 
-  let items = $state(tasks ?? [])
+  let items = $state([])
   let expanded = $state({})       // taskID -> bool
   let childrenOf = $state({})     // taskID -> Task[]
   let adding = $state(false)
@@ -22,13 +24,24 @@
   let dropPos = $state(null)      // {id, before:bool}
   let err = $state('')
 
+  let loadVersion = 0
   $effect(() => {
-    if (tasks === null) load()
-    else items = tasks
+    revision; tasks; listID; parentID
+    untrack(load)
   })
 
   async function load() {
-    items = await TaskService.TasksIn(listID, parentID)
+    const version = ++loadVersion
+    const currentList = listID
+    try {
+      const nextItems = tasks ?? await TaskService.TasksIn(currentList, parentID)
+      if (version !== loadVersion) return
+      items = nextItems
+      const childIDs = Object.keys(childrenOf).filter(id => expanded[id])
+      const children = await Promise.all(childIDs.map(id => TaskService.TasksIn(currentList, +id)))
+      if (version !== loadVersion) return
+      childrenOf = { ...childrenOf, ...Object.fromEntries(childIDs.map((id, i) => [id, children[i]])) }
+    } catch (e) { if (version === loadVersion) err = String(e?.message ?? e) }
   }
 
   async function toggle(task) {
@@ -119,7 +132,7 @@
           {expanded[t.id] ? '▾' : '▸'}
         </button>
         <input type="checkbox" title={tr('tasklist.complete')} onchange={() => complete(t)} />
-        <button class="title" class:high={t.priority === 2} onclick={() => onOpenDetail(t)} title={t.title}>
+        <button class="title" class:high={t.priority === 2} onclick={() => onOpenDetail(t.id)} title={t.title}>
           {#if t.priority === 2}<span class="bang">!</span>{/if}{t.title}
         </button>
         <button class="star" class:on={t.isFocus} title={t.isFocus ? tr('tasklist.unfocus') : tr('tasklist.focus')}
