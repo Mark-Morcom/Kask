@@ -1,8 +1,10 @@
 <script>
+  import { untrack } from 'svelte'
   import { TaskService } from './api.js'
   import { t as tr } from '../i18n/index.svelte.js'
 
   let {
+    savedState = {}, onState = () => {},
     revision = 0,
     listID = 0,       // 0 = all lists
     title = '',
@@ -12,10 +14,15 @@
   } = $props()
 
   const SCALES = { week: 26, month: 9, quarter: 3 } // px per day
-  let scale = $state('week')
+  const initial = untrack(() => savedState.gantt ?? {})
+  let scale = $state(initial.scale ?? 'week')
   let rows = $state([])
   let edges = $state([])
-  let collapsed = $state({})
+  let collapsed = $state(initial.collapsed ?? {})
+  $effect(() => {
+    const gantt = { scale, collapsed: $state.snapshot(collapsed) }
+    untrack(() => onState({ gantt }))
+  })
   let milestones = $state([])
   let err = $state('')
 

@@ -1,8 +1,10 @@
 <script>
+  import { untrack, onDestroy } from 'svelte'
   import { TaskService } from './api.js'
   import { t as tr } from '../i18n/index.svelte.js'
 
   let {
+    savedState = {}, onState = () => {},
     revision = 0,
     onOpenDetail,     // (taskId) => {}
     onEnterFocus,     // (taskId) => {}
@@ -26,9 +28,18 @@
     { id: 'capture',    on: true  },
   ]
 
+  const initial = untrack(() => savedState.home ?? {})
   let home = $state(null)
-  let capture = $state('')
+  let capture = $state(initial.capture ?? '')
+  $effect(() => {
+    const home = { capture }
+    untrack(() => onState({ home }))
+  })
   let captured = $state(false)
+  let capturing = $state(false)
+  let captureError = $state('')
+  let captureTimer
+  onDestroy(() => clearTimeout(captureTimer))
   let prompt = $state(null)   // { text, action? } — one gentle prompt at a time
   let layout = $state(COMPONENTS.map(c => ({ ...c })))
   let editing = $state(false)
@@ -97,11 +108,17 @@
 
   async function quickCapture() {
     const t = capture.trim()
-    if (!t) return
-    await TaskService.QuickCapture(t)
-    capture = ''; captured = true
-    setTimeout(() => captured = false, 3000)
-    onChanged?.()
+    if (!t || capturing) return
+    capturing = true
+    captureError = ''
+    try {
+      await TaskService.QuickCapture(t)
+      capture = ''; captured = true
+      clearTimeout(captureTimer)
+      captureTimer = setTimeout(() => captured = false, 3000)
+      onChanged?.()
+    } catch (e) { captureError = String(e?.message ?? e) }
+    finally { capturing = false }
   }
 
   async function unfocus(t) {
@@ -303,11 +320,12 @@
     <section class="capture">
       <h2>{tr('home.capturePrompt')}</h2>
       <div class="capture-row">
-        <input class="capture-in" placeholder={tr('home.capturePlaceholder')}
+        <input class="capture-in" readonly={capturing} aria-busy={capturing} placeholder={tr('home.capturePlaceholder')}
           bind:value={capture}
           onkeydown={(e) => e.key === 'Enter' && quickCapture()} />
-        <button class="ghost" onclick={quickCapture}>{tr('home.save')}</button>
+        <button class="ghost" disabled={capturing} onclick={quickCapture}>{tr('home.save')}</button>
       </div>
+      {#if captureError}<p role="status">{captureError}</p>{/if}
       {#if captured}<p class="ok">{tr('home.saved')}</p>{/if}
     </section>
   {/if}

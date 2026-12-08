@@ -6,10 +6,21 @@
   import FocusMode from './lib/FocusMode.svelte'
   import ActivityBar from './lib/ActivityBar.svelte'
   import EditorHost from './lib/EditorHost.svelte'
-  import { activityFor, shellSnapshot, parseShellSnapshot } from './lib/shell-state.js'
-  import { onMount } from 'svelte'
+  import { activityFor } from './lib/shell-state.js'
+  import { newEditor, parseEditorSession, closeEditor, moveEditor, hasEditorDraft, duplicateContext } from './lib/editor-state.js'
+  import TabStrip from './lib/TabStrip.svelte'
+  import { awaitServiceIdle } from './lib/service-lifecycle.js'
+  import { onMount, tick } from 'svelte'
   import { t as tr, setLocale, locales } from './i18n/index.svelte.js'
 
+  const initialEditor = newEditor('home')
+  let editors = $state([initialEditor])
+  let activeId = $state(initialEditor.id)
+  let closedEditors = $state([])
+  const activeEditor = $derived(editors.find(editor => editor.id === activeId))
+  let inspector = $state(null)
+  let navigationBusy = false
+  let activationClock = 0
   let view = $state('home')
   let timelineMode = $state('planned')
   let sidebarVisible = $state(true)
@@ -19,6 +30,9 @@
   let sessionError = $state('')
   let sessionRevision = 0
   let saveQueue = Promise.resolve()
+  let saveQueued = false
+  let latestPayload = ''
+  let sessionLoadFailed = false
   const activity = $derived(activityFor(view, timelineMode))
   let focusMode = $state(false)
   let lists = $state([])
@@ -96,14 +110,30 @@
   // Keyboard: Escape backs out of whatever is open; single letters
   // switch views when not typing in a field.
   function onKey(e) {
+    if (!sessionReady) return
+    if (focusMode) {
+      if (e.key === 'Escape' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'w')) { e.preventDefault(); exitFocus() }
+      return
+    }
     if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'b') {
       e.preventDefault()
       toggleSidebar()
       return
     }
+    if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+      if (e.key.toLowerCase() === 'w') { e.preventDefault(); if (activeId) closeTab(activeId); return }
+      if (e.shiftKey && e.key.toLowerCase() === 't') { e.preventDefault(); reopenTab(); return }
+      if (e.key === 'PageUp' || e.key === 'PageDown') {
+        e.preventDefault()
+        const index = editors.findIndex(editor => editor.id === activeId)
+        const next = editors[(index + (e.key === 'PageUp' ? -1 : 1) + editors.length) % editors.length]
+        if (next) activateEditor(next.id)
+        return
+      }
+    }
     if (e.key === 'Escape') {
       if (focusMode) { focusMode = false; refresh(); return }
-      if (detailID) { detailID = null; return }
+      if (detailID) { closeDetail(); return }
       return
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return
@@ -181,10 +211,10 @@
     overdueTasks = await TaskService.OverdueTasks()
   }
 
-  async function navigate(v) {
+  async function loadView(v) {
     if (v === 'activity') { timelineMode = 'activity'; v = 'gantt' }
     else if (v === 'gantt') timelineMode = 'planned'
-    if (v === 'board' && view !== 'board') { boardScope = null; boardStack = [] } // combined board by default
+    if (v === 'board' && !boardScope) boardStack = [] // combined board by default
     view = v
     TaskService.SetSetting('last_view', v)
     if (v === 'dashboard') await loadDashboard()
@@ -192,29 +222,137 @@
     if (v === 'completed') archived = await TaskService.Completed()
     if (v === 'today') await loadToday()
     if (v === 'settings') { dbPath = await BackupService.DatabasePath(); await loadSettings(); appVersion = await TaskService.Version() }
-    if (v === 'search') { results = null; query = '' }
+    if (v === 'search') { results = null; await doSearch() }
     if (v === 'focus') { focusMode = true; view = 'home' }
   }
 
-  function selectList(l) {
-    selectedListID = l.id
-    view = 'list'
-    TaskService.SetSetting('last_view', 'list')
+  async function selectList(l) {
+    await openEditor('list', l.id)
     TaskService.SetSetting('last_list', String(l.id))
   }
 
-  function openDetail(id) { if (Number.isSafeInteger(id) && id > 0) detailID = id }
-  function closeDetail() { detailID = null }
+  function currentContext() {
+    return { ...activeEditor?.context, boardScope, boardStack, query, newListName, addingList, detailID }
+  }
+  function captureActive() {
+    if (!activeEditor) return
+    activeEditor.mode = timelineMode
+    activeEditor.context = currentContext()
+  }
+  async function prepareNavigation() {
+    if (navigationBusy || !sessionReady) return false
+    navigationBusy = true
+    try {
+      if (inspector && !await inspector.prepareToLeave(true)) return false
+      await awaitServiceIdle()
+      captureActive()
+      detailID = null
+      return true
+    } finally { navigationBusy = false }
+  }
+  async function activateEditor(id, prepared = false) {
+    if (id === activeId && !prepared) return true
+    const editor = editors.find(e => e.id === id)
+    if (!editor || (!prepared && !await prepareNavigation())) return false
+    activeId = id
+    activationClock = Math.max(activationClock + 1, Date.now())
+    editor.lastUsed = activationClock
+    timelineMode = editor.mode
+    selectedListID = editor.listID || null
+    const context = editor.context
+    detailID = context.inspector?.taskId ?? context.detailID ?? null
+    boardScope = context.boardScope ?? null
+    boardStack = context.boardStack ?? []
+    query = context.query ?? ''
+    newListName = context.newListName ?? ''
+    addingList = context.addingList ?? false
+    await loadView(editor.kind === 'gantt' && editor.mode === 'activity' ? 'activity' : editor.kind)
+    await tick()
+    const main = document.getElementById('main-editor')
+    if (main) { main.scrollTop = context.scrollTop || 0; main.scrollLeft = context.scrollLeft || 0 }
+    return true
+  }
+  async function openEditor(kind, listID = 0, duplicate = false, scope = null) {
+    const mode = kind === 'activity' ? 'activity' : 'planned'
+    if (kind === 'activity') kind = 'gantt'
+    const existing = !duplicate && editors.filter(e => e.kind === kind && e.listID === listID && (kind !== 'gantt' || e.mode === mode)
+      && (kind !== 'board' || ((e.context.boardScope?.listID ?? 0) === (scope?.listID ?? 0) && (e.context.boardScope?.parentID ?? 0) === (scope?.parentID ?? 0))))
+      .sort((a, b) => (b.lastUsed ?? 0) - (a.lastUsed ?? 0))[0]
+    if (existing?.id === activeId) return true
+    if (!await prepareNavigation()) return false
+    if (existing) return activateEditor(existing.id, true)
+    if (editors.length >= 64) return false
+    const editor = newEditor(kind, listID, mode)
+    if (scope) editor.context.boardScope = scope
+    editors = [...editors, editor]
+    return activateEditor(editor.id, true)
+  }
+  async function navigateActivity(kind) {
+    const mode = kind === 'activity' ? 'activity' : 'planned'
+    const normalized = kind === 'activity' ? 'gantt' : kind
+    const family = normalized === 'all' ? ['all', 'list', 'search', 'completed', 'dashboard'] : [normalized]
+    const recent = editors.filter(editor => family.includes(editor.kind) && (normalized !== 'gantt' || editor.mode === mode))
+      .sort((a, b) => (b.lastUsed ?? 0) - (a.lastUsed ?? 0))[0]
+    return recent ? activateEditor(recent.id) : openEditor(kind)
+  }
+  async function navigate(kind) {
+    if (kind === 'focus') { if (await prepareNavigation()) focusMode = true; return }
+    return openEditor(kind)
+  }
+  function editorTitle(editor) {
+    const base = editor.kind === 'list' ? lists.find(l => l.id === editor.listID)?.name ?? tr('tabs.unavailable')
+      : tr(editor.kind === 'gantt' && editor.mode === 'activity' ? 'gantt.activity' : 'nav.' + (editor.kind === 'dashboard' ? 'lists' : editor.kind))
+    const matching = editors.filter(e => e.kind === editor.kind && e.listID === editor.listID && e.mode === editor.mode)
+    return base + (matching.length > 1 ? ` · ${matching.findIndex(e => e.id === editor.id) + 1}` : '')
+  }
+  async function closeTab(id) {
+    if (!sessionReady) return
+    if (closedEditors.length >= 10 && hasEditorDraft(closedEditors[9].context) && !window.confirm(tr('tabs.evictDraft'))) return
+    const closingActive = id === activeId
+    if (closingActive && !await prepareNavigation()) return
+    const next = closeEditor(editors, activeId, closedEditors, id)
+    editors = next.editors
+    closedEditors = next.closed
+    activeId = next.activeId
+    if (!closingActive) return
+    if (activeId) await activateEditor(activeId, true)
+    await tick()
+    document.getElementById(activeId ? 'tab-' + activeId : 'main-editor')?.focus()
+  }
+  async function reopenTab() {
+    if (!closedEditors.length || editors.length >= 64 || !await prepareNavigation()) return
+    const [editor, ...rest] = closedEditors
+    closedEditors = rest
+    editors = [...editors, editor]
+    await activateEditor(editor.id, true)
+  }
+  async function duplicateTab() {
+    if (!activeEditor || editors.length >= 64 || !await prepareNavigation()) return
+    const editor = newEditor(activeEditor.kind, activeEditor.listID, activeEditor.mode)
+    editor.context = duplicateContext(activeEditor.context)
+    editors = [...editors, editor]
+    await activateEditor(editor.id, true)
+  }
+
+  async function openDetail(id) {
+    if (inspector && !await inspector.prepareToLeave()) return
+    if (Number.isSafeInteger(id) && id > 0) detailID = id
+  }
+  async function closeDetail() {
+    if (inspector && !await inspector.prepareToLeave()) return false
+    detailID = null
+    return true
+  }
 
   // Detail panel navigation: taskId to drill, 'list:<id>' to jump to a list.
   async function panelNavigate(target) {
     if (typeof target === 'string' && target.startsWith('list:')) {
       const lid = +target.slice(5)
       const l = lists.find(x => x.id === lid)
-      if (l) { selectList(l); detailID = null }
+      if (l) await selectList(l)
       return
     }
-    detailID = target
+    await openDetail(target)
   }
 
   async function doSearch() {
@@ -234,9 +372,11 @@
   }
   async function restore() {
     msg = ''
-    await saveQueue
+    if (!await prepareNavigation()) return
+    await tick()
     const wasReady = sessionReady
     sessionReady = false
+    await saveQueue
     try {
       const path = await BackupService.RestoreBackup()
       if (path) {
@@ -283,9 +423,15 @@
     if (fn) { await fn(); await refresh() }
   }
 
-  function enterFocus(taskId) {
-    if (taskId) TaskService.SetFocusTaskID(taskId)
+  async function enterFocus(taskId) {
+    if (!await prepareNavigation()) return
+    if (taskId) await TaskService.SetFocusTaskID(taskId)
     focusMode = true
+  }
+  function exitFocus() {
+    focusMode = false
+    detailID = activeEditor?.context.inspector?.taskId ?? activeEditor?.context.detailID ?? null
+    refresh()
   }
 
   // Continuity: reopen where the user left off (only on first load).
@@ -293,27 +439,34 @@
     sessionReady = false
     sessionBlocked = false
     sessionError = ''
+    sessionLoadFailed = false
     await Promise.all([refreshLists(), loadSettings()])
     let state = null
     try {
       const record = await TaskService.WorkspaceSession()
       sessionRevision = record.revision
-      if (record.payload) state = parseShellSnapshot(record.payload)
+      if (record.payload) state = parseEditorSession(record.payload)
     } catch {
+      sessionLoadFailed = true
       sessionBlocked = true
       sessionError = tr('shell.sessionError')
     }
     if (state) {
       sidebarVisible = state.sidebar.visible
       sidebarWidth = state.sidebar.width
-      selectedListID = state.editor.listID || null
-      const kind = state.editor.kind === 'list' && !lists.some(l => l.id === selectedListID) ? 'home' : state.editor.kind
-      await navigate(kind === 'gantt' && state.editor.mode === 'activity' ? 'activity' : kind)
+      editors = state.editors
+      closedEditors = state.closed
+      activeId = state.activeId
+      if (activeId) await activateEditor(activeId, true)
     } else {
       const previous = appSettings.last_view
       const l = lists.find(x => String(x.id) === appSettings.last_list)
-      if (previous === 'list' && l) selectList(l)
-      else await navigate(['home', 'dashboard', 'all', 'today', 'completed', 'search', 'settings', 'board', 'calendar', 'gantt'].includes(previous) ? previous : 'home') // navigate() also loads the view's data
+      const kind = previous === 'list' && l ? 'list' : ['home', 'dashboard', 'all', 'today', 'completed', 'search', 'settings', 'board', 'calendar', 'gantt'].includes(previous) ? previous : 'home'
+      const editor = newEditor(kind, kind === 'list' ? l.id : 0)
+      editors = [editor]
+      closedEditors = []
+      activeId = editor.id
+      await activateEditor(editor.id, true) // activateEditor() also loads the view's data
     }
     sessionReady = true
   }
@@ -323,7 +476,21 @@
     if (!sidebarVisible && document.activeElement?.closest('#context-sidebar')) document.getElementById('sidebar-toggle')?.focus()
   }
 
+  async function retrySession() {
+    try {
+      await saveQueue
+      const record = await TaskService.WorkspaceSession()
+      if ((sessionLoadFailed || record.revision !== sessionRevision) && !window.confirm(tr('tabs.replaceSession'))) return
+      sessionRevision = record.revision
+      sessionLoadFailed = false
+      sessionBlocked = false
+      sessionError = ''
+      sessionReady = true
+    } catch { sessionError = tr('shell.sessionError') }
+  }
+
   async function resetShell() {
+    if ([...editors, ...closedEditors].some(editor => hasEditorDraft(editor.context)) && !window.confirm(tr('tabs.resetDrafts'))) return
     try {
       await saveQueue
       const record = await TaskService.WorkspaceSession()
@@ -332,17 +499,32 @@
       sessionError = ''
       sidebarVisible = true
       sidebarWidth = 240
-      await navigate('home')
+      const editor = newEditor('home')
+      editors = [editor]
+      activeId = editor.id
+      closedEditors = []
+      sessionLoadFailed = false
+      await activateEditor(editor.id, true)
       sessionReady = true
     } catch { sessionError = tr('shell.sessionError') }
   }
 
   $effect(() => {
+    if (activeEditor && activeEditor.mode !== timelineMode) activeEditor.mode = timelineMode
+  })
+
+  $effect(() => {
     if (!sessionReady || sessionBlocked) return
-    const payload = JSON.stringify(shellSnapshot(view, selectedListID, timelineMode, sidebarVisible, sidebarWidth))
+    const payload = JSON.stringify({ version: 2, sidebar: { visible: sidebarVisible, width: sidebarWidth }, activeId,
+      editors: editors.map(editor => editor.id === activeId ? { ...editor, mode: timelineMode, context: currentContext() } : editor), closed: closedEditors })
+    latestPayload = payload
+    if (saveQueued) return
+    saveQueued = true
     saveQueue = saveQueue.then(async () => {
+      saveQueued = false
       if (sessionBlocked) return
-      try { sessionRevision = await TaskService.SaveWorkspaceSession(payload, sessionRevision) }
+      const nextPayload = latestPayload
+      try { sessionRevision = await TaskService.SaveWorkspaceSession(nextPayload, sessionRevision) }
       catch { sessionBlocked = true; sessionError = tr('shell.sessionError') }
     })
   })
@@ -353,13 +535,13 @@
 <svelte:window onkeydown={onKey} />
 
 <div class="app">
-  <ActivityBar {activity} onNavigate={navigate} />
+  <ActivityBar {activity} onNavigate={navigateActivity} />
   {#if sidebarVisible}
     <div class="sidebar-slot">
       <Sidebar {view} {lists} {selectedListID} {activity} width={sidebarWidth}
         onNavigate={navigate} onSelectList={selectList} onListsChanged={refresh}
         onClose={toggleSidebar} onResize={(width) => sidebarWidth = width}
-        onSelectBoard={(l) => { openBoard({ listID: l.id, title: l.name }); view = 'board' }} />
+        onSelectBoard={(l) => openEditor('board', 0, false, { listID: l.id, title: l.name })} />
     </div>
   {/if}
   <div class="workspace-column">
@@ -371,12 +553,26 @@
       <span class="editor-label">{tr(view === 'list' ? 'nav.lists' : view === 'gantt' && timelineMode === 'activity' ? 'gantt.activity' : 'nav.' + (view === 'dashboard' ? 'lists' : view))}</span>
     </header>
     {#if sessionError}
-      <div class="session-error" role="status">{sessionError} <button onclick={resetShell}>{tr('shell.resetLayout')}</button></div>
+      <div class="session-error" role="status">{sessionError}
+        <button data-retry-session onclick={retrySession}>{tr('tabs.retrySave')}</button>
+        <button data-reset-layout onclick={resetShell}>{tr('shell.resetLayout')}</button>
+      </div>
     {/if}
+    <TabStrip {editors} {activeId} closedCount={closedEditors.length} titleFor={editorTitle}
+      onActivate={activateEditor} onClose={closeTab} onMove={(id, delta) => { if (sessionReady) editors = moveEditor(editors, id, delta) }}
+      onDuplicate={duplicateTab} onReopen={reopenTab} />
     <div class="editor-surface">
-    <EditorHost kind={view} revision={refreshKey} {selectedList} {boardScope} capacity={appSettings.capacity || 'normal'} bind:timelineMode
+    {#if !sessionReady}
+      <main id="main-editor" class="empty-workspace" aria-busy="true">{tr('tabs.loading')}</main>
+    {:else if activeEditor}
+    {#key activeEditor.id}
+    <EditorHost editorId={activeId} savedState={activeEditor.context} onState={(patch) => Object.assign(activeEditor.context, patch)} kind={view} revision={refreshKey} {selectedList} {boardScope} capacity={appSettings.capacity || 'normal'} bind:timelineMode
       onOpen={openDetail} onChanged={refresh} onEnterFocus={enterFocus} {offerUndo} onBack={boardBack}
-      onBoard={(id, name, listID) => { openBoard(id ? { parentID: id, title: name } : { listID, title: name }); view = 'board' }}>
+      onBoard={(id, name, listID) => {
+        const scope = id ? { parentID: id, title: name } : { listID, title: name }
+        if (view === 'board') openBoard(scope)
+        else openEditor('board', 0, false, scope)
+      }}>
     {#if view === 'dashboard'}
       <h1>{tr('nav.lists')}</h1>
       <div class="dash">
@@ -417,7 +613,7 @@
       <h1>{tr('nav.all')}</h1>
       {#each allByList() as g (g.list.id)}
         <h2 class="group">{g.list.name}</h2>
-        <TaskList revision={refreshKey} listID={g.list.id} tasks={g.roots}
+        <TaskList savedState={activeEditor.context} onState={(patch) => Object.assign(activeEditor.context, patch)} revision={refreshKey} listID={g.list.id} tasks={g.roots}
           onOpenDetail={openDetail} onChanged={refresh} {offerUndo} />
       {:else}
         <p class="empty">{tr('tasks.none')}</p>
@@ -580,18 +776,25 @@
       </div>
     {/if}
     </EditorHost>
+    {/key}
+    {:else}
+      <main class="empty-workspace" id="main-editor" tabindex="-1"><p>{tr('tabs.empty')}</p><button onclick={() => navigate('home')}>{tr('nav.home')}</button></main>
+    {/if}
 
-  {#if detailID && !focusMode}
-    <DetailPanel taskId={detailID} {lists}
+  {#if detailID && !focusMode && activeEditor}
+    {#key activeId}
+    <DetailPanel savedDraft={activeEditor.context.inspector} onDraft={(draft) => activeEditor.context.inspector = draft}
+      bind:this={inspector} taskId={detailID} {lists}
       onClose={closeDetail} onNavigate={panelNavigate} onChanged={refresh} {offerUndo}
-      onBoard={(id, name) => { closeDetail(); openBoard({ parentID: id, title: name }); view = 'board' }} />
+      onBoard={async (id, name) => { if (await closeDetail()) await openEditor('board', 0, false, { parentID: id, title: name }) }} />
+    {/key}
   {/if}
 
     </div>
   </div>
 
   {#if focusMode}
-    <FocusMode onExit={() => { focusMode = false; refresh() }} onChanged={refresh} />
+    <FocusMode onExit={exitFocus} onChanged={refresh} />
   {/if}
 
   {#if undo}

@@ -17,8 +17,20 @@ func (s *Service) WorkspaceSession() (WorkspaceSession, error) {
 }
 
 func (s *Service) SaveWorkspaceSession(payload string, revision int64) (int64, error) {
-	if len(payload) > 32768 || revision < 0 {
+	if len(payload) > 262144 || revision < 0 {
 		return 0, errors.New("invalid workspace session size or revision")
+	}
+	var header struct {
+		Version int `json:"version"`
+	}
+	if err := json.Unmarshal([]byte(payload), &header); err != nil {
+		return 0, err
+	}
+	if header.Version == 2 {
+		if err := validateEditorSession(payload); err != nil {
+			return 0, err
+		}
+		return s.writeWorkspaceSession(payload, revision)
 	}
 	var state struct {
 		Version int `json:"version"`
@@ -48,6 +60,10 @@ func (s *Service) SaveWorkspaceSession(payload string, revision int64) (int64, e
 	if state.Editor.Mode != "planned" && state.Editor.Mode != "activity" {
 		return 0, errors.New("unknown timeline mode")
 	}
+	return s.writeWorkspaceSession(payload, revision)
+}
+
+func (s *Service) writeWorkspaceSession(payload string, revision int64) (int64, error) {
 	res, err := s.db.DB().ExecContext(s.ctx(), `UPDATE workspace_sessions SET payload=?,revision=revision+1,updated_at=? WHERE workspace_id='everything' AND revision=?`, payload, now(), revision)
 	if err != nil {
 		return 0, err

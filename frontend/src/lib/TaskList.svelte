@@ -5,6 +5,7 @@
   import Self from './TaskList.svelte'
 
   let {
+    savedState = {}, onState = () => {},
     revision = 0,
     listID,
     parentID = null,
@@ -15,11 +16,18 @@
     offerUndo,             // (label, fn) => {} — optional undo affordance
   } = $props()
 
+  const stateKey = untrack(() => `${listID}:${parentID ?? 0}`)
+  const initial = untrack(() => savedState.taskLists?.[stateKey] ?? {})
   let items = $state([])
-  let expanded = $state({})       // taskID -> bool
+  let expanded = $state(initial.expanded ?? {})       // taskID -> bool
   let childrenOf = $state({})     // taskID -> Task[]
-  let adding = $state(false)
-  let newTitle = $state('')
+  let adding = $state(initial.adding ?? false)
+  let newTitle = $state(initial.newTitle ?? '')
+  let creating = $state(false)
+  $effect(() => {
+    const entry = { expanded: $state.snapshot(expanded), adding, newTitle }
+    untrack(() => onState({ taskLists: { ...savedState.taskLists, [stateKey]: entry } }))
+  })
   let dragID = $state(null)
   let dropPos = $state(null)      // {id, before:bool}
   let err = $state('')
@@ -37,7 +45,7 @@
       const nextItems = tasks ?? await TaskService.TasksIn(currentList, parentID)
       if (version !== loadVersion) return
       items = nextItems
-      const childIDs = Object.keys(childrenOf).filter(id => expanded[id])
+      const childIDs = nextItems.filter(item => expanded[item.id]).map(item => String(item.id))
       const children = await Promise.all(childIDs.map(id => TaskService.TasksIn(currentList, +id)))
       if (version !== loadVersion) return
       childrenOf = { ...childrenOf, ...Object.fromEntries(childIDs.map((id, i) => [id, children[i]])) }
@@ -77,9 +85,14 @@
   async function add() {
     const title = newTitle.trim()
     if (!title) { adding = false; return }
-    await TaskService.CreateTask(listID, parentID, title)
-    newTitle = ''
-    await refresh()
+    if (creating) return
+    creating = true
+    try {
+      await TaskService.CreateTask(listID, parentID, title)
+      newTitle = ''
+      await refresh()
+    } catch (e) { err = String(e?.message ?? e) }
+    finally { creating = false }
     // keep entry open for rapid capture
   }
 
@@ -145,17 +158,17 @@
       {#if dropPos?.id === t.id && !dropPos.before}<div class="dropline"></div>{/if}
 
       {#if expanded[t.id] && childrenOf[t.id]}
-        <Self listID={listID} parentID={t.id} tasks={childrenOf[t.id]}
+        <Self {savedState} {onState} listID={listID} parentID={t.id} tasks={childrenOf[t.id]}
           depth={depth + 1} {onOpenDetail} {offerUndo} onChanged={refresh} />
       {/if}
     </div>
   {/each}
 
   {#if adding}
-    <input class="add-input" style="margin-left:{24 + depth*18}px"
+    <input class="add-input" readonly={creating} aria-busy={creating} style="margin-left:{24 + depth*18}px"
       placeholder={tr('tasklist.placeholder')} bind:value={newTitle} autofocus
       onkeydown={(e) => { if (e.key === 'Enter') add(); if (e.key === 'Escape') { adding=false; newTitle='' } }}
-      onblur={() => { if (!newTitle.trim()) adding = false; else add() }} />
+      onblur={() => { if (!newTitle.trim()) adding = false }} />
   {:else}
     <button class="add-btn" style="margin-left:{depth*18}px" onclick={() => { adding = true }}>
       {tr('tasklist.add')}

@@ -14,6 +14,9 @@
   </description>
   <launchable type="desktop-id">com.guavatree.thoughtcompass.desktop</launchable>
   <releases>
+    <release version="0.16.0" date="2026-12-09">
+      <description><p>Add stateful tabs with independent editor instances, keyboard and pointer ordering, close/reopen history, per-view context and unfinished-input restoration. Load only the active editor, coordinate navigation with pending operations, retain failed inspector saves, and offer layout-save retry without discarding tabs. Upgrade session payloads to version 2 without changing task records or task-engine rules.</p></description>
+    </release>
     <release version="0.15.0" date="2026-12-08">
       <description><p>Introduce the workspace shell foundation: persistent activity navigation, a contextual collapsible and resizable sidebar, a single-editor host and a default Everything workspace. Store the active view, selected list, timeline mode and sidebar layout in a validated, revision-checked SQLite session. Existing task records and task-engine behaviour are unchanged.</p></description>
     </release>

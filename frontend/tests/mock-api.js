@@ -1,3 +1,5 @@
+import { trackService } from '../src/lib/service-lifecycle.js'
+
 const day = new Date().toISOString().slice(0, 10)
 const now = Math.floor(Date.now() / 1000)
 const tasks = [
@@ -40,7 +42,21 @@ const api = {
     if (!task) throw new Error('Unknown task ID: ' + id)
     return copy({ task, listName: lists[0].name, breadcrumb: [], children: tasks.filter(t => t.parentId === id), completed: [], dependsOn: [] })
   },
-  UpdateTask: (id, title, description, dueDate, priority) => Object.assign(tasks.find(t => t.id === id), { title, description, dueDate, priority }),
+  UpdateTask: (id, title, description, dueDate, priority) => {
+    if (flags.failUpdate) throw new Error('Simulated save failure')
+    return Object.assign(tasks.find(t => t.id === id), { title, description, dueDate, priority })
+  },
+  CreateTask: (listId, parentId, title) => {
+    const task = { ...tasks[0], id: Math.max(...tasks.map(t => t.id)) + 1, listId, parentId, title, description: '', childCount: 0, childTitles: [], dueDate: null }
+    tasks.push(task)
+    return copy(task)
+  },
+  QuickCapture: async (title) => {
+    if (flags.failCapture) throw new Error('Simulated capture failure')
+    if (flags.holdCapture) await new Promise(resolve => { flags.releaseCapture = () => { flags.holdCapture = false; resolve() } })
+    return api.CreateTask(1, null, title)
+  },
+  RenameMilestone: (id, name) => { milestones.find(m => m.id === id).name = name },
   SetDates: (id, startDate, finishDate) => Object.assign(tasks.find(t => t.id === id), { startDate, finishDate }),
   TodayTasks: () => copy(tasks),
   OverdueTasks: () => [],
@@ -48,10 +64,10 @@ const api = {
   Search: () => copy(tasks.map(task => ({ task, listName: lists[0].name, breadcrumb: [] }))),
   SetFocus: (id, isFocus) => { tasks.find(t => t.id === id).isFocus = isFocus },
 }
-export const TaskService = Object.fromEntries(Object.entries(api).map(([key, fn]) => [key, async (...args) => {
+export const TaskService = trackService(Object.fromEntries(Object.entries(api).map(([key, fn]) => [key, async (...args) => {
   calls[key] = (calls[key] || 0) + 1
   return fn(...args)
-}]))
+}])))
 export const BackupService = { DatabasePath: async () => 'test.db' }
 export const NotificationService = {}
 export function SetThemeMode() {}

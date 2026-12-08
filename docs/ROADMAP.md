@@ -3,18 +3,18 @@
 Ordered by impact on the founding mission (see `docs/MISSION.md`).
 Each milestone is a shippable `0.x.0` version; patches become `0.x.y`.
 
-## Workspace evolution — rolling check (2026-12-08)
+## Workspace evolution — rolling check (2026-12-09)
 
-Current source milestone: **0.15.0 — workspace shell foundation**.
-The application has an activity rail, contextual sidebar and one editor host.
-Everything is the default shared-data workspace. Tabs, named-workspace management,
-organisational scopes, split editors and AI integrations are not implemented yet.
+Current source milestone: **0.16.0 — stateful tabs**.
+The activity rail and contextual sidebar now host independent editor instances in
+one tab group. Everything remains the default shared-data workspace. Named working
+environments, organisational scopes, split editors and AI remain unimplemented.
 
 | Milestone | Status | Scope |
 |---|---|---|
 | 0.14 Foundations | Implemented and verified | Required migration backups, staged restore/migration, schema compatibility checks, task-ID navigation, refresh without view destruction |
 | 0.15 Shell | Implemented and verified | Activity bar, contextual/collapsible sidebar, editor host, one group, default Everything workspace |
-| 0.16 Tabs | Pending | Independent instances, tab ordering/close/reopen, editor context serialisation and draft protection |
+| 0.16 Tabs | Implemented and verified | Independent instances, ordering/close/reopen, per-editor context and draft restoration, active-only mounting, save boundaries |
 | 0.17 Named environments | Pending | Workspace CRUD, per-workspace sessions, safe switching and recovery |
 | 0.18 Organisational scope | Pending | Overlapping list/project-subtree membership; consistent scoped queries and capture destinations |
 | 0.19 Acceptance | Pending | Keyboard, screen reader, narrow/wide layout, localisation, performance and package testing |
@@ -44,12 +44,33 @@ organisational scopes, split editors and AI integrations are not implemented yet
 - Added backend session persistence/validation/stale-write tests and a v6 upgrade
   test preserving hierarchy, task notes and dependencies; regenerated bindings.
 
-### Still to do after 0.15
+### 0.16 completed
 
-- 0.16: real tab descriptors/registry, multiple instances, tab close/reorder/reopen,
-  per-editor view state, draft/save boundaries and lazy restoration. Current
-  Calendar date, hierarchy expansion and Board drill history remain local to the
-  mounted view; they are not yet restored across navigation/restart.
+- Independent editor IDs in one group; ordinary navigation reuses matching/recent
+  instances. The plus control opens another instance with copied view context but
+  without copying pending submissions. Home can be closed like other editors.
+- Pointer tab ordering and Alt+Left/Right on a focused tab; arrow/Home/End tab
+  navigation, Ctrl/Cmd+PageUp/PageDown switching, Ctrl/Cmd+W closing and
+  Ctrl/Cmd+Shift+T reopening. Closing views never deletes referenced tasks.
+- Per-instance Calendar mode/date, Timeline mode/scale/collapse, Board scope/drill
+  history/edit controls, task hierarchy expansion, search text, main/nested scroll
+  positions and unfinished capture/quick-add/inspector input. Workflow columns,
+  task records and global preferences remain shared, not duplicated per tab.
+- Only the active primary editor and its inspector mount. Navigation waits for
+  pending service work, failed inspector saves keep the editor open, and submitted
+  capture text is not restored as an unsubmitted draft. Unavailable task drafts
+  remain copyable instead of being silently discarded.
+- Validated session format v2, migration from v1, revision-checked/coalesced writes,
+  layout-save retry, explicit confirmation before dropping retained drafts, and
+  empty-session restoration without forcibly reopening Home. Unknown tools and
+  unavailable resources retain recoverable descriptors.
+- Limits: 64 open views, ten recently closed views, 32 KiB context per editor and
+  256 KiB session payload. This is not workspace membership or task ownership.
+  No database-schema migration or task-engine changes are introduced in 0.16.
+- Session v2 requires this version to restore tabs/drafts; 0.15 cannot read it.
+  Prefer forward fixes rather than resetting layouts through an older binary.
+
+### Still to do after 0.16
 - 0.17: named environments, management UI, richer session recovery/history and
   workspace switching. Everything is the only workspace currently used by the UI.
 - 0.18: list/project-subtree membership and consistent scoped queries/capture.
@@ -90,11 +111,23 @@ organisational scopes, split editors and AI integrations are not implemented yet
 - 0.15 verification: 58 named backend tests, race tests/vet, four frontend
   state tests and twelve browser checks pass. Frontend/Go builds and Flatpak
   packaging pass. Browser layout checks cover 640/1280/1920px.
+- 0.16 verification: 61 top-level backend tests and eleven validation subtests,
+  race tests/vet, fourteen frontend tests and twenty-one browser checks pass.
+  Browser checks include independent Calendar/Board instances, nested scrolling,
+  drafts, close/reopen, pending submissions, failed saves, layout retry, active-only
+  restoration, empty-session restart and 640/1280/1920px layouts. Frontend, root
+  Go and Flatpak builds pass. Service signatures are unchanged; no new bindings
+  are required for 0.16.
+- The existing release Taskfile has an unquoted colon in its final echo command,
+  which prevents task-runner parsing. This delivery uses the equivalent manual
+  Go build and Flatpak builder/bundle commands; repairing the task configuration
+  remains outstanding. Flatpak debugedit also warns about Go DWARF line metadata;
+  packaging succeeds, but debug-symbol tooling remains a follow-up.
 - Backend: `go test ./internal/...`; race/vet: `go test -race ./internal/...`
   and `go vet ./internal/...`.
 - Frontend: `cd frontend && npm test && npm run build`.
 - Browser regressions: `cd frontend && npm run test:ui`, then open the displayed
-  local address. Twelve automatic checks publish `window.foundationResults` and an
+  local address. Twenty-one automatic checks publish `window.foundationResults` and an
   on-page report. These exercise the real Svelte shell/components with test-only
   service aliases. They are not a substitute for native Wails/WebKit acceptance.
 - No backend exports changed, so binding regeneration is not required for 0.14.

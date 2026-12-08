@@ -1,8 +1,10 @@
 <script>
+  import { untrack, onDestroy } from 'svelte'
   import { TaskService } from './api.js'
   import { t as tr } from '../i18n/index.svelte.js'
 
   let {
+    savedDraft = null, onDraft = () => {},
     taskId,
     lists,
     onClose,          // () => {}
@@ -27,11 +29,21 @@
   let err = $state('')
   let dirty = $state(false)
 
-  $effect(() => { load(taskId) })
+  let loadVersion = 0
+  let disposed = false
+  onDestroy(() => { disposed = true; loadVersion++ })
+  $effect(() => { const id = taskId; untrack(() => load(id, true)) })
 
-  async function load(id) {
+  async function load(id, restoreDraft = false) {
+    if (disposed || id !== taskId) return
+    const version = ++loadVersion
     err = ''
-    detail = await TaskService.Detail(id)
+    if (detail?.task.id !== id) detail = null
+    let next
+    try { next = await TaskService.Detail(id) }
+    catch (e) { if (version === loadVersion) err = String(e?.message ?? e); return }
+    if (version !== loadVersion) return
+    detail = next
     title = detail.task.title
     description = detail.task.description ?? ''
     dueDate = detail.task.dueDate ?? ''
@@ -41,19 +53,45 @@
     dirty = false
     depQuery = ''
     depHits = []
+    const draft = untrack(() => savedDraft)
+    if (restoreDraft && draft?.taskId === id) {
+      title = draft.title
+      description = draft.description
+      dueDate = draft.dueDate
+      startDate = draft.startDate
+      finishDate = draft.finishDate
+      priority = draft.priority
+      newSub = draft.newSub
+      stepsText = draft.stepsText
+      addingSub = !!newSub
+      breakingDown = !!stepsText
+      dirty = draft.dirty
+    }
   }
 
+  let saving = $state(null)
   async function save() {
-    if (!dirty) return
+    if (saving) return saving
+    if (!dirty) return true
+    const values = { id: detail.task.id, title, description, dueDate, priority, startDate, finishDate }
     err = ''
-    try {
-      await TaskService.UpdateTask(detail.task.id, title, description,
-        dueDate || null, priority)
-      await TaskService.SetDates(detail.task.id, startDate, finishDate)
-      dirty = false
-      await load(detail.task.id)
-      onChanged?.()
-    } catch (e) { err = String(e?.message ?? e) }
+    saving = (async () => {
+      try {
+        await TaskService.UpdateTask(values.id, values.title, values.description, values.dueDate || null, values.priority)
+        await TaskService.SetDates(values.id, values.startDate, values.finishDate)
+        dirty = title !== values.title || description !== values.description || dueDate !== values.dueDate || priority !== values.priority || startDate !== values.startDate || finishDate !== values.finishDate
+        if (!dirty) await load(values.id)
+        onChanged?.()
+        return !dirty
+      } catch (e) { err = String(e?.message ?? e); return false }
+      finally { saving = null }
+    })()
+    return saving
+  }
+
+  export async function prepareToLeave(switchingTabs = false) {
+    if (!switchingTabs && (newSub.trim() || stepsText.trim())) { err = tr('tabs.finishDetail'); return false }
+    return await save()
   }
 
   async function toggleComplete() {
@@ -101,6 +139,13 @@
   // Guided breakdown: type one step per line, edit freely, save all at once.
   let breakingDown = $state(false)
   let stepsText = $state('')
+  $effect(() => {
+    if (!detail) return
+    const draft = dirty || newSub.trim() || stepsText.trim()
+      ? { taskId: detail.task.id, title, description, dueDate, startDate, finishDate, priority, dirty, newSub, stepsText }
+      : null
+    untrack(() => onDraft(draft))
+  })
 
   async function saveBreakdown() {
     const steps = stepsText.split('\n').map(s => s.trim()).filter(Boolean)
@@ -147,7 +192,7 @@
 </script>
 
 {#if detail}
-<div class="panel">
+<div class="panel" aria-busy={!!saving}>
   <div class="crumbs">
     <button class="close" onclick={onClose} title={tr('common.close')}>×</button>
     <button type="button" class="crumb" onclick={() => onNavigate('list:' + detail.task.listId)}>{detail.listName}</button>
@@ -164,29 +209,29 @@
       <input type="checkbox" checked={!!detail.task.completedAt}
         title={detail.task.completedAt ? tr('detail.reopen') : tr('tasklist.complete')}
         onchange={toggleComplete} />
-      <input class="title-in" class:done={detail.task.completedAt} bind:value={title}
+      <input class="title-in" class:done={detail.task.completedAt} readonly={!!saving} bind:value={title}
         oninput={() => dirty = true} onblur={save}
         onkeydown={(e) => e.key === 'Enter' && e.target.blur()} />
     </div>
 
     <textarea class="desc" placeholder={tr('detail.description')} rows="4"
-      bind:value={description} oninput={() => dirty = true} onblur={save}></textarea>
+      readonly={!!saving} bind:value={description} oninput={() => dirty = true} onblur={save}></textarea>
 
     <div class="fields">
       <label>{tr('detail.due')}
         <span class="due-wrap">
-          <input type="text" class="due-in" placeholder={tr('detail.duePlaceholder')} bind:value={dueDate}
+          <input type="text" class="due-in" placeholder={tr('detail.duePlaceholder')} readonly={!!saving} bind:value={dueDate}
             onchange={() => { dirty = true; save() }} />
           <button class="post" title={tr('detail.postpone1')} onclick={() => postpone(1)}>+1d</button>
           <button class="post" title={tr('detail.postpone7')} onclick={() => postpone(7)}>+1w</button>
         </span>
       </label>
       <label>{tr('detail.startDate')}
-        <input type="text" class="due-in" placeholder={tr('detail.startPlaceholder')} bind:value={startDate}
+        <input type="text" class="due-in" placeholder={tr('detail.startPlaceholder')} readonly={!!saving} bind:value={startDate}
           onchange={() => { dirty = true; save() }} />
       </label>
       <label>{tr('detail.finishDate')}
-        <input type="text" class="due-in" placeholder={tr('detail.finishPlaceholder')} bind:value={finishDate}
+        <input type="text" class="due-in" placeholder={tr('detail.finishPlaceholder')} readonly={!!saving} bind:value={finishDate}
           onchange={() => { dirty = true; save() }} />
       </label>
       <label>{tr('detail.priority')}
@@ -292,7 +337,7 @@
       {#if addingSub}
         <input class="add-input" placeholder={tr('detail.subtaskName')} bind:value={newSub} autofocus
           onkeydown={(e) => { if (e.key === 'Enter') addSub(); if (e.key === 'Escape') { addingSub=false; newSub='' } }}
-          onblur={() => { if (!newSub.trim()) addingSub = false; else addSub() }} />
+          onblur={() => { if (!newSub.trim()) addingSub = false }} />
       {/if}
 
       {#if detail.completed.length}
@@ -320,6 +365,14 @@
     </div>
   </div>
 </div>
+{:else}
+  <div class="panel" aria-busy={!err}>
+    <div class="crumbs"><button class="close" onclick={onClose} title={tr('common.close')}>×</button></div>
+    <div class="body">
+      <p role="status">{err || tr('tabs.loading')}</p>
+      {#if err && savedDraft}<textarea readonly aria-label={tr('tabs.recoverDraft')} value={JSON.stringify(savedDraft, null, 2)} rows="12"></textarea>{/if}
+    </div>
+  </div>
 {/if}
 
 <style>

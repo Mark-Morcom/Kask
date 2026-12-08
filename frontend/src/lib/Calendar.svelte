@@ -1,20 +1,28 @@
 <script>
+  import { untrack } from 'svelte'
   import { TaskService } from './api.js'
   import { t as tr } from '../i18n/index.svelte.js'
 
   let {
+    savedState = {}, onState = () => {},
     revision = 0,
     onOpen,       // (taskId) => {}
     onChanged,    // () => {}
   } = $props()
 
   const MODES = ['month', 'week', 'day', 'agenda']
-  let mode = $state('month')
-  let cursor = $state(today())           // anchor date (YYYY-MM-DD)
+  const initial = untrack(() => savedState.calendar ?? {})
+  let mode = $state(initial.mode ?? 'month')
+  let cursor = $state(initial.cursor ?? today())           // anchor date (YYYY-MM-DD)
   let tasks = $state([])
   let err = $state('')
-  let addingDay = $state(null)
-  let newTitle = $state('')
+  let addingDay = $state(initial.addingDay ?? null)
+  let newTitle = $state(initial.newTitle ?? '')
+  let creating = $state(false)
+  $effect(() => {
+    const calendar = { mode, cursor, addingDay, newTitle }
+    untrack(() => onState({ calendar }))
+  })
 
   function today() { return new Date().toISOString().slice(0, 10) }
   function toISO(d) {
@@ -113,15 +121,20 @@
 
   async function addTask(day) {
     const title = newTitle.trim()
-    addingDay = null
-    if (!title) return
+    if (!title) { addingDay = null; return }
+    if (creating) return
+    creating = true
+    let captured = false
     try {
       const created = await TaskService.QuickCapture(title)
-      await TaskService.UpdateTask(created.id, title, '', day, 1)
+      captured = true
+      addingDay = null
       newTitle = ''
+      await TaskService.UpdateTask(created.id, title, '', day, 1)
       await load()
       onChanged?.()
-    } catch { err = tr('cal.addErr') }
+    } catch { err = tr(captured ? 'cal.dateSaveErr' : 'cal.addErr') }
+    finally { creating = false }
   }
 
   function dayNum(s) { return s.slice(8) }
@@ -160,10 +173,10 @@
               onclick={() => { addingDay = day; newTitle = '' }}>+</button>
           </div>
           {#if addingDay === day}
-            <input class="add-in" bind:value={newTitle} autofocus
+            <input class="add-in" readonly={creating} aria-busy={creating} bind:value={newTitle} autofocus
               placeholder={tr('cal.addPlaceholder')}
               onkeydown={(e) => { if (e.key === 'Enter') addTask(day); if (e.key === 'Escape') addingDay = null }}
-              onblur={() => { if (newTitle.trim()) addTask(day); else addingDay = null }} />
+              onblur={() => { if (!newTitle.trim()) addingDay = null }} />
           {/if}
           {#each items.slice(0, 4) as it}
             <button class="ev" class:done={it.t.completedAt} data-k={it.kind}
@@ -193,10 +206,10 @@
             <button class="cell-add" onclick={() => { addingDay = day; newTitle = '' }}>+</button>
           </header>
           {#if addingDay === day}
-            <input class="add-in" bind:value={newTitle} autofocus
+            <input class="add-in" readonly={creating} aria-busy={creating} bind:value={newTitle} autofocus
               placeholder={tr('cal.addPlaceholder')}
               onkeydown={(e) => { if (e.key === 'Enter') addTask(day); if (e.key === 'Escape') addingDay = null }}
-              onblur={() => { if (newTitle.trim()) addTask(day); else addingDay = null }} />
+              onblur={() => { if (!newTitle.trim()) addingDay = null }} />
           {/if}
           {#each itemsFor(day) as it}
             <button class="ev row" class:done={it.t.completedAt} data-k={it.kind}

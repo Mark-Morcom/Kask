@@ -1,8 +1,10 @@
 <script>
+  import { untrack } from 'svelte'
   import { TaskService } from './api.js'
   import { t as tr } from '../i18n/index.svelte.js'
 
   let {
+    savedState = {}, onState = () => {},
     revision = 0,
     listID = 0,        // 0 = combined
     parentID = 0,      // >0 = subtask board
@@ -15,10 +17,12 @@
     capacity = 'normal',
   } = $props()
 
+  const initial = untrack(() => savedState.board ?? {})
   let columns = $state([])
   let err = $state('')
-  let editing = $state(false)
-  let newCol = $state('')
+  let editing = $state(initial.editing ?? false)
+  let newCol = $state(initial.newCol ?? '')
+  let columnDrafts = $state(initial.columnDrafts ?? {})
   let dragTask = $state(null)
   let dropM = $state(null)
   let pendingMove = $state(null)   // {taskId, milestone} awaiting WIP confirm
@@ -71,14 +75,19 @@
   }
 
   // ---- quick add per column ----
-  let addingCol = $state(null)
-  let newTask = $state('')
+  let addingCol = $state(initial.addingCol ?? null)
+  let newTask = $state(initial.newTask ?? '')
+  let creating = $state(false)
+  $effect(() => {
+    const board = { editing, newCol, addingCol, newTask, columnDrafts: $state.snapshot(columnDrafts) }
+    untrack(() => onState({ board }))
+  })
 
   async function addTask(m) {
     const title = newTask.trim()
     if (!title) { addingCol = null; return }
-    addingCol = null
-    newTask = ''
+    if (creating) return
+    creating = true
     try {
       let created
       if (parentID) {
@@ -89,12 +98,15 @@
       } else {
         created = await TaskService.QuickCapture(title) // combined board → Inbox
       }
+      addingCol = null
+      newTask = ''
       if (created?.id && columns[0] && m.id !== columns[0].id) {
         await TaskService.SetMilestone(created.id, m.id)
       }
       await load()
       onChanged?.()
     } catch { err = tr('board.addErr') }
+    finally { creating = false }
   }
 
   // ---- drag & drop ----
@@ -120,14 +132,20 @@
   async function addCol() {
     const name = newCol.trim()
     if (!name) return
-    await TaskService.CreateMilestone(name)
-    newCol = ''
-    await load()
+    try {
+      await TaskService.CreateMilestone(name)
+      newCol = ''
+      await load()
+    } catch (e) { err = String(e?.message ?? e) }
   }
   async function renameCol(m, name) {
     const v = name.trim()
-    if (v && v !== m.name) await TaskService.RenameMilestone(m.id, v)
-    await load()
+    if (!v) return
+    try {
+      if (v !== m.name) await TaskService.RenameMilestone(m.id, v)
+      delete columnDrafts[m.id]
+      await load()
+    } catch (e) { err = String(e?.message ?? e) }
   }
   async function swap(i, j) {
     if (j < 0 || j >= columns.length) return
@@ -175,8 +193,8 @@
         ondragleave={() => { if (dropM === m.id) dropM = null }}>
         <header>
           {#if editing}
-            <input class="col-name" value={m.name}
-              onchange={(e) => renameCol(m, e.target.value)} />
+            <input class="col-name" value={columnDrafts[m.id] ?? m.name}
+              oninput={(e) => columnDrafts[m.id] = e.target.value} onchange={(e) => renameCol(m, e.target.value)} />
             <span class="col-tools">
               <button class="tool" onclick={() => swap(i, i - 1)} disabled={i === 0}>←</button>
               <button class="tool" onclick={() => swap(i, i + 1)} disabled={i === columns.length - 1}>→</button>
@@ -233,10 +251,10 @@
         {#if !m.isDone}
           <div class="col-add">
             {#if addingCol === m.id}
-              <input class="add-input" placeholder={tr('board.addPlaceholder')}
+              <input class="add-input" readonly={creating} aria-busy={creating} placeholder={tr('board.addPlaceholder')}
                 bind:value={newTask} autofocus
                 onkeydown={(e) => { if (e.key === 'Enter') addTask(m); if (e.key === 'Escape') { addingCol = null; newTask = '' } }}
-                onblur={() => { if (newTask.trim()) addTask(m); else addingCol = null }} />
+                onblur={() => { if (!newTask.trim()) addingCol = null }} />
             {:else}
               <button class="add-btn" onclick={() => { addingCol = m.id; newTask = '' }}>
                 {tr('board.add')}
