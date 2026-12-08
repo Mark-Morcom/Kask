@@ -164,6 +164,7 @@
   <div class="board">
     {#each columns as m, i (m.id)}
       <section class="col" class:over={dropM === m.id} class:done-col={m.isDone}
+        aria-label={m.name}
         ondragover={(e) => dragOver(e, m)} ondrop={(e) => drop(e, m)}
         ondragleave={() => { if (dropM === m.id) dropM = null }}>
         <header>

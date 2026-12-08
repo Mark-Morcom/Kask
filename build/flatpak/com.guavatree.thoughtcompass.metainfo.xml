@@ -14,6 +14,9 @@
   </description>
   <launchable type="desktop-id">com.guavatree.thoughtcompass.desktop</launchable>
   <releases>
+    <release version="0.13.3" date="2026-12-08">
+      <description><p>The detail panel list breadcrumb is now keyboard accessible. Board columns expose named regions for assistive technology.</p></description>
+    </release>
     <release version="0.13.2" date="2026-12-08">
       <description><p>Spacious spacing now uses the full available window width across all views instead of constraining the content area to 640 pixels.</p></description>
     </release>

@@ -150,7 +150,7 @@
 <div class="panel">
   <div class="crumbs">
     <button class="close" onclick={onClose} title={tr('common.close')}>×</button>
-    <span class="crumb" onclick={() => onNavigate('list:' + detail.task.listId)}>{detail.listName}</span>
+    <button type="button" class="crumb" onclick={() => onNavigate('list:' + detail.task.listId)}>{detail.listName}</button>
     {#each detail.breadcrumb as b}
       <span class="sep">/</span>
       <button class="crumb" onclick={() => onNavigate(b.id)}>{b.title}</button>
