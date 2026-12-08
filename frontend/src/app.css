@@ -129,7 +129,6 @@ html[data-density="spacious"] body { letter-spacing: .01em; }
 html[data-density="spacious"] .task-row,
 html[data-density="spacious"] .list-btn,
 html[data-density="spacious"] .nav-item { padding-top: 9px; padding-bottom: 9px; }
-html[data-density="spacious"] main { max-width: 640px; }
 
 /* Respect OS-level reduced motion: no transitions or animation */
 @media (prefers-reduced-motion: reduce) {
