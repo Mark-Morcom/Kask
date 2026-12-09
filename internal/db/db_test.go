@@ -77,6 +77,43 @@ func createLegacyDatabase(t *testing.T, path string, version int) {
 	}
 }
 
+func TestV7UpgradePreservesSessionAndTaskData(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "v7.db")
+	createLegacyDatabase(t, path, 7)
+	legacy, err := connect(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload := `{"version":2,"sidebar":{"visible":false,"width":240},"editors":[],"activeId":null,"closed":[]}`
+	if _, err := legacy.Exec(`UPDATE workspace_sessions SET payload=?,revision=3 WHERE workspace_id='everything'`, payload); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := legacy.Exec(`INSERT INTO tasks(list_id,title,description,created_at,updated_at) VALUES(1,'Keep task','Keep notes',1,1)`); err != nil {
+		t.Fatal(err)
+	}
+	legacy.Close()
+	upgraded, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer upgraded.Close()
+	var restored, notes string
+	var revision, history int
+	if err := upgraded.DB().QueryRow(`SELECT payload,revision FROM workspace_sessions WHERE workspace_id='everything'`).Scan(&restored, &revision); err != nil || restored != payload || revision != 3 {
+		t.Fatalf("session changed: %q %d %v", restored, revision, err)
+	}
+	if err := upgraded.DB().QueryRow(`SELECT description FROM tasks WHERE title='Keep task'`).Scan(&notes); err != nil || notes != "Keep notes" {
+		t.Fatalf("task changed: %q %v", notes, err)
+	}
+	if err := upgraded.DB().QueryRow(`SELECT COUNT(*) FROM workspace_session_history`).Scan(&history); err != nil || history != 0 {
+		t.Fatalf("history table: %d %v", history, err)
+	}
+	if !fileExists(path + ".pre-migration-backup") {
+		t.Fatal("v7 upgrade did not create its safety backup")
+	}
+	assertListName(t, upgraded.DB(), "legacy")
+}
+
 func assertListName(t *testing.T, d *sql.DB, want string) {
 	t.Helper()
 	var name string

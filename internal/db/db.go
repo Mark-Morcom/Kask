@@ -122,6 +122,16 @@ CREATE TABLE workspace_sessions (
 INSERT INTO workspaces(id,name) VALUES('everything','Everything');
 INSERT INTO workspace_sessions(workspace_id) VALUES('everything');
 `},
+	{8, "named environment session recovery", `
+CREATE UNIQUE INDEX workspaces_name_unique ON workspaces(name COLLATE NOCASE);
+CREATE TABLE workspace_session_history (
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    revision INTEGER NOT NULL,
+    payload TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY(workspace_id,revision)
+);
+`},
 }
 
 // DB wraps the sql.DB and serialises operations that swap the connection

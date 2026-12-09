@@ -42,6 +42,23 @@ async function saveDetail() {
   await pause()
 }
 function closeDetail() { click('.panel .close') }
+async function chooseEnvironment(id) {
+  const select = document.querySelector('[data-environment-switch]')
+  select.value = id
+  select.dispatchEvent(new Event('change', { bubbles: true }))
+  await pause()
+  await waitFor(() => foundationMock.activeEnvironment === id && select.value === id && !document.querySelector('.app').inert)
+}
+async function typeInput(selector, value) {
+  const input = await waitFor(() => document.querySelector(selector))
+  input.value = value
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await pause()
+  return input
+}
+function openEnvironments() {
+  if (!document.querySelector('#environment-manager')) click('[data-environment-manage]')
+}
 
 export async function runChecks() {
   const results = []
@@ -292,6 +309,179 @@ export async function runChecks() {
       click('#sidebar-toggle')
       await waitFor(() => document.querySelector('#context-sidebar'))
     })
+    await check('Named environments retain independent tabs, layout and unfinished input', async () => {
+      const taskCount = foundationMock.tasks.length
+      await typeInput('.capture-in', 'Everything environment draft')
+      openEnvironments()
+      await typeInput('[data-environment-name]', 'Personal')
+      click('[data-environment-create]')
+      const personal = await waitFor(() => foundationMock.environments.find(env => env.name === 'Personal'))
+      await waitFor(() => foundationMock.activeEnvironment === personal.id && !document.querySelector('.app').inert && document.querySelector('.home'))
+      assert(document.querySelectorAll('.tab').length === 1, 'New environment inherited source tabs')
+      assert(document.querySelector('.capture-in').value === '', 'New environment copied an unfinished submission')
+      await typeInput('.capture-in', 'Personal environment draft')
+      await navigate('Calendar', '.cal')
+      document.querySelectorAll('.cal-modes button')[1].click()
+      document.querySelectorAll('.cal-nav button')[2].click()
+      click('#sidebar-toggle')
+      await pause()
+      await chooseEnvironment('everything')
+      await waitFor(() => document.querySelector('.capture-in'))
+      assert(document.querySelector('.capture-in').value === 'Everything environment draft', 'Source environment lost capture input')
+      assert(document.querySelector('#context-sidebar'), 'Source environment lost layout')
+      await chooseEnvironment(personal.id)
+      await waitFor(() => document.querySelector('.cal'))
+      assert(document.querySelector('.cal-modes .sel').textContent === 'Week', 'Named environment lost Calendar mode')
+      assert(!document.querySelector('#context-sidebar'), 'Named environment lost hidden sidebar')
+      assert(foundationMock.tasks.length === taskCount, 'Switching environments changed task records')
+      await chooseEnvironment('everything')
+    })
+    await check('Environment switching waits for scoped writes and refuses failed persistence', async () => {
+      const personal = foundationMock.environments.find(env => env.name === 'Personal')
+      delete foundationMock.flags.releaseSave
+      foundationMock.flags.holdNextSave = true
+      await typeInput('.capture-in', 'Queued environment draft')
+      await waitFor(() => foundationMock.flags.releaseSave)
+      const select = document.querySelector('[data-environment-switch]')
+      select.value = personal.id
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+      await pause()
+      assert(foundationMock.activeEnvironment === 'everything', 'Environment changed before pending write completed')
+      foundationMock.flags.releaseSave()
+      await waitFor(() => foundationMock.activeEnvironment === personal.id && !document.querySelector('.app').inert)
+      const source = JSON.parse(foundationMock.environmentRecord('everything').payload)
+      assert(source.editors.some(editor => editor.context.home?.capture === 'Queued environment draft'), 'Queued write was lost or assigned to another environment')
+      assert(JSON.parse(foundationMock.record.payload).editors.some(editor => editor.context.home?.capture === 'Personal environment draft'), 'Source write replaced target state')
+      await chooseEnvironment('everything')
+      foundationMock.flags.failNextSave = true
+      await typeInput('.capture-in', 'Retry environment draft')
+      await waitFor(() => document.querySelector('.session-error'))
+      select.value = personal.id
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+      await pause()
+      await waitFor(() => select.value === 'everything' && !document.querySelector('.app').inert)
+      assert(foundationMock.activeEnvironment === 'everything', 'Failed persistence allowed switching')
+      assert(document.querySelector('.capture-in').value === 'Retry environment draft', 'Failed persistence discarded input')
+      click('[data-retry-session]')
+      await waitFor(() => !document.querySelector('.session-error') && savedEditor().context.home?.capture === 'Retry environment draft')
+      await chooseEnvironment(personal.id)
+      assert(JSON.parse(foundationMock.record.payload).editors.some(editor => editor.context.home?.capture === 'Personal environment draft'), 'Retry wrote into the wrong environment')
+      await chooseEnvironment('everything')
+    })
+    await check('Failed inspector saves block environment switching and selection survives a successful switch', async () => {
+      const personal = foundationMock.environments.find(env => env.name === 'Personal')
+      await navigate('All tasks', '.tasklist')
+      click('.tasklist .title')
+      foundationMock.flags.failUpdate = true
+      const field = await typeInput('.panel .desc', 'Keep the environment inspector draft')
+      field.dispatchEvent(new FocusEvent('blur'))
+      await waitFor(() => document.querySelector('.panel')?.textContent.includes('Simulated save failure'))
+      const select = document.querySelector('[data-environment-switch]')
+      select.value = personal.id
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+      await pause()
+      await waitFor(() => select.value === 'everything' && !document.querySelector('.app').inert)
+      assert(foundationMock.activeEnvironment === 'everything', 'Failed inspector save allowed environment switch')
+      assert(document.querySelector('.panel .desc').value === 'Keep the environment inspector draft', 'Inspector input was lost')
+      foundationMock.flags.failUpdate = false
+      await chooseEnvironment(personal.id)
+      await chooseEnvironment('everything')
+      await waitFor(() => document.querySelector('.panel .desc'))
+      assert(document.querySelector('.panel .desc').value === 'Keep the environment inspector draft', 'Inspector selection or saved notes were not restored')
+      closeDetail()
+      await waitFor(() => !document.querySelector('.panel'))
+      await navigate('Home', '.home')
+    })
+    await check('Failed environment activation leaves the current environment usable', async () => {
+      const personal = foundationMock.environments.find(env => env.name === 'Personal')
+      const before = document.querySelectorAll('.tab').length
+      foundationMock.flags.failActivation = true
+      const select = document.querySelector('[data-environment-switch]')
+      select.value = personal.id
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+      await pause()
+      await waitFor(() => select.value === 'everything' && !document.querySelector('.app').inert)
+      assert(foundationMock.activeEnvironment === 'everything', 'Failed activation changed active preference')
+      assert(document.querySelectorAll('.tab').length === before && document.querySelector('.capture-in').value === 'Retry environment draft', 'Failed activation replaced local state')
+      foundationMock.flags.failActivation = false
+      await chooseEnvironment(personal.id)
+      await chooseEnvironment('everything')
+    })
+    await check('Save-as preserves unsaved work without overwriting a conflicting source', async () => {
+      foundationMock.corruptEnvironment('everything')
+      await typeInput('.capture-in', 'Recovered without overwriting')
+      await waitFor(() => document.querySelector('.session-error'))
+      const previous = foundationMock.environmentHistory('everything')[0]
+      assert(previous, 'No source recovery snapshot available')
+      openEnvironments()
+      await typeInput('[data-environment-name]', 'Rescued layout')
+      click('[data-environment-save-as]')
+      const rescued = await waitFor(() => foundationMock.environments.find(env => env.name === 'Rescued layout'))
+      await waitFor(() => foundationMock.activeEnvironment === rescued.id && !document.querySelector('.app').inert)
+      assert(document.querySelector('.capture-in').value === 'Recovered without overwriting', 'Save-as lost the unfinished input')
+      assert(foundationMock.environmentRecord('everything').payload === '{invalid', 'Save-as overwrote conflicting source state')
+      openEnvironments()
+      await waitFor(() => document.querySelector('[data-environment-history="everything"]'))
+      click('[data-environment-history="everything"]')
+      await waitFor(() => document.querySelector('[data-environment-recover="' + previous.revision + '"]'))
+      const originalConfirm = window.confirm
+      try {
+        window.confirm = () => true
+        click('[data-environment-recover="' + previous.revision + '"]')
+        await waitFor(() => foundationMock.environmentRecord('everything').payload === previous.payload && !document.querySelector('.app').inert)
+      } finally { window.confirm = originalConfirm }
+      await pause()
+      await chooseEnvironment('everything')
+      assert(document.querySelector('.capture-in').value === 'Retry environment draft', 'Source recovery restored the wrong working state')
+    })
+    await check('Environment rename and previous-layout recovery preserve shared task data', async () => {
+      const personal = foundationMock.environments.find(env => env.name === 'Personal')
+      const taskCount = foundationMock.tasks.length
+      openEnvironments()
+      const input = await typeInput('#environment-' + personal.id, 'Personal space')
+      ;[...input.closest('li').querySelectorAll('button')].find(button => button.textContent === 'Rename').click()
+      await waitFor(() => foundationMock.environments.find(env => env.id === personal.id)?.name === 'Personal space')
+      await pause()
+      foundationMock.corruptEnvironment(personal.id)
+      const select = document.querySelector('[data-environment-switch]')
+      select.value = personal.id
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+      await pause()
+      await waitFor(() => select.value === 'everything' && !document.querySelector('.app').inert)
+      assert(foundationMock.activeEnvironment === 'everything' && document.querySelector('.capture-in'), 'Malformed target replaced the current editor')
+      const snapshot = foundationMock.environmentHistory(personal.id)[0]
+      assert(snapshot, 'No previous valid layout retained')
+      click('[data-environment-history="' + personal.id + '"]')
+      await waitFor(() => document.querySelector('[data-environment-recover="' + snapshot.revision + '"]'))
+      const originalConfirm = window.confirm
+      try {
+        window.confirm = () => true
+        click('[data-environment-recover="' + snapshot.revision + '"]')
+        await waitFor(() => foundationMock.environmentRecord(personal.id).payload === snapshot.payload && !document.querySelector('.app').inert)
+      } finally { window.confirm = originalConfirm }
+      await pause()
+      await chooseEnvironment(personal.id)
+      assert(document.querySelector('.tab[aria-selected="true"]').id === 'tab-' + JSON.parse(snapshot.payload).activeId, 'Recovery did not restore the selected instance')
+      assert(foundationMock.tasks.length === taskCount, 'Layout recovery changed tasks')
+      await chooseEnvironment('everything')
+    })
+    await check('Deleting an inactive environment removes only its saved working state', async () => {
+      const personal = foundationMock.environments.find(env => env.name === 'Personal space')
+      const taskCount = foundationMock.tasks.length
+      openEnvironments()
+      const protectedDelete = await waitFor(() => document.querySelector('[data-environment-delete="everything"]'))
+      assert(protectedDelete.disabled, 'Everything deletion is offered')
+      const originalConfirm = window.confirm
+      try {
+        window.confirm = () => true
+        click('[data-environment-delete="' + personal.id + '"]')
+        await waitFor(() => !foundationMock.environments.some(env => env.id === personal.id))
+      } finally { window.confirm = originalConfirm }
+      assert(foundationMock.tasks.length === taskCount, 'Deleting an environment deleted tasks')
+      assert(document.querySelector('.capture-in').value === 'Retry environment draft', 'Deletion changed the active environment')
+      click('[data-environment-manage]')
+      await pause()
+    })
     await check('A fresh app restores active editor and hidden sidebar', async () => {
       await navigate('Calendar', '.cal')
       click('#sidebar-toggle')
@@ -347,8 +537,9 @@ export async function runChecks() {
         }
         await waitFor(() => JSON.parse(frame.contentWindow.foundationMock.record.payload).editors.length === 0)
         assert(frame.contentWindow.foundationMock.tasks.length === count, 'Closing tabs changed task records')
+        const previousDocument = frame.contentDocument
         frame.src = '/?restore-check=1&empty=1'
-        await waitFor(() => frame.contentDocument?.querySelector('.empty-workspace')?.textContent.includes('No views open'))
+        await waitFor(() => frame.contentDocument !== previousDocument && frame.contentDocument?.querySelector('.empty-workspace')?.textContent.includes('No views open'))
         assert(!frame.contentDocument.querySelector('.tab') && !frame.contentDocument.querySelector('.home'), 'Restart forcibly reopened Home')
         frame.contentDocument.querySelectorAll('.tab-tool')[1].click()
         await waitFor(() => frame.contentDocument.querySelector('.tab[aria-selected="true"]'))
@@ -375,6 +566,48 @@ export async function runChecks() {
         await pause()
         doc.getElementById(first).click()
         await waitFor(() => doc.getElementById(first).getAttribute('aria-selected') === 'true' && doc.querySelector('.board')?.scrollLeft === 60)
+      } finally { frame.remove() }
+    })
+    await check('A fresh app restores the selected named environment without mounting its inactive views', async () => {
+      const frame = document.createElement('iframe')
+      frame.src = '/?restore-check=1&named-restart=1'
+      frame.style.width = '640px'
+      frame.style.height = '480px'
+      document.body.append(frame)
+      let id
+      try {
+        await waitFor(() => frame.contentDocument?.querySelector('#main-editor[data-editor-kind]'))
+        let doc = frame.contentDocument
+        doc.querySelector('[data-environment-manage]').click()
+        const name = await waitFor(() => doc.querySelector('[data-environment-name]'))
+        name.value = 'Restart environment'
+        name.dispatchEvent(new frame.contentWindow.Event('input', { bubbles: true }))
+        await pause()
+        doc.querySelector('[data-environment-create]').click()
+        id = await waitFor(() => frame.contentWindow.foundationMock.environments.find(env => env.name === 'Restart environment')?.id)
+        await waitFor(() => frame.contentWindow.foundationMock.activeEnvironment === id && !doc.querySelector('.app').inert && doc.querySelector('.capture-in'))
+        const capture = doc.querySelector('.capture-in')
+        capture.value = 'Restart environment draft'
+        capture.dispatchEvent(new frame.contentWindow.Event('input', { bubbles: true }))
+        await pause()
+        doc.querySelector('[data-activity="calendar"]').click()
+        await waitFor(() => doc.querySelector('.cal'))
+        doc.querySelectorAll('.cal-modes button')[2].click()
+        doc.querySelector('#sidebar-toggle').click()
+        await waitFor(() => {
+          const saved = JSON.parse(frame.contentWindow.foundationMock.record.payload)
+          return !saved.sidebar.visible && saved.editors.find(editor => editor.id === saved.activeId)?.context.calendar?.mode === 'day'
+        })
+        const previousDocument = doc
+        frame.src = '/?restore-check=1&named-restart=2'
+        await waitFor(() => frame.contentDocument !== previousDocument && frame.contentDocument?.querySelector('.cal-modes .sel')?.textContent === 'Day')
+        doc = frame.contentDocument
+        assert(doc.querySelector('[data-environment-switch]').value === id, 'Named environment preference was not restored')
+        assert(!doc.querySelector('#context-sidebar'), 'Named environment layout was not restored')
+        assert(!frame.contentWindow.foundationMock.calls.Home, 'Inactive named Home loaded eagerly')
+        assert(doc.querySelectorAll('.tab').length === 2, 'Named environment inherited another environment’s tabs')
+        doc.querySelector('[data-activity="home"]').click()
+        await waitFor(() => doc.querySelector('.capture-in')?.value === 'Restart environment draft')
       } finally { frame.remove() }
     })
   } catch (error) {

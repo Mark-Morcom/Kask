@@ -4,7 +4,7 @@ const pending = new Set()
 export function trackService(service) {
   return Object.fromEntries(Object.entries(service).map(([name, call]) => [name, (...args) => {
     const promise = Promise.resolve().then(() => call(...args))
-    if (!['SaveWorkspaceSession', 'WorkspaceSession'].includes(name)) {
+    if (!['SaveWorkspaceSession', 'WorkspaceSession', 'SaveEnvironmentSession', 'EnvironmentSession'].includes(name)) {
       pending.add(promise)
       promise.then(() => pending.delete(promise), () => pending.delete(promise))
     }

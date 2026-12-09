@@ -12,17 +12,92 @@ const copy = value => structuredClone(value)
 const calls = {}
 const settings = { capacity: 'normal', language: 'en', last_view: 'home' }
 const sessionKey = 'thoughtcompass-foundation-session'
-if (!new URLSearchParams(location.search).has('restore-check')) sessionStorage.removeItem(sessionKey)
+const environmentsKey = sessionKey + '-environments'
+if (!new URLSearchParams(location.search).has('restore-check')) {
+  sessionStorage.removeItem(sessionKey)
+  sessionStorage.removeItem(environmentsKey)
+}
 const readRecord = () => JSON.parse(sessionStorage.getItem(sessionKey) || '{"payload":"","revision":0}')
+const readEnvironments = () => JSON.parse(sessionStorage.getItem(environmentsKey) || '{"active":"everything","environments":[{"id":"everything","name":"Everything"}],"records":{},"history":{}}')
+const writeEnvironments = state => sessionStorage.setItem(environmentsKey, JSON.stringify(state))
+const environmentRecord = id => {
+  const state = readEnvironments()
+  if (!state.environments.some(env => env.id === id)) throw new Error('Unknown environment')
+  return id === 'everything' ? readRecord() : state.records[id]
+}
 const flags = {}
 const api = {
-  WorkspaceSession: () => readRecord(),
-  SaveWorkspaceSession: (payload, revision) => {
+  WorkspaceSession: () => environmentRecord('everything'),
+  SaveWorkspaceSession: (payload, revision) => api.SaveEnvironmentSession('everything', payload, revision),
+  Environments: () => readEnvironments().environments.map(env => ({ ...env, revision: environmentRecord(env.id).revision })),
+  ActiveEnvironment: () => readEnvironments().active,
+  EnvironmentSession: id => copy(environmentRecord(id)),
+  CreateEnvironment: name => {
+    const state = readEnvironments()
+    name = name.trim()
+    if (!name || state.environments.some(env => env.name.toLowerCase() === name.toLowerCase())) throw new Error('Invalid or duplicate environment name')
+    const env = { id: 'env-' + crypto.randomUUID(), name, revision: 0 }
+    state.environments.push(env)
+    state.records[env.id] = { payload: '', revision: 0 }
+    writeEnvironments(state)
+    return copy(env)
+  },
+  CreateEnvironmentFromSession: (name, payload) => {
+    JSON.parse(payload)
+    const env = api.CreateEnvironment(name)
+    const state = readEnvironments()
+    state.records[env.id] = { payload, revision: 1 }
+    writeEnvironments(state)
+    return { ...env, revision: 1 }
+  },
+  RenameEnvironment: (id, previousName, name) => {
+    const state = readEnvironments()
+    const env = state.environments.find(env => env.id === id && env.name === previousName)
+    if (!env || id === 'everything') throw new Error('Invalid environment rename')
+    env.name = name.trim()
+    writeEnvironments(state)
+  },
+  ActivateEnvironment: (id, revision) => {
+    if (flags.failActivation) throw new Error('Simulated environment activation failure')
+    if (environmentRecord(id).revision !== revision) throw new Error('Stale environment activation')
+    const state = readEnvironments()
+    state.active = id
+    writeEnvironments(state)
+  },
+  DeleteEnvironment: (id, revision) => {
+    const state = readEnvironments()
+    if (id === 'everything' || state.active === id || environmentRecord(id).revision !== revision) throw new Error('Invalid environment deletion')
+    state.environments = state.environments.filter(env => env.id !== id)
+    delete state.records[id]
+    delete state.history[id]
+    writeEnvironments(state)
+  },
+  SaveEnvironmentSession: async (id, payload, revision) => {
+    if (flags.holdNextSave) {
+      flags.holdNextSave = false
+      await new Promise(resolve => { flags.releaseSave = resolve })
+    }
     if (flags.failNextSave) { flags.failNextSave = false; throw new Error('Test write failure') }
-    const current = readRecord()
+    const current = environmentRecord(id)
     if (current.revision !== revision) throw new Error('Stale test session')
-    sessionStorage.setItem(sessionKey, JSON.stringify({ payload, revision: revision + 1 }))
+    const state = readEnvironments()
+    if (current.payload && current.payload !== payload) {
+      try {
+        JSON.parse(current.payload)
+        state.history[id] = [{ ...current, updatedAt: now }, ...(state.history[id] || [])].slice(0, 5)
+      } catch {}
+    }
+    const record = { payload, revision: revision + 1 }
+    if (id === 'everything') sessionStorage.setItem(sessionKey, JSON.stringify(record))
+    else state.records[id] = record
+    writeEnvironments(state)
     return revision + 1
+  },
+  EnvironmentHistory: id => copy(readEnvironments().history[id] || []),
+  RestoreEnvironmentSession: (id, historyRevision, revision) => {
+    const snapshot = readEnvironments().history[id]?.find(snapshot => snapshot.revision === historyRevision)
+    if (!snapshot) throw new Error('Missing previous layout')
+    return api.SaveEnvironmentSession(id, snapshot.payload, revision)
   },
   Lists: () => copy(lists),
   Settings: () => copy(settings),
@@ -71,4 +146,15 @@ export const TaskService = trackService(Object.fromEntries(Object.entries(api).m
 export const BackupService = { DatabasePath: async () => 'test.db' }
 export const NotificationService = {}
 export function SetThemeMode() {}
-globalThis.foundationMock = { calls, tasks, flags, get record() { return readRecord() } }
+globalThis.foundationMock = { calls, tasks, flags,
+  get record() { return environmentRecord(readEnvironments().active) },
+  get environments() { return api.Environments() },
+  get activeEnvironment() { return readEnvironments().active },
+  environmentHistory: id => api.EnvironmentHistory(id),
+  environmentRecord,
+  corruptEnvironment(id) {
+    const record = { ...environmentRecord(id), payload: '{invalid', revision: environmentRecord(id).revision + 1 }
+    if (id === 'everything') sessionStorage.setItem(sessionKey, JSON.stringify(record))
+    else { const state = readEnvironments(); state.records[id] = record; writeEnvironments(state) }
+  },
+}

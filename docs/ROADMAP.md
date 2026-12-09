@@ -5,17 +5,17 @@ Each milestone is a shippable `0.x.0` version; patches become `0.x.y`.
 
 ## Workspace evolution — rolling check (2026-12-09)
 
-Current source milestone: **0.16.0 — stateful tabs**.
-The activity rail and contextual sidebar now host independent editor instances in
-one tab group. Everything remains the default shared-data workspace. Named working
-environments, organisational scopes, split editors and AI remain unimplemented.
+Current source milestone: **0.17.0 — named working environments**.
+Named environments each remember their tabs, active editor and layout. Everything
+remains the protected default. All environments still share the same task database;
+organisational scopes, split editors and AI remain unimplemented.
 
 | Milestone | Status | Scope |
 |---|---|---|
 | 0.14 Foundations | Implemented and verified | Required migration backups, staged restore/migration, schema compatibility checks, task-ID navigation, refresh without view destruction |
 | 0.15 Shell | Implemented and verified | Activity bar, contextual/collapsible sidebar, editor host, one group, default Everything workspace |
 | 0.16 Tabs | Implemented and verified | Independent instances, ordering/close/reopen, per-editor context and draft restoration, active-only mounting, save boundaries |
-| 0.17 Named environments | Pending | Workspace CRUD, per-workspace sessions, safe switching and recovery |
+| 0.17 Named environments | Implemented and verified | Create/rename/delete environments, scoped sessions, safe switching, recovery history and save-as |
 | 0.18 Organisational scope | Pending | Overlapping list/project-subtree membership; consistent scoped queries and capture destinations |
 | 0.19 Acceptance | Pending | Keyboard, screen reader, narrow/wide layout, localisation, performance and package testing |
 
@@ -70,9 +70,32 @@ environments, organisational scopes, split editors and AI remain unimplemented.
 - Session v2 requires this version to restore tabs/drafts; 0.15 cannot read it.
   Prefer forward fixes rather than resetting layouts through an older binary.
 
-### Still to do after 0.16
-- 0.17: named environments, management UI, richer session recovery/history and
-  workspace switching. Everything is the only workspace currently used by the UI.
+### 0.17 completed
+
+- Header selector and management controls create, rename and delete saved working
+  environments. Everything cannot be renamed or deleted; switch away from another
+  environment before deleting it. Deletion explicitly confirms removal of its tabs,
+  unfinished input and layout history, never task/list records.
+- Each environment has its own revision-checked session. Switching drains pending
+  operations and writes before replacing the active editor. Failed inspector saves,
+  failed session persistence, malformed target snapshots and failed activation
+  preserve the current usable environment. Failed target loading restores the
+  source editor state. The selected environment survives restart.
+- Create-and-open starts with Home; Save current layout as new explicitly copies
+  tabs and unfinished input into an atomically created session without overwriting
+  conflicting source state. It can preserve local work when ordinary saving fails.
+- Previous layouts exposes the last five distinct valid snapshots per environment.
+  Explicit recovery keeps revision numbers monotonic and changes no task records.
+  This bounded recent history is not a substitute for full database backups.
+- Schema v8 adds session history and unique environment names. The v7 upgrade
+  requires its safety backup and preserves task notes and existing session payloads.
+  Existing 0.16 binaries reject schema v8; do not downgrade the binary against this
+  database. New and old session formats remain readable by 0.17.
+- Limits: 32 environments, 80-character unique names; existing per-session/tab limits
+  remain unchanged. Only the active environment/editor mounts. Preferences,
+  capacity, reminders, undo and Focus Mode remain global. Bindings regenerated.
+
+### Still to do after 0.17
 - 0.18: list/project-subtree membership and consistent scoped queries/capture.
   Projects will reference selected existing task subtrees rather than duplicate
   tasks. Split-editor controls and AI functionality remain deferred.
@@ -123,11 +146,19 @@ environments, organisational scopes, split editors and AI remain unimplemented.
   Go build and Flatpak builder/bundle commands; repairing the task configuration
   remains outstanding. Flatpak debugedit also warns about Go DWARF line metadata;
   packaging succeeds, but debug-symbol tooling remains a follow-up.
+- 0.17 verification: 68 top-level backend tests and eleven validation subtests,
+  race checks/vet, fourteen frontend tests and twenty-nine browser checks pass.
+  New checks cover environment isolation, scoped pending writes, failed inspector
+  saves/persistence/activation, save-as conflicts, rename/delete, previous-layout
+  recovery, selected-environment restart, bounded history and the v7 upgrade.
+  Frontend, Go and Flatpak builds pass; installed Flatpak metadata confirms 0.17.0.
+  Packaging retains the existing debugedit warnings; the release Taskfile issue
+  still requires equivalent direct build/package commands.
 - Backend: `go test ./internal/...`; race/vet: `go test -race ./internal/...`
   and `go vet ./internal/...`.
 - Frontend: `cd frontend && npm test && npm run build`.
 - Browser regressions: `cd frontend && npm run test:ui`, then open the displayed
-  local address. Twenty-one automatic checks publish `window.foundationResults` and an
+  local address. Twenty-nine automatic checks publish `window.foundationResults` and an
   on-page report. These exercise the real Svelte shell/components with test-only
   service aliases. They are not a substitute for native Wails/WebKit acceptance.
 - No backend exports changed, so binding regeneration is not required for 0.14.

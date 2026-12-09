@@ -14,6 +14,9 @@
   </description>
   <launchable type="desktop-id">com.guavatree.thoughtcompass.desktop</launchable>
   <releases>
+    <release version="0.17.0" date="2026-12-09">
+      <description><p>Add named working environments with independent saved tabs, editor context and layout. Coordinate switching with pending work, protect the default Everything environment, provide previous-layout recovery and atomic save-as for conflicting local state. All environments continue to share task records. Add bounded session history with a safety-backed schema upgrade.</p></description>
+    </release>
     <release version="0.16.0" date="2026-12-09">
       <description><p>Add stateful tabs with independent editor instances, keyboard and pointer ordering, close/reopen history, per-view context and unfinished-input restoration. Load only the active editor, coordinate navigation with pending operations, retain failed inspector saves, and offer layout-save retry without discarding tabs. Upgrade session payloads to version 2 without changing task records or task-engine rules.</p></description>
     </release>

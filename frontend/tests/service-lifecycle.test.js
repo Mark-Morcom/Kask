@@ -29,8 +29,8 @@ test('failed calls retain rejection semantics without permanently blocking navig
 
 test('session writes do not deadlock editor deactivation', async () => {
   const save = deferred()
-  const service = trackService({ SaveWorkspaceSession: () => save.promise })
-  const work = service.SaveWorkspaceSession()
+  const service = trackService({ SaveWorkspaceSession: () => save.promise, SaveEnvironmentSession: () => save.promise })
+  const work = Promise.all([service.SaveWorkspaceSession(), service.SaveEnvironmentSession('personal', '{}', 0)])
   await awaitServiceIdle()
   save.resolve()
   await work

@@ -64,6 +64,35 @@ func (s *TaskService) WorkspaceSession() (tasks.WorkspaceSession, error) {
 func (s *TaskService) SaveWorkspaceSession(payload string, revision int64) (int64, error) {
 	return s.svc.SaveWorkspaceSession(payload, revision)
 }
+func (s *TaskService) Environments() ([]tasks.Environment, error) { return s.svc.Environments() }
+func (s *TaskService) ActiveEnvironment() (string, error)         { return s.svc.ActiveEnvironment() }
+func (s *TaskService) CreateEnvironment(name string) (tasks.Environment, error) {
+	return s.svc.CreateEnvironment(name)
+}
+func (s *TaskService) CreateEnvironmentFromSession(name, payload string) (tasks.Environment, error) {
+	return s.svc.CreateEnvironmentFromSession(name, payload)
+}
+func (s *TaskService) RenameEnvironment(id, previousName, name string) error {
+	return s.svc.RenameEnvironment(id, previousName, name)
+}
+func (s *TaskService) ActivateEnvironment(id string, revision int64) error {
+	return s.svc.ActivateEnvironment(id, revision)
+}
+func (s *TaskService) DeleteEnvironment(id string, revision int64) error {
+	return s.svc.DeleteEnvironment(id, revision)
+}
+func (s *TaskService) EnvironmentSession(id string) (tasks.WorkspaceSession, error) {
+	return s.svc.EnvironmentSession(id)
+}
+func (s *TaskService) SaveEnvironmentSession(id, payload string, revision int64) (int64, error) {
+	return s.svc.SaveEnvironmentSession(id, payload, revision)
+}
+func (s *TaskService) EnvironmentHistory(id string) ([]tasks.EnvironmentSnapshot, error) {
+	return s.svc.EnvironmentHistory(id)
+}
+func (s *TaskService) RestoreEnvironmentSession(id string, historyRevision, revision int64) (int64, error) {
+	return s.svc.RestoreEnvironmentSession(id, historyRevision, revision)
+}
 
 // SetThemeMode adjusts the native window background to match the UI theme.
 func (s *TaskService) SetThemeMode(dark bool) {

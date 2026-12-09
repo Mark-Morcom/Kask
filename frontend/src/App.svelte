@@ -9,6 +9,7 @@
   import { activityFor } from './lib/shell-state.js'
   import { newEditor, parseEditorSession, closeEditor, moveEditor, hasEditorDraft, duplicateContext } from './lib/editor-state.js'
   import TabStrip from './lib/TabStrip.svelte'
+  import EnvironmentControls from './lib/EnvironmentControls.svelte'
   import { awaitServiceIdle } from './lib/service-lifecycle.js'
   import { onMount, tick } from 'svelte'
   import { t as tr, setLocale, locales } from './i18n/index.svelte.js'
@@ -31,7 +32,10 @@
   let sessionRevision = 0
   let saveQueue = Promise.resolve()
   let saveQueued = false
-  let latestPayload = ''
+  let latestSave = null
+  let environmentId = $state('everything')
+  let environments = $state([])
+  let environmentBusy = $state(false)
   let sessionLoadFailed = false
   const activity = $derived(activityFor(view, timelineMode))
   let focusMode = $state(false)
@@ -110,7 +114,7 @@
   // Keyboard: Escape backs out of whatever is open; single letters
   // switch views when not typing in a field.
   function onKey(e) {
-    if (!sessionReady) return
+    if (!sessionReady || environmentBusy) return
     if (focusMode) {
       if (e.key === 'Escape' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'w')) { e.preventDefault(); exitFocus() }
       return
@@ -239,18 +243,18 @@
     activeEditor.mode = timelineMode
     activeEditor.context = currentContext()
   }
-  async function prepareNavigation() {
-    if (navigationBusy || !sessionReady) return false
+  async function prepareNavigation(environmentTransition = false) {
+    if (navigationBusy || !sessionReady || (environmentBusy && !environmentTransition)) return false
     navigationBusy = true
     try {
       if (inspector && !await inspector.prepareToLeave(true)) return false
       await awaitServiceIdle()
       captureActive()
-      detailID = null
+      if (!environmentTransition) detailID = null
       return true
     } finally { navigationBusy = false }
   }
-  async function activateEditor(id, prepared = false) {
+  async function activateEditor(id, prepared = false, loadData = true) {
     if (id === activeId && !prepared) return true
     const editor = editors.find(e => e.id === id)
     if (!editor || (!prepared && !await prepareNavigation())) return false
@@ -266,7 +270,8 @@
     query = context.query ?? ''
     newListName = context.newListName ?? ''
     addingList = context.addingList ?? false
-    await loadView(editor.kind === 'gantt' && editor.mode === 'activity' ? 'activity' : editor.kind)
+    if (loadData) await loadView(editor.kind === 'gantt' && editor.mode === 'activity' ? 'activity' : editor.kind)
+    else view = editor.kind
     await tick()
     const main = document.getElementById('main-editor')
     if (main) { main.scrollTop = context.scrollTop || 0; main.scrollLeft = context.scrollLeft || 0 }
@@ -306,7 +311,7 @@
     return base + (matching.length > 1 ? ` · ${matching.findIndex(e => e.id === editor.id) + 1}` : '')
   }
   async function closeTab(id) {
-    if (!sessionReady) return
+    if (!sessionReady || environmentBusy) return
     if (closedEditors.length >= 10 && hasEditorDraft(closedEditors[9].context) && !window.confirm(tr('tabs.evictDraft'))) return
     const closingActive = id === activeId
     if (closingActive && !await prepareNavigation()) return
@@ -434,6 +439,149 @@
     refresh()
   }
 
+  function sessionSnapshot() {
+    return JSON.stringify({ version: 2, sidebar: { visible: sidebarVisible, width: sidebarWidth }, activeId,
+      editors: editors.map(editor => editor.id === activeId ? { ...editor, mode: timelineMode, context: currentContext() } : editor), closed: closedEditors })
+  }
+
+  async function applySession(state, loadData = true) {
+    detailID = null
+    selectedListID = null
+    boardScope = null
+    boardStack = []
+    query = ''
+    newListName = ''
+    addingList = false
+    view = 'home'
+    timelineMode = 'planned'
+    if (state) {
+      sidebarVisible = state.sidebar.visible
+      sidebarWidth = state.sidebar.width
+      editors = state.editors
+      closedEditors = state.closed
+      activeId = state.activeId
+      if (activeId) await activateEditor(activeId, true, loadData)
+    } else {
+      sidebarVisible = true
+      sidebarWidth = 240
+      const previous = environmentId === 'everything' ? appSettings.last_view : 'home'
+      const l = lists.find(x => String(x.id) === appSettings.last_list)
+      const kind = previous === 'list' && l ? 'list' : ['home', 'dashboard', 'all', 'today', 'completed', 'search', 'settings', 'board', 'calendar', 'gantt'].includes(previous) ? previous : 'home'
+      const editor = newEditor(kind, kind === 'list' ? l.id : 0)
+      editors = [editor]
+      closedEditors = []
+      activeId = editor.id
+      await activateEditor(editor.id, true, loadData) // activateEditor() also loads the view's data
+    }
+  }
+
+  async function environmentOperation(action) {
+    if (environmentBusy || !sessionReady) throw new Error(tr('env.busy'))
+    environmentBusy = true
+    try { return await action() }
+    catch (e) {
+      detailID = activeEditor?.context.inspector?.taskId ?? activeEditor?.context.detailID ?? detailID
+      throw e
+    } finally { environmentBusy = false }
+  }
+
+  async function flushEnvironment() {
+    if (!await prepareNavigation(true)) throw new Error(tr('env.saveFirst'))
+    await tick()
+    await saveQueue
+    if (sessionBlocked) throw new Error(tr('env.saveFirst'))
+  }
+
+  async function transitionEnvironment(id, prepared = false) {
+    if (id === environmentId) return
+    const record = await TaskService.EnvironmentSession(id)
+    let state = null
+    try { if (record.payload) state = parseEditorSession(record.payload) }
+    catch { throw new Error(tr('env.invalidLayout')) }
+    if (!prepared) await flushEnvironment()
+    const previous = { id: environmentId, revision: sessionRevision, state: parseEditorSession(sessionSnapshot()) }
+    await TaskService.ActivateEnvironment(id, record.revision)
+    sessionReady = false
+    try {
+      environmentId = id
+      sessionRevision = record.revision
+      sessionBlocked = false
+      sessionLoadFailed = false
+      sessionError = ''
+      await applySession(state)
+    } catch (e) {
+      environmentId = previous.id
+      sessionRevision = previous.revision
+      try { await TaskService.ActivateEnvironment(previous.id, previous.revision) }
+      catch { sessionBlocked = true; sessionError = tr('shell.sessionError') }
+      await applySession(previous.state, false)
+      throw e
+    } finally { sessionReady = true }
+    environments = await TaskService.Environments()
+  }
+
+  async function switchEnvironment(id) {
+    return environmentOperation(() => transitionEnvironment(id))
+  }
+
+  async function createEnvironment(name) {
+    return environmentOperation(async () => {
+      await flushEnvironment()
+      const created = await TaskService.CreateEnvironment(name)
+      environments = await TaskService.Environments()
+      await transitionEnvironment(created.id, true)
+    })
+  }
+
+  async function saveEnvironmentAs(name) {
+    return environmentOperation(async () => {
+      await awaitServiceIdle()
+      await saveQueue
+      captureActive()
+      await tick()
+      await saveQueue
+      const payload = sessionSnapshot()
+      parseEditorSession(payload)
+      const created = await TaskService.CreateEnvironmentFromSession(name, payload)
+      environments = await TaskService.Environments()
+      await transitionEnvironment(created.id, true)
+    })
+  }
+
+  async function renameEnvironment(env, name) {
+    await TaskService.RenameEnvironment(env.id, env.name, name)
+    environments = await TaskService.Environments()
+  }
+
+  async function deleteEnvironment(env) {
+    await TaskService.DeleteEnvironment(env.id, env.revision)
+    environments = await TaskService.Environments()
+  }
+
+  async function recoverEnvironment(id, snapshot) {
+    parseEditorSession(snapshot.payload)
+    return environmentOperation(async () => {
+      if (id === environmentId) {
+        if (!await prepareNavigation(true)) throw new Error(tr('env.saveFirst'))
+        await tick()
+        await saveQueue
+      }
+      const current = await TaskService.EnvironmentSession(id)
+      await TaskService.RestoreEnvironmentSession(id, snapshot.revision, current.revision)
+      if (id === environmentId) {
+        const restored = await TaskService.EnvironmentSession(id)
+        sessionReady = false
+        sessionRevision = restored.revision
+        sessionBlocked = false
+        sessionLoadFailed = false
+        sessionError = ''
+        try { await applySession(parseEditorSession(restored.payload)) }
+        finally { sessionReady = true }
+      }
+      environments = await TaskService.Environments()
+    })
+  }
+
   // Continuity: reopen where the user left off (only on first load).
   async function initialiseShell() {
     sessionReady = false
@@ -441,9 +589,11 @@
     sessionError = ''
     sessionLoadFailed = false
     await Promise.all([refreshLists(), loadSettings()])
+    environments = await TaskService.Environments()
+    environmentId = await TaskService.ActiveEnvironment()
     let state = null
     try {
-      const record = await TaskService.WorkspaceSession()
+      const record = await TaskService.EnvironmentSession(environmentId)
       sessionRevision = record.revision
       if (record.payload) state = parseEditorSession(record.payload)
     } catch {
@@ -451,27 +601,12 @@
       sessionBlocked = true
       sessionError = tr('shell.sessionError')
     }
-    if (state) {
-      sidebarVisible = state.sidebar.visible
-      sidebarWidth = state.sidebar.width
-      editors = state.editors
-      closedEditors = state.closed
-      activeId = state.activeId
-      if (activeId) await activateEditor(activeId, true)
-    } else {
-      const previous = appSettings.last_view
-      const l = lists.find(x => String(x.id) === appSettings.last_list)
-      const kind = previous === 'list' && l ? 'list' : ['home', 'dashboard', 'all', 'today', 'completed', 'search', 'settings', 'board', 'calendar', 'gantt'].includes(previous) ? previous : 'home'
-      const editor = newEditor(kind, kind === 'list' ? l.id : 0)
-      editors = [editor]
-      closedEditors = []
-      activeId = editor.id
-      await activateEditor(editor.id, true) // activateEditor() also loads the view's data
-    }
+    await applySession(state)
     sessionReady = true
   }
 
   function toggleSidebar() {
+    if (environmentBusy) return
     sidebarVisible = !sidebarVisible
     if (!sidebarVisible && document.activeElement?.closest('#context-sidebar')) document.getElementById('sidebar-toggle')?.focus()
   }
@@ -479,7 +614,7 @@
   async function retrySession() {
     try {
       await saveQueue
-      const record = await TaskService.WorkspaceSession()
+      const record = await TaskService.EnvironmentSession(environmentId)
       if ((sessionLoadFailed || record.revision !== sessionRevision) && !window.confirm(tr('tabs.replaceSession'))) return
       sessionRevision = record.revision
       sessionLoadFailed = false
@@ -493,7 +628,7 @@
     if ([...editors, ...closedEditors].some(editor => hasEditorDraft(editor.context)) && !window.confirm(tr('tabs.resetDrafts'))) return
     try {
       await saveQueue
-      const record = await TaskService.WorkspaceSession()
+      const record = await TaskService.EnvironmentSession(environmentId)
       sessionRevision = record.revision
       sessionBlocked = false
       sessionError = ''
@@ -515,16 +650,17 @@
 
   $effect(() => {
     if (!sessionReady || sessionBlocked) return
-    const payload = JSON.stringify({ version: 2, sidebar: { visible: sidebarVisible, width: sidebarWidth }, activeId,
-      editors: editors.map(editor => editor.id === activeId ? { ...editor, mode: timelineMode, context: currentContext() } : editor), closed: closedEditors })
-    latestPayload = payload
+    latestSave = { id: environmentId, payload: sessionSnapshot() }
     if (saveQueued) return
     saveQueued = true
     saveQueue = saveQueue.then(async () => {
       saveQueued = false
-      if (sessionBlocked) return
-      const nextPayload = latestPayload
-      try { sessionRevision = await TaskService.SaveWorkspaceSession(nextPayload, sessionRevision) }
+      const request = latestSave
+      if (sessionBlocked || request.id !== environmentId) return
+      try {
+        const revision = await TaskService.SaveEnvironmentSession(request.id, request.payload, sessionRevision)
+        if (request.id === environmentId) sessionRevision = revision
+      }
       catch { sessionBlocked = true; sessionError = tr('shell.sessionError') }
     })
   })
@@ -534,7 +670,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<div class="app">
+<div class="app" inert={environmentBusy} aria-busy={environmentBusy}>
   <ActivityBar {activity} onNavigate={navigateActivity} />
   {#if sidebarVisible}
     <div class="sidebar-slot">
@@ -549,7 +685,11 @@
       <button id="sidebar-toggle" aria-controls="context-sidebar" aria-expanded={sidebarVisible}
         aria-label={tr(sidebarVisible ? 'shell.hideSidebar' : 'shell.showSidebar')}
         title={tr(sidebarVisible ? 'shell.hideSidebar' : 'shell.showSidebar')} onclick={toggleSidebar}>☰</button>
-      <span class="workspace-name">ThoughtCompass <span aria-hidden="true">/</span> {tr('shell.everything')}</span>
+      <div class="workspace-name">ThoughtCompass <span aria-hidden="true">/</span>
+        <EnvironmentControls {environments} activeId={environmentId} disabled={!sessionReady || environmentBusy || focusMode}
+          onSwitch={switchEnvironment} onCreate={createEnvironment} onSaveAs={saveEnvironmentAs} onRename={renameEnvironment} onDelete={deleteEnvironment}
+          onRefresh={async () => environments = await TaskService.Environments()} onHistory={TaskService.EnvironmentHistory} onRecover={recoverEnvironment} />
+      </div>
       <span class="editor-label">{tr(view === 'list' ? 'nav.lists' : view === 'gantt' && timelineMode === 'activity' ? 'gantt.activity' : 'nav.' + (view === 'dashboard' ? 'lists' : view))}</span>
     </header>
     {#if sessionError}
@@ -565,7 +705,7 @@
     {#if !sessionReady}
       <main id="main-editor" class="empty-workspace" aria-busy="true">{tr('tabs.loading')}</main>
     {:else if activeEditor}
-    {#key activeEditor.id}
+    {#key environmentId + ':' + activeEditor.id}
     <EditorHost editorId={activeId} savedState={activeEditor.context} onState={(patch) => Object.assign(activeEditor.context, patch)} kind={view} revision={refreshKey} {selectedList} {boardScope} capacity={appSettings.capacity || 'normal'} bind:timelineMode
       onOpen={openDetail} onChanged={refresh} onEnterFocus={enterFocus} {offerUndo} onBack={boardBack}
       onBoard={(id, name, listID) => {
@@ -781,8 +921,8 @@
       <main class="empty-workspace" id="main-editor" tabindex="-1"><p>{tr('tabs.empty')}</p><button onclick={() => navigate('home')}>{tr('nav.home')}</button></main>
     {/if}
 
-  {#if detailID && !focusMode && activeEditor}
-    {#key activeId}
+  {#if detailID && !focusMode && activeEditor && sessionReady}
+    {#key environmentId + ':' + activeId}
     <DetailPanel savedDraft={activeEditor.context.inspector} onDraft={(draft) => activeEditor.context.inspector = draft}
       bind:this={inspector} taskId={detailID} {lists}
       onClose={closeDetail} onNavigate={panelNavigate} onChanged={refresh} {offerUndo}
@@ -820,7 +960,7 @@
   .workspace-column { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
   .workspace-header { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
   .workspace-header button, .session-error button { border: 1px solid var(--line); background: var(--card); border-radius: 5px; color: var(--ink); cursor: pointer; padding: 5px 10px; }
-  .workspace-name { font-size: 12px; min-width: 0; }
+  .workspace-name { display: flex; align-items: center; gap: 6px; font-size: 12px; min-width: 0; }
   .editor-label { margin-left: auto; font-size: 12px; color: var(--mute); }
   .editor-surface { display: flex; flex: 1; min-width: 0; min-height: 0; position: relative; }
   .session-error { padding: 8px 12px; color: var(--danger); background: var(--danger-bg); font-size: 12px; }
