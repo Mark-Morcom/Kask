@@ -2,6 +2,7 @@
   import { TaskService } from './api.js'
   import { currentTheme, toggleTheme } from './theme.js'
   import { t } from '../i18n/index.svelte.js'
+  import { focus } from './focus.js'
 
   let {
     view,
@@ -196,7 +197,7 @@
         ondragend={onListDragEnd}
         role="listitem">
         {#if renamingID === l.id}
-          <input class="rename" bind:value={renameText} autofocus
+          <input class="rename" bind:value={renameText} use:focus
             onblur={() => commitRename(l)}
             onkeydown={(e) => { if (e.key === 'Enter') commitRename(l); if (e.key === 'Escape') renamingID = null }} />
         {:else}
@@ -224,7 +225,7 @@
   </div>
 
   {#if addingList}
-    <input class="new-list" placeholder={t('lists.name')} bind:value={newListName} autofocus
+    <input class="new-list" placeholder={t('lists.name')} bind:value={newListName} use:focus
       onkeydown={(e) => { if (e.key === 'Enter') addList(); if (e.key === 'Escape') { addingList = false; newListName = '' } }}
       onblur={addList} />
   {/if}

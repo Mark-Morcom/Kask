@@ -2,6 +2,7 @@
   import { untrack } from 'svelte'
   import { TaskService } from './api.js'
   import { t as tr } from '../i18n/index.svelte.js'
+  import { focus } from './focus.js'
 
   let {
     savedState = {}, onState = () => {},
@@ -252,7 +253,7 @@
           <div class="col-add">
             {#if addingCol === m.id}
               <input class="add-input" readonly={creating} aria-busy={creating} placeholder={tr('board.addPlaceholder')}
-                bind:value={newTask} autofocus
+                bind:value={newTask} use:focus
                 onkeydown={(e) => { if (e.key === 'Enter') addTask(m); if (e.key === 'Escape') { addingCol = null; newTask = '' } }}
                 onblur={() => { if (!newTask.trim()) addingCol = null }} />
             {:else}

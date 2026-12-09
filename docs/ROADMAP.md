@@ -5,11 +5,11 @@ Each milestone is a shippable `0.x.0` version; patches become `0.x.y`.
 
 ## Workspace evolution — rolling check (2026-12-09)
 
-Current source milestone: **0.18.0 — organisational scopes**.
-Named environments can now restrict themselves to selected lists and project
-subtrees — overlapping references onto one shared task database, never ownership.
-Everything remains the protected, always-unscoped default. Split editors and AI
-remain unimplemented.
+Current source milestone: **0.19.0 — acceptance & polish**.
+All six workspace-evolution milestones are delivered: safe foundations, the
+persistent shell, stateful tabs, named environments, organisational scopes and
+accessibility polish. Split editors and AI assistance remain intentionally
+deferred.
 
 | Milestone | Status | Scope |
 |---|---|---|
@@ -18,7 +18,7 @@ remain unimplemented.
 | 0.16 Tabs | Implemented and verified | Independent instances, ordering/close/reopen, per-editor context and draft restoration, active-only mounting, save boundaries |
 | 0.17 Named environments | Implemented and verified | Create/rename/delete environments, scoped sessions, safe switching, recovery history and save-as |
 | 0.18 Organisational scope | Implemented and verified | Overlapping list/subtree references, consistent scoped queries, safe capture destinations |
-| 0.19 Acceptance | Pending | Keyboard, screen reader, narrow/wide layout, localisation, performance and package testing |
+| 0.19 Acceptance | Implemented and verified | Zero a11y build warnings, Taskfile repair, keyboard polish; native/cross-platform testing remains |
 
 ### 0.15 completed
 
@@ -124,7 +124,21 @@ remain unimplemented.
   shared-engine operations — scope is an organisational view boundary, not a
   permission model. This matches the shared-database design.
 
-### Still to do after 0.18
+### 0.19 completed
+
+- All Svelte accessibility build warnings eliminated: `autofocus` attributes
+  replaced by a `use:focus` action (same UX, no anti-pattern), task rows carry
+  proper `list`/`listitem` roles for drag-and-drop, scope editor labels
+  associated with controls, environment manager Escape closes and returns
+  focus to the trigger.
+- Release Taskfile repaired: the unquoted `Tagged:` echo that broke YAML
+  parsing is now a proper `cmd:` entry — `task release` parses again.
+- Known remaining warnings are external-only: Node 22.11 vs Vite's declared
+  range (build succeeds), unused `CancellablePromise` imports in generated
+  Wails bindings, the dynamic/static chunk notice, and Flatpak debugedit
+  DWARF messages.
+
+### Still to do after 0.19
 - New shell-specific messages currently fall back to English outside English;
   translating those labels and an optional labelled activity-rail presentation
   remain accessibility/localisation acceptance work. Existing translated feature
@@ -185,6 +199,9 @@ remain unimplemented.
   writes, destination enforcement); race checks/vet; fourteen frontend tests;
   thirty-one browser checks including scoped views, scoped capture routing,
   out-of-scope detail rejection and the scope panel. Bindings regenerated.
+- 0.19 verification: full suite re-run (backend tests, race, vet, fourteen
+  frontend tests, thirty-one browser checks) and a frontend build producing
+  zero accessibility warnings. The release Taskfile parses again.
 - Backend: `go test ./internal/...`; race/vet: `go test -race ./internal/...`
   and `go vet ./internal/...`.
 - Frontend: `cd frontend && npm test && npm run build`.

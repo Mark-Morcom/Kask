@@ -15,6 +15,7 @@
   let allLists = $state([])
   let rootNames = $state({})
   let rootInput = $state('')
+  let manageBtn = $state(null)
 
   async function loadScope(id) {
     scopeId = id
@@ -66,11 +67,12 @@
   }
 </script>
 
+<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && open) { open = false; manageBtn?.focus() } }} />
 <div class="environment-controls">
   <select data-environment-switch value={activeId} aria-label={tr('env.choose')} disabled={disabled || busy} onchange={choose}>
     {#each environments as env (env.id)}<option value={env.id}>{env.id === 'everything' ? tr('shell.everything') : env.name}</option>{/each}
   </select>
-  <button data-environment-manage type="button" aria-expanded={open} aria-controls="environment-manager" disabled={disabled || busy} onclick={() => open = !open}>{tr('env.manage')}</button>
+  <button bind:this={manageBtn} data-environment-manage type="button" aria-expanded={open} aria-controls="environment-manager" disabled={disabled || busy} onclick={() => open = !open}>{tr('env.manage')}</button>
   {#if error && !open}<span class="error" role="status">{error}</span>{/if}
   {#if open}
     <section id="environment-manager" aria-label={tr('env.manage')}>
@@ -115,12 +117,12 @@
               <label class="inline"><input type="radio" name="scope-mode" checked={scope.mode === 'selected'} onchange={() => scope.mode = 'selected'} /> {tr('env.scopeSelected')}</label>
             </div>
             {#if scope.mode === 'selected'}
-              <label>{tr('env.scopeLists')}</label>
+              <span class="group-label">{tr('env.scopeLists')}</span>
               {#each allLists as l (l.id)}
                 <label class="inline"><input type="checkbox" checked={scope.listIDs.includes(l.id)}
                   onchange={(e) => scope.listIDs = e.target.checked ? [...scope.listIDs, l.id] : scope.listIDs.filter(x => x !== l.id)} /> {l.name}</label>
               {/each}
-              <label>{tr('env.scopeRoots')}</label>
+              <span class="group-label">{tr('env.scopeRoots')}</span>
               {#each scope.rootIDs as rid (rid)}
                 <div class="row"><span>{rootNames[rid] ?? ('#' + rid)} <em>#{rid}</em></span>
                   <button type="button" disabled={busy} onclick={() => scope.rootIDs = scope.rootIDs.filter(x => x !== rid)}>{tr('env.remove')}</button></div>
@@ -180,5 +182,6 @@
   .scope label.inline input { width: auto; }
   .scope select { margin: 4px 0; }
   .rev { color: var(--mute); font-size: 11px; }
+  .group-label { display: block; font-size: 12px; margin: 8px 0 4px; }
   .error { color: var(--danger); font-size: 12px; }
 </style>

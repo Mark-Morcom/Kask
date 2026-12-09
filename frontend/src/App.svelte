@@ -13,6 +13,7 @@
   import { awaitServiceIdle } from './lib/service-lifecycle.js'
   import { onMount, tick } from 'svelte'
   import { t as tr, setLocale, locales } from './i18n/index.svelte.js'
+  import { focus } from './lib/focus.js'
 
   const initialEditor = newEditor('home')
   let editors = $state([initialEditor])
@@ -732,7 +733,7 @@
             <p class="empty">{tr('dash.noLists')}</p>
           {/each}
           {#if addingList}
-            <input class="add-input" placeholder={tr('lists.name')} bind:value={newListName} autofocus
+            <input class="add-input" placeholder={tr('lists.name')} bind:value={newListName} use:focus
               onkeydown={(e) => { if (e.key === 'Enter') quickAddList(); if (e.key === 'Escape') { addingList = false; newListName = '' } }}
               onblur={() => { if (!newListName.trim()) addingList = false }} />
           {:else}
@@ -787,7 +788,7 @@
 
     {:else if view === 'search'}
       <h1>{tr('search.title')}</h1>
-      <input class="search" placeholder={tr('search.placeholder')} bind:value={query} oninput={doSearch} autofocus />
+      <input class="search" placeholder={tr('search.placeholder')} bind:value={query} oninput={doSearch} use:focus />
       {#if results}
         {#each results as r (r.task.id)}
           <button type="button" class="hit" onclick={() => openDetail(r.task.id)}>

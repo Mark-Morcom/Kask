@@ -55,4 +55,4 @@ tasks:
       - cd frontend && pnpm build
       - go build -o bin/thoughtcompass .
       - task: package:flatpak
-      - echo "Tagged: git tag v{{.APP_VERSION}} && git push --tags"
+      - cmd: 'echo "Tagged: git tag v{{.APP_VERSION}} && git push --tags"'

@@ -2,6 +2,7 @@
   import { untrack, onDestroy } from 'svelte'
   import { TaskService } from './api.js'
   import { t as tr } from '../i18n/index.svelte.js'
+  import { focus } from './focus.js'
 
   let {
     savedDraft = null, onDraft = () => {},
@@ -316,7 +317,7 @@
     {#if breakingDown}
       <div class="breakdown">
         <p class="hint">{tr('detail.breakdownHint')}</p>
-        <textarea class="steps-in" rows="5" bind:value={stepsText} autofocus
+        <textarea class="steps-in" rows="5" bind:value={stepsText} use:focus
           placeholder="Remove rubbish&#10;Collect dirty laundry&#10;Vacuum floor"></textarea>
         <div class="bd-actions">
           <button class="save" onclick={saveBreakdown}>{tr('detail.addSteps')}</button>
@@ -335,7 +336,7 @@
       {/each}
 
       {#if addingSub}
-        <input class="add-input" placeholder={tr('detail.subtaskName')} bind:value={newSub} autofocus
+        <input class="add-input" placeholder={tr('detail.subtaskName')} bind:value={newSub} use:focus
           onkeydown={(e) => { if (e.key === 'Enter') addSub(); if (e.key === 'Escape') { addingSub=false; newSub='' } }}
           onblur={() => { if (!newSub.trim()) addingSub = false }} />
       {/if}

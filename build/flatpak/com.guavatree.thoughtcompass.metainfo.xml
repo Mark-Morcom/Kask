@@ -14,6 +14,9 @@
   </description>
   <launchable type="desktop-id">com.guavatree.thoughtcompass.desktop</launchable>
   <releases>
+    <release version="0.19.0" date="2026-12-09">
+      <description><p>Acceptance and polish: eliminate all accessibility build warnings (programmatic focus replaces autofocus attributes, proper list/listitem roles on task rows, associated labels), repair the release task runner, Escape-to-close and focus recovery in the environment manager.</p></description>
+    </release>
     <release version="0.18.0" date="2026-12-09">
       <description><p>Add organisational scopes to named environments: reference existing lists and project task subtrees without duplicating task records. Every view — Home, lists, boards, calendar, timeline, activity, search, dashboards — applies the scope consistently. Configurable capture destinations keep quick capture inside the scope; out-of-scope creation is refused instead of silently leaking.</p></description>
     </release>

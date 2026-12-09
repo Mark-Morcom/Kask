@@ -2,6 +2,7 @@
   import { untrack } from 'svelte'
   import { TaskService } from './api.js'
   import { t as tr } from '../i18n/index.svelte.js'
+  import { focus } from './focus.js'
 
   let {
     savedState = {}, onState = () => {},
@@ -173,7 +174,7 @@
               onclick={() => { addingDay = day; newTitle = '' }}>+</button>
           </div>
           {#if addingDay === day}
-            <input class="add-in" readonly={creating} aria-busy={creating} bind:value={newTitle} autofocus
+            <input class="add-in" readonly={creating} aria-busy={creating} bind:value={newTitle} use:focus
               placeholder={tr('cal.addPlaceholder')}
               onkeydown={(e) => { if (e.key === 'Enter') addTask(day); if (e.key === 'Escape') addingDay = null }}
               onblur={() => { if (!newTitle.trim()) addingDay = null }} />
@@ -206,7 +207,7 @@
             <button class="cell-add" onclick={() => { addingDay = day; newTitle = '' }}>+</button>
           </header>
           {#if addingDay === day}
-            <input class="add-in" readonly={creating} aria-busy={creating} bind:value={newTitle} autofocus
+            <input class="add-in" readonly={creating} aria-busy={creating} bind:value={newTitle} use:focus
               placeholder={tr('cal.addPlaceholder')}
               onkeydown={(e) => { if (e.key === 'Enter') addTask(day); if (e.key === 'Escape') addingDay = null }}
               onblur={() => { if (!newTitle.trim()) addingDay = null }} />

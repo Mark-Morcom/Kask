@@ -2,6 +2,7 @@
   import { untrack } from 'svelte'
   import { TaskService } from './api.js'
   import { t as tr } from '../i18n/index.svelte.js'
+  import { focus } from './focus.js'
   import Self from './TaskList.svelte'
 
   let {
@@ -128,13 +129,13 @@
 
 </script>
 
-<div class="tasklist" style:--depth={depth}>
+<div class="tasklist" role="list" style:--depth={depth}>
   {#if err}<div class="err">{err} <button class="mini" onclick={() => err=''}>×</button></div>{/if}
 
   {#each items as t (t.id)}
     <div class="row-wrap">
       {#if dropPos?.id === t.id && dropPos.before}<div class="dropline"></div>{/if}
-      <div class="task-row"
+      <div class="task-row" role="listitem"
         draggable="true"
         ondragstart={(e) => dragStart(e, t)}
         ondragover={(e) => { const r = e.currentTarget.getBoundingClientRect(); dragOver(e, t, e.clientY < r.top + r.height/2) }}
@@ -166,7 +167,7 @@
 
   {#if adding}
     <input class="add-input" readonly={creating} aria-busy={creating} style="margin-left:{24 + depth*18}px"
-      placeholder={tr('tasklist.placeholder')} bind:value={newTitle} autofocus
+      placeholder={tr('tasklist.placeholder')} bind:value={newTitle} use:focus
       onkeydown={(e) => { if (e.key === 'Enter') add(); if (e.key === 'Escape') { adding=false; newTitle='' } }}
       onblur={() => { if (!newTitle.trim()) adding = false }} />
   {:else}
