@@ -35,9 +35,13 @@ func (s *Service) Activity(listID *int64) ([]ActivityRow, error) {
 	}
 
 	children := map[int64][]Task{}
+	visible := map[int64]bool{}
+	for _, t := range all {
+		visible[t.ID] = true
+	}
 	var roots []Task
 	for _, t := range all {
-		if t.ParentID == nil {
+		if t.ParentID == nil || !visible[*t.ParentID] {
 			roots = append(roots, t)
 		} else {
 			children[*t.ParentID] = append(children[*t.ParentID], t)
@@ -86,7 +90,7 @@ func (s *Service) Activity(listID *int64) ([]ActivityRow, error) {
 
 // allTaskEvents loads the whole event log grouped by task.
 func (s *Service) allTaskEvents() (map[int64][]ActivityEvent, error) {
-	rows, err := s.db.DB().QueryContext(s.ctx(),
+	rows, err := s.readQuery(s.ctx(),
 		`SELECT task_id, kind, detail, at FROM task_events ORDER BY task_id, at`)
 	if err != nil {
 		return nil, err

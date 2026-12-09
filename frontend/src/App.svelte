@@ -516,7 +516,7 @@
       catch { sessionBlocked = true; sessionError = tr('shell.sessionError') }
       await applySession(previous.state, false)
       throw e
-    } finally { sessionReady = true }
+    } finally { sessionReady = true; globalThis.__tcEnv = environmentId }
     environments = await TaskService.Environments()
   }
 
@@ -591,6 +591,7 @@
     await Promise.all([refreshLists(), loadSettings()])
     environments = await TaskService.Environments()
     environmentId = await TaskService.ActiveEnvironment()
+    globalThis.__tcEnv = environmentId
     let state = null
     try {
       const record = await TaskService.EnvironmentSession(environmentId)
@@ -688,7 +689,11 @@
       <div class="workspace-name">ThoughtCompass <span aria-hidden="true">/</span>
         <EnvironmentControls {environments} activeId={environmentId} disabled={!sessionReady || environmentBusy || focusMode}
           onSwitch={switchEnvironment} onCreate={createEnvironment} onSaveAs={saveEnvironmentAs} onRename={renameEnvironment} onDelete={deleteEnvironment}
-          onRefresh={async () => environments = await TaskService.Environments()} onHistory={TaskService.EnvironmentHistory} onRecover={recoverEnvironment} />
+          onRefresh={async () => environments = await TaskService.Environments()} onHistory={TaskService.EnvironmentHistory} onRecover={recoverEnvironment}
+          onScope={TaskService.EnvironmentScope}
+          onSaveScope={(id, scope) => TaskService.SaveEnvironmentScope(id, scope.mode, scope.listIDs, scope.rootIDs, scope.defaultListID, scope.defaultParentID, scope.revision)}
+          onAllLists={() => TaskService.Lists('everything')}
+          onTaskName={async (id) => await TaskService.Detail('everything', id)} />
       </div>
       <span class="editor-label">{tr(view === 'list' ? 'nav.lists' : view === 'gantt' && timelineMode === 'activity' ? 'gantt.activity' : 'nav.' + (view === 'dashboard' ? 'lists' : view))}</span>
     </header>

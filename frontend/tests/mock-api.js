@@ -26,6 +26,19 @@ const environmentRecord = id => {
   return id === 'everything' ? readRecord() : state.records[id]
 }
 const flags = {}
+const scopes = {}   // envID -> {mode,listIDs,rootIDs,defaultListID,defaultParentID,revision}
+function visibleTasks(env) {
+  const sc = scopes[env]
+  if (!sc || sc.mode === 'all') return tasks
+  const inc = new Set()
+  const kidsOf = id => tasks.filter(t => t.parentId === id)
+  const add = id => { if (!inc.has(id)) { inc.add(id); kidsOf(id).forEach(c => add(c.id)) } }
+  tasks.forEach(t => { if (sc.listIDs.includes(t.listId)) add(t.id) })
+  sc.rootIDs.forEach(add)
+  return tasks.filter(t => inc.has(t.id))
+}
+const visibleLists = env => { const sc = scopes[env]; if (!sc || sc.mode === 'all') return lists; const ids = new Set(visibleTasks(env).map(t => t.listId)); return lists.filter(l => sc.listIDs.includes(l.id) || ids.has(l.id)) }
+const inScope = (env, id) => visibleTasks(env).some(t => t.id === id)
 const api = {
   WorkspaceSession: () => environmentRecord('everything'),
   SaveWorkspaceSession: (payload, revision) => api.SaveEnvironmentSession('everything', payload, revision),
@@ -99,54 +112,84 @@ const api = {
     if (!snapshot) throw new Error('Missing previous layout')
     return api.SaveEnvironmentSession(id, snapshot.payload, revision)
   },
-  Lists: () => copy(lists),
+  Lists: (env) => copy(visibleLists(env)),
   Settings: () => copy(settings),
   SetSetting: (key, value) => { settings[key] = value },
   Version: () => 'test',
-  Home: () => copy({ lastOpened: tasks[0], focusTasks: [tasks[0]], dueToday: [tasks[0]], overdue: [], upcoming: [], capacity: 'normal', inboxId: 1 }),
-  AllTasks: () => copy(tasks),
-  TasksIn: (listID, parentID) => copy(tasks.filter(t => t.listId === listID && t.parentId === parentID)),
-  Board: (listID, parentID) => copy(milestones.map(m => ({ ...m, tasks: tasks.filter(t => t.milestoneId === m.id && t.parentId === (parentID || null)) }))),
+  Home: (env) => { const vis = visibleTasks(env); return copy({ lastOpened: vis[0], focusTasks: [vis[0]], dueToday: [vis[0]], overdue: [], upcoming: [], capacity: 'normal', inboxId: 1 }) },
+  AllTasks: (env) => copy(visibleTasks(env)),
+  TasksIn: (env, listID, parentID) => copy(visibleTasks(env).filter(t => t.listId === listID && t.parentId === parentID)),
+  Board: (env, listID, parentID) => copy(milestones.map(m => ({ ...m, tasks: visibleTasks(env).filter(t => t.milestoneId === m.id && t.parentId === (parentID || null)) }))),
   Milestones: () => copy(milestones),
   WIPCount: () => 0,
-  CalendarEntries: (from) => copy([{ ...tasks[0], startDate: null, finishDate: null, dueDate: from }]),
-  Gantt: () => copy({ rows: tasks.map((task, i) => ({ task, depth: i, hasChildren: i === 0, effectiveStart: day, effectiveFinish: day, childCount: task.childCount, completedChildCount: 0 })), edges: [] }),
-  Activity: () => copy(tasks.map((task, i) => ({ task, depth: i, hasChildren: i === 0, events: [{ kind: 'created', at: now - 86400 }] }))),
-  Detail: id => {
+  CalendarEntries: (env, from) => copy(visibleTasks(env).filter(t => t.dueDate).map(t => ({ ...t, startDate: null, finishDate: null, dueDate: from }))),
+  Gantt: (env) => copy({ rows: visibleTasks(env).map((task, i) => ({ task, depth: i, hasChildren: i === 0, effectiveStart: day, effectiveFinish: day, childCount: task.childCount, completedChildCount: 0 })), edges: [] }),
+  Activity: (env) => copy(visibleTasks(env).map((task, i) => ({ task, depth: i, hasChildren: i === 0, events: [{ kind: 'created', at: now - 86400 }] }))),
+  Detail: (env, id) => {
     const task = tasks.find(t => t.id === id)
-    if (!task) throw new Error('Unknown task ID: ' + id)
+    if (!task || !inScope(env, id)) throw new Error('Unknown task ID: ' + id)
     return copy({ task, listName: lists[0].name, breadcrumb: [], children: tasks.filter(t => t.parentId === id), completed: [], dependsOn: [] })
   },
   UpdateTask: (id, title, description, dueDate, priority) => {
     if (flags.failUpdate) throw new Error('Simulated save failure')
     return Object.assign(tasks.find(t => t.id === id), { title, description, dueDate, priority })
   },
-  CreateTask: (listId, parentId, title) => {
+  CreateTask: (env, listId, parentId, title) => {
+    const sc = scopes[env]
+    if (sc && sc.mode === 'selected') {
+      const ok = parentId ? inScope(env, parentId) : sc.listIDs.includes(listId)
+      if (!ok) throw new Error('choose an included list or project as the capture destination in environment settings')
+    }
     const task = { ...tasks[0], id: Math.max(...tasks.map(t => t.id)) + 1, listId, parentId, title, description: '', childCount: 0, childTitles: [], dueDate: null }
     tasks.push(task)
     return copy(task)
   },
-  QuickCapture: async (title) => {
+  CreateList: (env, name) => {
+    const list = { id: Math.max(...lists.map(l => l.id)) + 1, name, description: '', outstanding: 0 }
+    lists.push(list)
+    const sc = scopes[env]
+    if (sc && sc.mode === 'selected') sc.listIDs.push(list.id)
+    return copy(list)
+  },
+  QuickCapture: async (env, title) => {
     if (flags.failCapture) throw new Error('Simulated capture failure')
     if (flags.holdCapture) await new Promise(resolve => { flags.releaseCapture = () => { flags.holdCapture = false; resolve() } })
-    return api.CreateTask(1, null, title)
+    const sc = scopes[env]
+    if (sc && sc.mode === 'selected') {
+      const dl = sc.defaultListID || tasks.find(t => t.id === sc.defaultParentID)?.listId
+      if (!dl) throw new Error('choose an included list or project as the capture destination in environment settings')
+      return api.CreateTask(env, dl, sc.defaultParentID || null, title)
+    }
+    return api.CreateTask(env, 1, null, title)
+  },
+  EnvironmentScope: id => copy(scopes[id] || { mode: 'all', listIDs: [], rootIDs: [], defaultListID: 0, defaultParentID: 0, revision: 0 }),
+  SaveEnvironmentScope: (id, mode, listIDs, rootIDs, defaultListID, defaultParentID, revision) => {
+    const cur = scopes[id] || { revision: 0 }
+    if (id === 'everything') throw new Error('Everything always includes all lists and tasks')
+    if (cur.revision !== revision) throw new Error('environment scope changed; refresh before saving or creating work')
+    if (flags.failScopeSave) throw new Error('Simulated scope save failure')
+    scopes[id] = { mode, listIDs: [...listIDs], rootIDs: [...rootIDs], defaultListID, defaultParentID, revision: revision + 1 }
+    return copy(scopes[id])
   },
   RenameMilestone: (id, name) => { milestones.find(m => m.id === id).name = name },
   SetDates: (id, startDate, finishDate) => Object.assign(tasks.find(t => t.id === id), { startDate, finishDate }),
-  TodayTasks: () => copy(tasks),
+  TodayTasks: (env) => copy(visibleTasks(env)),
   OverdueTasks: () => [],
-  Completed: () => [],
-  Search: () => copy(tasks.map(task => ({ task, listName: lists[0].name, breadcrumb: [] }))),
+  Completed: (env) => copy(visibleTasks(env).filter(t => t.completedAt)),
+  Search: (env, q) => copy(visibleTasks(env).filter(t => !q || t.title.toLowerCase().includes(q.toLowerCase())).map(task => ({ task, listName: lists[0].name, breadcrumb: [] }))),
   SetFocus: (id, isFocus) => { tasks.find(t => t.id === id).isFocus = isFocus },
 }
+const SCOPED_CALLS = new Set(['Lists','CreateList','RenameList','DeleteList','ReorderLists','TasksIn','AllTasks','Completed','Detail','Search','TodayTasks','OverdueTasks','Home','QuickCapture','Breakdown','CreateTask','Board','WIPCount','CalendarEntries','Gantt','Activity','Dependencies'])
 export const TaskService = trackService(Object.fromEntries(Object.entries(api).map(([key, fn]) => [key, async (...args) => {
   calls[key] = (calls[key] || 0) + 1
+  if (SCOPED_CALLS.has(key)) return fn(globalThis.__tcEnv || 'everything', ...args)
   return fn(...args)
 }])))
 export const BackupService = { DatabasePath: async () => 'test.db' }
 export const NotificationService = {}
 export function SetThemeMode() {}
-globalThis.foundationMock = { calls, tasks, flags,
+globalThis.foundationMock = { calls, tasks, flags, lists, scopes, api,
+  saveScope: api.SaveEnvironmentScope,
   get record() { return environmentRecord(readEnvironments().active) },
   get environments() { return api.Environments() },
   get activeEnvironment() { return readEnvironments().active },

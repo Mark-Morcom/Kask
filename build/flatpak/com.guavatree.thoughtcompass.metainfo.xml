@@ -14,6 +14,9 @@
   </description>
   <launchable type="desktop-id">com.guavatree.thoughtcompass.desktop</launchable>
   <releases>
+    <release version="0.18.0" date="2026-12-09">
+      <description><p>Add organisational scopes to named environments: reference existing lists and project task subtrees without duplicating task records. Every view — Home, lists, boards, calendar, timeline, activity, search, dashboards — applies the scope consistently. Configurable capture destinations keep quick capture inside the scope; out-of-scope creation is refused instead of silently leaking.</p></description>
+    </release>
     <release version="0.17.0" date="2026-12-09">
       <description><p>Add named working environments with independent saved tabs, editor context and layout. Coordinate switching with pending work, protect the default Everything environment, provide previous-layout recovery and atomic save-as for conflicting local state. All environments continue to share task records. Add bounded session history with a safety-backed schema upgrade.</p></description>
     </release>

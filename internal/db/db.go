@@ -132,6 +132,21 @@ CREATE TABLE workspace_session_history (
     PRIMARY KEY(workspace_id,revision)
 );
 `},
+	{9, "organisational scope references", `
+ALTER TABLE workspaces ADD COLUMN scope_revision INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE workspaces ADD COLUMN capture_list_id INTEGER REFERENCES lists(id);
+ALTER TABLE workspaces ADD COLUMN capture_parent_id INTEGER REFERENCES tasks(id);
+CREATE TABLE workspace_lists (
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    list_id INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+    PRIMARY KEY(workspace_id,list_id)
+);
+CREATE TABLE workspace_roots (
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    PRIMARY KEY(workspace_id,task_id)
+);
+`},
 }
 
 // DB wraps the sql.DB and serialises operations that swap the connection

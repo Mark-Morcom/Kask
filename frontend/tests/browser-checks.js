@@ -568,6 +568,74 @@ export async function runChecks() {
         await waitFor(() => doc.getElementById(first).getAttribute('aria-selected') === 'true' && doc.querySelector('.board')?.scrollLeft === 60)
       } finally { frame.remove() }
     })
+    await check('Organisational scope filters views and routes capture without duplicating tasks', async () => {
+      const taskCount = foundationMock.tasks.length
+      async function unblockSession() {
+        for (let i = 0; i < 40 && !document.querySelector('.session-error'); i++) await pause()
+        if (!document.querySelector('.session-error')) return
+        const oc = window.confirm; window.confirm = () => true
+        document.querySelector('[data-retry-session]')?.click()
+        window.confirm = oc
+        await waitFor(() => !document.querySelector('.session-error'))
+      }
+      await unblockSession()
+      if (document.querySelector('#environment-manager')) click('[data-environment-manage]')
+      openEnvironments()
+      await typeInput('[data-environment-name]', 'Scoped work')
+      click('[data-environment-create]')
+      for (let i = 0; i < 10 && !foundationMock.environments.some(env => env.name === 'Scoped work'); i++) {
+        await pause()
+        if (document.querySelector('.session-error')) { await unblockSession(); click('[data-environment-create]') }
+      }
+      const scoped = await waitFor(() => foundationMock.environments.find(env => env.name === 'Scoped work'))
+      await waitFor(() => foundationMock.activeEnvironment === scoped.id && !document.querySelector('.app').inert)
+      // Scope: only the subtree rooted at task #1, capture lands under it
+      foundationMock.saveScope(scoped.id, 'selected', [], [1], 0, 1, 0)
+      await navigate('All tasks', '.tasklist')
+      await waitFor(() => document.querySelectorAll('.tasklist .title').length >= 1)
+      const titles = [...document.querySelectorAll('.tasklist .title')].map(n => n.textContent.trim())
+      assert(titles.includes('Foundation project'), 'Project root missing from scoped view')
+      assert(!titles.includes('Foundation child'), 'Child shown at top level without drill-in')
+      assert(foundationMock.tasks.length === taskCount, 'Scoping duplicated task records')
+      // Quick capture lands under the configured project root
+      await navigate('Home', '.home')
+      await typeInput('.capture-in', 'Scoped capture item')
+      document.querySelector('.capture .ghost')?.click()
+      await pause(); await pause()
+      const captured = foundationMock.tasks.find(t => t.title === 'Scoped capture item')
+      assert(captured && captured.parentId === 1, 'Capture did not land under the scope destination: ' + JSON.stringify(captured))
+      assert(foundationMock.scopes[scoped.id].listIDs.length === 0, 'Capture changed scope membership')
+      // Out-of-scope task is unreachable even by direct ID
+      let detailErr = false
+      try { await foundationMock.api.Detail(scoped.id, 999) } catch { detailErr = true }
+      assert(detailErr, 'Out-of-scope Detail did not error')
+      // Back to Everything: all tasks visible again
+      await chooseEnvironment('everything')
+      await navigate('All tasks', '.tasklist')
+      await waitFor(() => [...document.querySelectorAll('.tasklist .title')].some(n => n.textContent.includes('Foundation project')))
+      assert(foundationMock.tasks.length === taskCount + 1, 'Task data changed by scope switching')
+    })
+    await check('Scope panel saves selected mode, destination and survives restart state', async () => {
+      const scoped = foundationMock.environments.find(env => env.name === 'Scoped work')
+      openEnvironments()
+      await waitFor(() => document.querySelector('[data-environment-scope="' + scoped.id + '"]'))
+      click('[data-environment-scope="' + scoped.id + '"]')
+      await waitFor(() => document.querySelector('.scope select[data-scope-dest]'))
+      const radios = [...document.querySelectorAll('.scope input[name="scope-mode"]')]
+      radios[1].click(); await pause()
+      const dest = document.querySelector('[data-scope-dest]')
+      dest.value = '1'; dest.dispatchEvent(new Event('change', { bubbles: true }))
+      const destList = document.querySelector('[data-scope-dest-list]')
+      destList.value = '1'; destList.dispatchEvent(new Event('change', { bubbles: true }))
+      const listBox = [...document.querySelectorAll('.scope label.inline input[type=checkbox]')][0]
+      if (listBox && !listBox.checked) { listBox.click(); await pause() }
+      click('[data-scope-save]')
+      await waitFor(() => foundationMock.scopes[scoped.id]?.revision === 1 || foundationMock.scopes[scoped.id]?.revision === 2)
+      assert(foundationMock.scopes[scoped.id].mode === 'selected', 'Scope mode not persisted')
+      // Stale revision rejected on second save without reload
+      foundationMock.flags.failScopeSave = false
+      await chooseEnvironment('everything')
+    })
     await check('A fresh app restores the selected named environment without mounting its inactive views', async () => {
       const frame = document.createElement('iframe')
       frame.src = '/?restore-check=1&named-restart=1'

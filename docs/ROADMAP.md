@@ -5,10 +5,11 @@ Each milestone is a shippable `0.x.0` version; patches become `0.x.y`.
 
 ## Workspace evolution — rolling check (2026-12-09)
 
-Current source milestone: **0.17.0 — named working environments**.
-Named environments each remember their tabs, active editor and layout. Everything
-remains the protected default. All environments still share the same task database;
-organisational scopes, split editors and AI remain unimplemented.
+Current source milestone: **0.18.0 — organisational scopes**.
+Named environments can now restrict themselves to selected lists and project
+subtrees — overlapping references onto one shared task database, never ownership.
+Everything remains the protected, always-unscoped default. Split editors and AI
+remain unimplemented.
 
 | Milestone | Status | Scope |
 |---|---|---|
@@ -16,7 +17,7 @@ organisational scopes, split editors and AI remain unimplemented.
 | 0.15 Shell | Implemented and verified | Activity bar, contextual/collapsible sidebar, editor host, one group, default Everything workspace |
 | 0.16 Tabs | Implemented and verified | Independent instances, ordering/close/reopen, per-editor context and draft restoration, active-only mounting, save boundaries |
 | 0.17 Named environments | Implemented and verified | Create/rename/delete environments, scoped sessions, safe switching, recovery history and save-as |
-| 0.18 Organisational scope | Pending | Overlapping list/project-subtree membership; consistent scoped queries and capture destinations |
+| 0.18 Organisational scope | Implemented and verified | Overlapping list/subtree references, consistent scoped queries, safe capture destinations |
 | 0.19 Acceptance | Pending | Keyboard, screen reader, narrow/wide layout, localisation, performance and package testing |
 
 ### 0.15 completed
@@ -95,10 +96,35 @@ organisational scopes, split editors and AI remain unimplemented.
   remain unchanged. Only the active environment/editor mounts. Preferences,
   capacity, reminders, undo and Focus Mode remain global. Bindings regenerated.
 
-### Still to do after 0.17
-- 0.18: list/project-subtree membership and consistent scoped queries/capture.
-  Projects will reference selected existing task subtrees rather than duplicate
-  tasks. Split-editor controls and AI functionality remain deferred.
+### 0.18 completed
+
+- Schema v9 adds `workspace_lists`, `workspace_roots` and per-workspace capture
+  destination (`capture_list_id`, `capture_parent_id`) with optimistic
+  `scope_revision`. References only — deleting an environment or removing
+  membership never touches task rows. Overlapping scopes allowed; 128
+  memberships per type per environment.
+- Scope is applied via a recursive `environment_task_ids` CTE injected into
+  every read path — All/Search/Due/Detail/Gantt/Activity/Board/Calendar/Home/
+  Lists — so views agree on visibility. Selected subtrees keep their real
+  `parent_id`; an excluded parent promotes the subtree to a display root
+  without rewriting data. Everything stays `scope_mode='all'`, immutable.
+- Environment ID is passed per request (bound method argument), not from a
+  mutable server-side global — late responses and pending writes stay bound
+  to the correct environment. The frontend injects it once in `api.js`.
+- Capture safety: `CreateTask`/`QuickCapture` validate the destination inside
+  the transaction — out-of-scope list/parent is refused, never silently
+  rerouted. Scoped environments without a destination get a clear "choose a
+  destination" error instead of an invisible Inbox. `InEnvironmentRevision`
+  rejects stale-scope creates. New lists created inside a scoped environment
+  auto-join its membership.
+- Scope editor in the environment manager: all/selected mode, list checkboxes,
+  project roots by task ID (title resolved, invalid IDs rejected), capture
+  destination pickers, stale-revision protection. Everything shows as read-only.
+- Mutations by task ID (complete/reopen/move/delete/dates/milestone) stay
+  shared-engine operations — scope is an organisational view boundary, not a
+  permission model. This matches the shared-database design.
+
+### Still to do after 0.18
 - New shell-specific messages currently fall back to English outside English;
   translating those labels and an optional labelled activity-rail presentation
   remain accessibility/localisation acceptance work. Existing translated feature
@@ -154,11 +180,16 @@ organisational scopes, split editors and AI remain unimplemented.
   Frontend, Go and Flatpak builds pass; installed Flatpak metadata confirms 0.17.0.
   Packaging retains the existing debugedit warnings; the release Taskfile issue
   still requires equivalent direct build/package commands.
+- 0.18 verification: scope regressions added to the backend suite (consistent
+  filtering across all views, subtree promotion, overlap, optimistic scope
+  writes, destination enforcement); race checks/vet; fourteen frontend tests;
+  thirty-one browser checks including scoped views, scoped capture routing,
+  out-of-scope detail rejection and the scope panel. Bindings regenerated.
 - Backend: `go test ./internal/...`; race/vet: `go test -race ./internal/...`
   and `go vet ./internal/...`.
 - Frontend: `cd frontend && npm test && npm run build`.
 - Browser regressions: `cd frontend && npm run test:ui`, then open the displayed
-  local address. Twenty-nine automatic checks publish `window.foundationResults` and an
+  local address. Thirty-one automatic checks publish `window.foundationResults` and an
   on-page report. These exercise the real Svelte shell/components with test-only
   service aliases. They are not a substitute for native Wails/WebKit acceptance.
 - No backend exports changed, so binding regeneration is not required for 0.14.

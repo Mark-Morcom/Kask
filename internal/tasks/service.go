@@ -15,7 +15,9 @@ import (
 // All hierarchy-mutating work happens inside a transaction here, never in
 // the frontend.
 type Service struct {
-	db *db.DB
+	db            *db.DB
+	environmentID string
+	scopeRevision *int64
 }
 
 func NewService(d *db.DB) *Service { return &Service{db: d} }
@@ -25,7 +27,7 @@ func (s *Service) ctx() context.Context { return context.Background() }
 // ---------------------------------------------------------------- lists
 
 func (s *Service) Lists() ([]List, error) {
-	rows, err := s.db.DB().QueryContext(s.ctx(), `
+	rows, err := s.readQuery(s.ctx(), `
 SELECT l.id, l.name, l.description, l.sort_order, l.created_at, l.updated_at,
        (SELECT COUNT(*) FROM tasks t WHERE t.list_id=l.id AND t.deleted_at IS NULL
           AND t.completed_at IS NULL) AS outstanding
@@ -61,6 +63,11 @@ VALUES(?, ?, COALESCE((SELECT MAX(sort_order)+1 FROM lists WHERE deleted_at IS N
 			return err
 		}
 		l.ID, _ = res.LastInsertId()
+		if s.environmentID != "" {
+			if _, err := tx.ExecContext(s.ctx(), `INSERT IGNORE INTO workspace_lists(workspace_id,list_id) VALUES(?,?)`, s.environmentID, l.ID); err != nil {
+				return err
+			}
+		}
 		return tx.QueryRowContext(s.ctx(),
 			`SELECT id,name,description,sort_order,created_at,updated_at FROM lists WHERE id=?`, l.ID).
 			Scan(&l.ID, &l.Name, &l.Description, &l.SortOrder, &l.CreatedAt, &l.UpdatedAt)
@@ -155,9 +162,9 @@ func (s *Service) TasksIn(listID int64, parentID *int64) ([]Task, error) {
 	(SELECT COUNT(*) FROM tasks c WHERE c.parent_id=t.id AND c.deleted_at IS NULL AND c.completed_at IS NOT NULL)
 	FROM tasks t WHERE t.list_id=? AND t.deleted_at IS NULL AND t.completed_at IS NULL`
 	if parentID == nil {
-		rows, err = s.db.DB().QueryContext(s.ctx(), base+` AND t.parent_id IS NULL ORDER BY t.sort_order, t.id`, listID)
+		rows, err = s.readQuery(s.ctx(), base+` AND t.parent_id IS NULL ORDER BY t.sort_order, t.id`, listID)
 	} else {
-		rows, err = s.db.DB().QueryContext(s.ctx(), base+` AND t.parent_id=? ORDER BY t.sort_order, t.id`, listID, *parentID)
+		rows, err = s.readQuery(s.ctx(), base+` AND t.parent_id=? ORDER BY t.sort_order, t.id`, listID, *parentID)
 	}
 	if err != nil {
 		return nil, err
@@ -177,7 +184,7 @@ func (s *Service) TasksIn(listID int64, parentID *int64) ([]Task, error) {
 // AllTasks returns every active task across all lists (flat; frontend builds
 // trees per list).
 func (s *Service) AllTasks() ([]Task, error) {
-	rows, err := s.db.DB().QueryContext(s.ctx(), `
+	rows, err := s.readQuery(s.ctx(), `
 SELECT `+taskCols+` FROM tasks t
 WHERE t.deleted_at IS NULL AND t.completed_at IS NULL
 ORDER BY t.list_id, t.sort_order, t.id`)
@@ -198,7 +205,7 @@ ORDER BY t.list_id, t.sort_order, t.id`)
 
 // Completed returns archive roots: completed tasks with no completed ancestor.
 func (s *Service) Completed() ([]Task, error) {
-	rows, err := s.db.DB().QueryContext(s.ctx(), `
+	rows, err := s.readQuery(s.ctx(), `
 WITH RECURSIVE completed_roots(id) AS (
     SELECT t.id FROM tasks t
     WHERE t.deleted_at IS NULL AND t.completed_at IS NOT NULL
@@ -231,7 +238,7 @@ func (s *Service) Detail(id int64) (TaskDetail, error) {
 	if err != nil {
 		return d, err
 	}
-	if err := s.db.DB().QueryRowContext(s.ctx(),
+	if err := s.readRow(s.ctx(),
 		`SELECT name FROM lists WHERE id=?`, d.Task.ListID).Scan(&d.ListName); err != nil {
 		return d, err
 	}
@@ -248,7 +255,7 @@ func (s *Service) Detail(id int64) (TaskDetail, error) {
 		d.Breadcrumb = append(d.Breadcrumb, t)
 	}
 	// children: split by completion
-	rows, err := s.db.DB().QueryContext(s.ctx(),
+	rows, err := s.readQuery(s.ctx(),
 		`SELECT `+taskCols+` FROM tasks t WHERE t.parent_id=? AND t.deleted_at IS NULL
 		 ORDER BY t.sort_order, t.id`, id)
 	if err != nil {
@@ -288,7 +295,7 @@ func (s *Service) DueOnOrBefore(today string, overdueOnly bool) ([]Task, error) 
 	if overdueOnly {
 		op = "<"
 	}
-	rows, err := s.db.DB().QueryContext(s.ctx(), `
+	rows, err := s.readQuery(s.ctx(), `
 SELECT `+taskCols+` FROM tasks t
 WHERE t.deleted_at IS NULL AND t.completed_at IS NULL AND t.due_date IS NOT NULL
   AND date(t.due_date) `+op+` ?
@@ -315,7 +322,7 @@ func (s *Service) Search(query string) ([]SearchResult, error) {
 	if q == "%%" {
 		return []SearchResult{}, nil
 	}
-	rows, err := s.db.DB().QueryContext(s.ctx(), `
+	rows, err := s.readQuery(s.ctx(), `
 SELECT `+taskCols+`, l.name FROM tasks t JOIN lists l ON l.id=t.list_id
 WHERE t.deleted_at IS NULL AND l.deleted_at IS NULL
   AND (LOWER(t.title) LIKE ? OR LOWER(t.description) LIKE ?)
@@ -376,6 +383,9 @@ func (s *Service) CreateTask(listID int64, parentID *int64, title string) (Task,
 	title, parsedDue := ParseTitle(title)
 	var t Task
 	err := s.db.Tx(s.ctx(), func(tx *sql.Tx) error {
+		if err := s.checkScopeCreation(tx, listID, parentID); err != nil {
+			return err
+		}
 		var siblingScope string
 		var args []any
 		if parentID == nil {

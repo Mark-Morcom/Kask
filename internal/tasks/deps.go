@@ -143,7 +143,7 @@ func (s *Service) SetGanttMilestone(id int64, on bool) error {
 // (due, planned start or finish), plus overdue tasks regardless of range.
 // Day/Week/Month/Agenda views all filter client-side from this set.
 func (s *Service) CalendarEntries(from, to string) ([]Task, error) {
-	rows, err := s.db.DB().QueryContext(s.ctx(),
+	rows, err := s.readQuery(s.ctx(),
 		`SELECT `+taskCols+` FROM tasks t
 		 WHERE t.deleted_at IS NULL AND (
 		   substr(t.due_date,1,10) BETWEEN ? AND ?

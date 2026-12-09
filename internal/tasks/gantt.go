@@ -43,9 +43,13 @@ func (s *Service) Gantt(listID *int64) (GanttView, error) {
 		return gv, err
 	}
 	children := map[int64][]Task{}
+	visible := map[int64]bool{}
+	for _, t := range all {
+		visible[t.ID] = true
+	}
 	var roots []Task
 	for _, t := range all {
-		if t.ParentID == nil {
+		if t.ParentID == nil || !visible[*t.ParentID] {
 			roots = append(roots, t)
 		} else {
 			children[*t.ParentID] = append(children[*t.ParentID], t)
@@ -153,7 +157,7 @@ func (s *Service) tasksForGantt(listID *int64) ([]Task, error) {
 		q += ` AND t.list_id=?`
 		args = append(args, *listID)
 	}
-	rows, err := s.db.DB().QueryContext(s.ctx(), q+` ORDER BY t.sort_order, t.id`, args...)
+	rows, err := s.readQuery(s.ctx(), q+` ORDER BY t.sort_order, t.id`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -171,7 +175,7 @@ func (s *Service) tasksForGantt(listID *int64) ([]Task, error) {
 
 // ganttEdges returns dependency edges between non-deleted tasks.
 func (s *Service) ganttEdges() ([]DepEdge, error) {
-	rows, err := s.db.DB().QueryContext(s.ctx(), `
+	rows, err := s.readQuery(s.ctx(), `
 SELECT d.depends_on, d.task_id FROM task_deps d
 JOIN tasks a ON a.id=d.depends_on AND a.deleted_at IS NULL
 JOIN tasks b ON b.id=d.task_id AND b.deleted_at IS NULL`)

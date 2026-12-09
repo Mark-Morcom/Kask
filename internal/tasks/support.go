@@ -12,7 +12,7 @@ import (
 
 func (s *Service) Setting(key string) (string, error) {
 	var v string
-	err := s.db.DB().QueryRowContext(s.ctx(),
+	err := s.readRow(s.ctx(),
 		`SELECT value FROM settings WHERE key=?`, key).Scan(&v)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", nil
@@ -29,7 +29,7 @@ func (s *Service) SetSetting(key, value string) error {
 }
 
 func (s *Service) AllSettings() (map[string]string, error) {
-	rows, err := s.db.DB().QueryContext(s.ctx(), `SELECT key,value FROM settings`)
+	rows, err := s.readQuery(s.ctx(), `SELECT key,value FROM settings`)
 	if err != nil {
 		return nil, err
 	}
@@ -76,7 +76,7 @@ func (s *Service) SetFocus(id int64, on bool) error {
 
 // FocusTasks returns active tasks the user marked for today's attention.
 func (s *Service) FocusTasks() ([]Task, error) {
-	rows, err := s.db.DB().QueryContext(s.ctx(), `
+	rows, err := s.readQuery(s.ctx(), `
 SELECT `+taskCols+` FROM tasks t
 WHERE t.deleted_at IS NULL AND t.completed_at IS NULL AND t.is_focus=1
 ORDER BY t.sort_order, t.id`)
@@ -107,7 +107,7 @@ func (s *Service) Opened(id int64) error {
 
 // LastOpened returns the most recently viewed active task (nil Task when none).
 func (s *Service) LastOpened() (*Task, error) {
-	row := s.db.DB().QueryRowContext(s.ctx(), `
+	row := s.readRow(s.ctx(), `
 SELECT `+taskCols+` FROM tasks t
 WHERE t.deleted_at IS NULL AND t.completed_at IS NULL AND t.last_opened_at IS NOT NULL
 ORDER BY t.last_opened_at DESC, t.id DESC LIMIT 1`)
@@ -145,14 +145,14 @@ func (s *Service) SetFocusTaskID(id int64) error {
 // ---------------------------------------------------------------- home & capture
 
 type HomeData struct {
-	LastOpened *Task  `json:"lastOpened"`
-	FocusTasks []Task `json:"focusTasks"`
-	DueToday   []Task `json:"dueToday"`
-	Overdue    []Task `json:"overdue"`
-	Upcoming   []Task `json:"upcoming"`
-	InboxID    int64  `json:"inboxId"`
-	Capacity   string `json:"capacity"`
-	FocusTaskID int64 `json:"focusTaskId"`
+	LastOpened  *Task  `json:"lastOpened"`
+	FocusTasks  []Task `json:"focusTasks"`
+	DueToday    []Task `json:"dueToday"`
+	Overdue     []Task `json:"overdue"`
+	Upcoming    []Task `json:"upcoming"`
+	InboxID     int64  `json:"inboxId"`
+	Capacity    string `json:"capacity"`
+	FocusTaskID int64  `json:"focusTaskId"`
 	// Optional dashboard components (presentation-only; features are
 	// unaffected by whether these sections are displayed).
 	InProgress []Task           `json:"inProgress"`
@@ -230,7 +230,7 @@ ORDER BY COALESCE(t.last_opened_at, t.updated_at) DESC LIMIT 8`)
 }
 
 func (s *Service) tasksWhere(clause string) ([]Task, error) {
-	rows, err := s.db.DB().QueryContext(s.ctx(), `SELECT `+taskCols+` FROM tasks t `+clause)
+	rows, err := s.readQuery(s.ctx(), `SELECT `+taskCols+` FROM tasks t `+clause)
 	if err != nil {
 		return nil, err
 	}
@@ -253,7 +253,7 @@ func (s *Service) boardStrip() ([]MilestoneCount, error) {
 		return nil, err
 	}
 	counts := map[int64]int{}
-	rows, err := s.db.DB().QueryContext(s.ctx(), `
+	rows, err := s.readQuery(s.ctx(), `
 SELECT milestone_id, COUNT(*) FROM tasks
 WHERE deleted_at IS NULL AND completed_at IS NULL GROUP BY milestone_id`)
 	if err != nil {
@@ -302,7 +302,7 @@ func (s *Service) weekStrip(today string) ([]DayStrip, error) {
 }
 
 func (s *Service) dueOn(today string) ([]Task, error) {
-	rows, err := s.db.DB().QueryContext(s.ctx(), `
+	rows, err := s.readQuery(s.ctx(), `
 SELECT `+taskCols+` FROM tasks t
 WHERE t.deleted_at IS NULL AND t.completed_at IS NULL AND t.due_date IS NOT NULL
   AND date(t.due_date) = ?
@@ -325,7 +325,7 @@ ORDER BY t.sort_order`, today)
 // upcoming returns active tasks due in the next 7 days (excluding today).
 func (s *Service) upcoming(today string) ([]Task, error) {
 	week := time.Now().AddDate(0, 0, 7).Format("2006-01-02")
-	rows, err := s.db.DB().QueryContext(s.ctx(), `
+	rows, err := s.readQuery(s.ctx(), `
 SELECT `+taskCols+` FROM tasks t
 WHERE t.deleted_at IS NULL AND t.completed_at IS NULL AND t.due_date IS NOT NULL
   AND date(t.due_date) > ? AND date(t.due_date) <= ?
@@ -347,8 +347,15 @@ ORDER BY date(t.due_date), t.sort_order LIMIT 50`, today, week)
 
 // inboxID returns the id of the capture inbox list, creating it lazily.
 func (s *Service) inboxID() (int64, error) {
+	if s.environmentID != "" {
+		id, _, err := s.captureDestination()
+		if errors.Is(err, ErrScopeDestination) {
+			return 0, nil
+		}
+		return id, err
+	}
 	var id int64
-	err := s.db.DB().QueryRowContext(s.ctx(),
+	err := s.readRow(s.ctx(),
 		`SELECT id FROM lists WHERE name='Inbox' AND deleted_at IS NULL LIMIT 1`).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		l, err := s.CreateList("Inbox", "Captured tasks — organise when ready.")
@@ -362,6 +369,13 @@ func (s *Service) inboxID() (int64, error) {
 
 // QuickCapture saves a task into Inbox with no decisions required.
 func (s *Service) QuickCapture(text string) (Task, error) {
+	if s.environmentID != "" {
+		id, parent, err := s.captureDestination()
+		if err != nil {
+			return Task{}, err
+		}
+		return s.CreateTask(id, parent, text)
+	}
 	id, err := s.inboxID()
 	if err != nil {
 		return Task{}, err

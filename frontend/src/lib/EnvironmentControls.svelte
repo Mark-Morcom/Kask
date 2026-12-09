@@ -2,7 +2,7 @@
   import { tick } from 'svelte'
   import { t as tr } from '../i18n/index.svelte.js'
 
-  let { environments, activeId, disabled = false, onSwitch, onCreate, onSaveAs, onRefresh, onRename, onDelete, onHistory, onRecover } = $props()
+  let { environments, activeId, disabled = false, onSwitch, onCreate, onSaveAs, onRefresh, onRename, onDelete, onHistory, onRecover, onScope, onSaveScope, onAllLists, onTaskName } = $props()
   let open = $state(false)
   let busy = $state(false)
   let error = $state('')
@@ -10,6 +10,42 @@
   let names = $state({})
   let historyId = $state(null)
   let history = $state([])
+  let scopeId = $state(null)
+  let scope = $state(null)
+  let allLists = $state([])
+  let rootNames = $state({})
+  let rootInput = $state('')
+
+  async function loadScope(id) {
+    scopeId = id
+    scope = null
+    error = ''
+    try {
+      const [sc, ls] = await Promise.all([onScope(id), onAllLists()])
+      scope = { ...sc }
+      allLists = ls
+      for (const rid of scope.rootIDs) {
+        try { rootNames[rid] = (await onTaskName(rid)).task?.title ?? '#' + rid }
+        catch { rootNames[rid] = '#' + rid }
+      }
+    } catch (e) { error = String(e?.message ?? e); scopeId = null }
+  }
+  async function addRoot() {
+    const id = parseInt(rootInput, 10)
+    if (!id || scope.rootIDs.includes(id)) { rootInput = ''; return }
+    try {
+      const d = await onTaskName(id)
+      scope.rootIDs = [...scope.rootIDs, id]
+      rootNames[id] = d.task?.title ?? '#' + id
+      rootInput = ''
+    } catch { error = tr('env.scopeBadTask') }
+  }
+  async function saveScope() {
+    scope.defaultListID = +scope.defaultListID || 0
+    scope.defaultParentID = +scope.defaultParentID || 0
+    const updated = await onSaveScope(scopeId, scope)
+    scope.revision = updated.revision
+  }
 
   async function run(action) {
     if (busy || disabled) return
@@ -60,10 +96,52 @@
                 onclick={() => { if (window.confirm(tr('env.deleteConfirm', { name: env.name }))) run(async () => { await onDelete(env); delete names[env.id]; if (historyId === env.id) { historyId = null; history = [] } }) }}>{tr('env.delete')}</button>
               <button type="button" data-environment-history={env.id} disabled={busy || disabled}
                 onclick={() => run(async () => { history = await onHistory(env.id); historyId = env.id })}>{tr('env.history')}</button>
+              <button type="button" data-environment-scope={env.id} disabled={busy || disabled}
+                onclick={() => run(() => scopeId === env.id ? (scopeId = null, scope = null) : loadScope(env.id))}>{tr('env.scope')}</button>
             </div>
           </li>
         {/each}
       </ul>
+      {#if scopeId}
+        <section class="scope" aria-label={tr('env.scope')}>
+          {#if scopeId === 'everything'}
+            <h3>Everything — {tr('env.scope')}</h3>
+            <p>{tr('env.scopeEverything')}</p>
+          {:else if scope}
+            <h3>{environments.find(e => e.id === scopeId)?.name} — {tr('env.scope')}</h3>
+            <p>{tr('env.scopeHelp')}</p>
+            <div class="row">
+              <label class="inline"><input type="radio" name="scope-mode" checked={scope.mode === 'all'} onchange={() => scope.mode = 'all'} /> {tr('env.scopeAll')}</label>
+              <label class="inline"><input type="radio" name="scope-mode" checked={scope.mode === 'selected'} onchange={() => scope.mode = 'selected'} /> {tr('env.scopeSelected')}</label>
+            </div>
+            {#if scope.mode === 'selected'}
+              <label>{tr('env.scopeLists')}</label>
+              {#each allLists as l (l.id)}
+                <label class="inline"><input type="checkbox" checked={scope.listIDs.includes(l.id)}
+                  onchange={(e) => scope.listIDs = e.target.checked ? [...scope.listIDs, l.id] : scope.listIDs.filter(x => x !== l.id)} /> {l.name}</label>
+              {/each}
+              <label>{tr('env.scopeRoots')}</label>
+              {#each scope.rootIDs as rid (rid)}
+                <div class="row"><span>{rootNames[rid] ?? ('#' + rid)} <em>#{rid}</em></span>
+                  <button type="button" disabled={busy} onclick={() => scope.rootIDs = scope.rootIDs.filter(x => x !== rid)}>{tr('env.remove')}</button></div>
+              {/each}
+              <div class="row"><input data-scope-root-input placeholder={tr('env.scopeRootHint')} bind:value={rootInput} inputmode="numeric" />
+                <button type="button" data-scope-root-add disabled={busy} onclick={addRoot}>{tr('env.add')}</button></div>
+              <label for="scope-dest">{tr('env.scopeDest')}</label>
+              <select id="scope-dest" data-scope-dest bind:value={scope.defaultParentID}>
+                <option value={0}>{tr('env.scopeDestNone')}</option>
+                {#each scope.rootIDs as rid (rid)}<option value={rid}>{rootNames[rid] ?? ('#' + rid)}</option>{/each}
+              </select>
+              <select data-scope-dest-list bind:value={scope.defaultListID}>
+                <option value={0}>{tr('env.scopeDestNone')}</option>
+                {#each allLists.filter(l => scope.listIDs.includes(l.id)) as l (l.id)}<option value={l.id}>{l.name}</option>{/each}
+              </select>
+            {/if}
+            <div class="row"><button type="button" data-scope-save disabled={busy || disabled} onclick={() => run(saveScope)}>{tr('env.scopeSave')}</button>
+              <span class="rev">{tr('env.revision', { revision: scope.revision })}</span></div>
+          {:else}<p>{tr('tabs.loading')}</p>{/if}
+        </section>
+      {/if}
       {#if historyId}
         <section class="history" aria-label={tr('env.history')}>
           <h3>{environments.find(env => env.id === historyId)?.name} — {tr('env.history')}</h3>
@@ -96,6 +174,11 @@
   ul { list-style: none; margin: 12px 0; padding: 0; }
   li { border-top: 1px solid var(--line); padding: 4px 0 10px; }
   li .row { margin-top: 6px; flex-wrap: wrap; }
-  .history .row { justify-content: space-between; margin-top: 8px; flex-wrap: wrap; font-size: 12px; }
+  .history .row, .scope .row { justify-content: space-between; margin-top: 8px; flex-wrap: wrap; font-size: 12px; }
+  .scope { border-top: 2px solid var(--line); margin-top: 10px; padding-top: 6px; }
+  .scope label.inline { display: inline-flex; align-items: center; gap: 5px; margin: 4px 12px 4px 0; }
+  .scope label.inline input { width: auto; }
+  .scope select { margin: 4px 0; }
+  .rev { color: var(--mute); font-size: 11px; }
   .error { color: var(--danger); font-size: 12px; }
 </style>

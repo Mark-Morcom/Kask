@@ -28,7 +28,7 @@ func (s *Service) Board(listID, parentID *int64) ([]Milestone, error) {
 	default:
 		where = `t.parent_id IS NULL`
 	}
-	rows, err := s.db.DB().QueryContext(s.ctx(),
+	rows, err := s.readQuery(s.ctx(),
 		`SELECT `+taskCols+`,
 		(SELECT COUNT(*) FROM tasks c WHERE c.parent_id=t.id AND c.deleted_at IS NULL),
 		(SELECT COUNT(*) FROM tasks c WHERE c.parent_id=t.id AND c.deleted_at IS NULL AND c.completed_at IS NOT NULL)
@@ -109,7 +109,7 @@ func (s *Service) attachChildTitles(ctx context.Context, q interface {
 
 // Milestones lists workflow columns in order.
 func (s *Service) Milestones() ([]Milestone, error) {
-	rows, err := s.db.DB().QueryContext(s.ctx(),
+	rows, err := s.readQuery(s.ctx(),
 		`SELECT id, name, sort_order, is_done, is_wip FROM milestones ORDER BY sort_order, id`)
 	if err != nil {
 		return nil, err
@@ -311,7 +311,7 @@ func (s *Service) DeleteMilestone(id int64) error {
 // WIPCount returns how many active tasks sit in the is_wip column.
 func (s *Service) WIPCount() (int, error) {
 	var n int
-	err := s.db.DB().QueryRowContext(s.ctx(), `
+	err := s.readRow(s.ctx(), `
 SELECT COUNT(*) FROM tasks t JOIN milestones m ON m.id=t.milestone_id
 WHERE t.deleted_at IS NULL AND t.completed_at IS NULL AND m.is_wip=1`).Scan(&n)
 	return n, err
