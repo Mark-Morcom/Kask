@@ -27,6 +27,7 @@ const environmentRecord = id => {
 }
 const flags = {}
 const scopes = {}   // envID -> {mode,listIDs,rootIDs,defaultListID,defaultParentID,revision}
+const experienceSessions = { focus: { payload: '', revision: 0 }, guided: { payload: '', revision: 0 }, studio: { payload: '', revision: 0 } }
 function visibleTasks(env) {
   const sc = scopes[env]
   if (!sc || sc.mode === 'all') return tasks
@@ -162,6 +163,19 @@ const api = {
     }
     return api.CreateTask(env, 1, null, title)
   },
+  ActiveExperience: () => globalThis.__tcMockExperience || 'studio',
+  SetActiveExperience: id => { globalThis.__tcMockExperience = ['focus','guided','studio'].includes(id) ? id : 'studio' },
+  ExperienceState: id => copy(experienceSessions[id] || { payload: '', revision: 0 }),
+  SaveExperienceState: (id, payload, revision) => {
+    const cur = experienceSessions[id] || { payload: '', revision: 0 }
+    const h = JSON.parse(payload)
+    if (h.version !== 1 || h.experience !== id) throw new Error('unsupported experience session')
+    if (cur.revision !== revision) throw new Error('experience state changed elsewhere; reload before saving')
+    experienceSessions[id] = { payload, revision: revision + 1 }
+    return revision + 1
+  },
+  ExperienceHistory: () => [],
+  RestoreExperienceState: () => 1,
   EnvironmentScope: id => copy(scopes[id] || { mode: 'all', listIDs: [], rootIDs: [], defaultListID: 0, defaultParentID: 0, revision: 0 }),
   SaveEnvironmentScope: (id, mode, listIDs, rootIDs, defaultListID, defaultParentID, revision) => {
     const cur = scopes[id] || { revision: 0 }
@@ -188,7 +202,7 @@ export const TaskService = trackService(Object.fromEntries(Object.entries(api).m
 export const BackupService = { DatabasePath: async () => 'test.db' }
 export const NotificationService = {}
 export function SetThemeMode() {}
-globalThis.foundationMock = { calls, tasks, flags, lists, scopes, api,
+globalThis.foundationMock = { calls, tasks, flags, lists, scopes, experienceSessions, api,
   saveScope: api.SaveEnvironmentScope,
   get record() { return environmentRecord(readEnvironments().active) },
   get environments() { return api.Environments() },

@@ -552,17 +552,23 @@ export async function runChecks() {
       frame.style.height = '480px'
       document.body.append(frame)
       try {
-        await waitFor(() => frame.contentDocument?.querySelector('.home'))
+        await waitFor(() => frame.contentDocument?.querySelector('#app > *'))
         const doc = frame.contentDocument
+        // Deterministic starting point: land on Home first (the restored
+        // editor varies with leftover session state), then open Board.
+        doc.querySelector('[data-activity="home"]')?.click()
+        await waitFor(() => doc.querySelector('.home'))
         doc.querySelector('[data-activity="boards"]').click()
         await waitFor(() => doc.querySelector('.board .col'))
         await pause()
         const first = doc.querySelector('.tab[aria-selected="true"]').id
         doc.querySelector('.board').scrollLeft = 60
+        doc.querySelector('.board').dispatchEvent(new Event('scroll'))
         await waitFor(() => Object.values(JSON.parse(frame.contentWindow.foundationMock.record.payload).editors.find(editor => 'tab-' + editor.id === first).context.scrollPositions ?? {}).some(offset => offset[1] === 60))
         doc.querySelector('.tab-tool').click()
         await waitFor(() => doc.querySelector('.tab[aria-selected="true"]').id !== first && doc.querySelector('.board')?.scrollLeft === 60)
         doc.querySelector('.board').scrollLeft = 0
+        doc.querySelector('.board').dispatchEvent(new Event('scroll'))
         await pause()
         doc.getElementById(first).click()
         await waitFor(() => doc.getElementById(first).getAttribute('aria-selected') === 'true' && doc.querySelector('.board')?.scrollLeft === 60)

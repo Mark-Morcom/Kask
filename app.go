@@ -124,6 +124,23 @@ func (s *TaskService) SaveEnvironmentScope(id, mode string, listIDs, rootIDs []i
 	})
 }
 
+// ---- experience modes (presentation only) ----
+
+func (s *TaskService) ActiveExperience() (string, error)   { return s.svc.ActiveExperience() }
+func (s *TaskService) SetActiveExperience(id string) error { return s.svc.SetActiveExperience(id) }
+func (s *TaskService) ExperienceState(id string) (tasks.ExperienceSession, error) {
+	return s.svc.ExperienceState(id)
+}
+func (s *TaskService) SaveExperienceState(id, payload string, revision int64) (int64, error) {
+	return s.svc.SaveExperienceState(id, payload, revision)
+}
+func (s *TaskService) ExperienceHistory(id string) ([]tasks.ExperienceSnapshot, error) {
+	return s.svc.ExperienceHistory(id)
+}
+func (s *TaskService) RestoreExperienceState(id string, historyRevision, revision int64) (int64, error) {
+	return s.svc.RestoreExperienceState(id, historyRevision, revision)
+}
+
 // SetThemeMode adjusts the native window background to match the UI theme.
 func (s *TaskService) SetThemeMode(dark bool) {
 	if s.window == nil {

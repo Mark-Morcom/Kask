@@ -6,7 +6,8 @@ const mock = fileURLToPath(new URL('./mock-api.js', import.meta.url))
 const server = await createServer({
   root,
   resolve: { alias: [
-    { find: /^\.\/(?:lib\/)?api\.js$/, replacement: mock },
+    { find: /^\.\.?\/lib\/api\.js$/, replacement: mock },
+    { find: /^\.\/api\.js$/, replacement: mock },
     { find: /.*\/bindings\/thoughtcompass\/taskservice\.js$/, replacement: mock },
   ] },
   plugins: [{

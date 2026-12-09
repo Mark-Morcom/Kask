@@ -147,6 +147,22 @@ CREATE TABLE workspace_roots (
     PRIMARY KEY(workspace_id,task_id)
 );
 `},
+	{10, "experience presentation sessions", `
+CREATE TABLE experience_sessions (
+    experience TEXT PRIMARY KEY,
+    payload TEXT NOT NULL DEFAULT '',
+    revision INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE experience_session_history (
+    experience TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    payload TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY(experience,revision)
+);
+INSERT INTO experience_sessions(experience) VALUES('focus'),('guided'),('studio');
+`},
 }
 
 // DB wraps the sql.DB and serialises operations that swap the connection

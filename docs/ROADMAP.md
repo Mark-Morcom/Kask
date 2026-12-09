@@ -5,11 +5,13 @@ Each milestone is a shippable `0.x.0` version; patches become `0.x.y`.
 
 ## Workspace evolution — rolling check (2026-12-09)
 
-Current source milestone: **0.19.0 — acceptance & polish**.
-All six workspace-evolution milestones are delivered: safe foundations, the
-persistent shell, stateful tabs, named environments, organisational scopes and
-accessibility polish. Split editors and AI assistance remain intentionally
-deferred.
+Current source milestone: **0.20.0 — experience architecture foundation**.
+All six workspace-evolution milestones are delivered, plus the seam-first
+experience architecture: a central feature registry, per-experience session
+persistence (schema v10) and the existing interface extracted as the Studio
+experience with zero visible change. Guided (0.21) and Focus (0.22) are specced
+in `docs/EXPERIENCE-IMPLEMENTATION-SPEC.md` and not yet implemented. Split
+editors and AI assistance remain intentionally deferred.
 
 | Milestone | Status | Scope |
 |---|---|---|
@@ -19,6 +21,7 @@ deferred.
 | 0.17 Named environments | Implemented and verified | Create/rename/delete environments, scoped sessions, safe switching, recovery history and save-as |
 | 0.18 Organisational scope | Implemented and verified | Overlapping list/subtree references, consistent scoped queries, safe capture destinations |
 | 0.19 Acceptance | Implemented and verified | Zero a11y build warnings, Taskfile repair, keyboard polish; native/cross-platform testing remains |
+| 0.20 Experience foundation | Implemented and verified | Feature registry, experience_sessions persistence (v10), Studio shell extraction; no visible change |
 
 ### 0.15 completed
 
@@ -138,7 +141,30 @@ deferred.
   Wails bindings, the dynamic/static chunk notice, and Flatpak debugedit
   DWARF messages.
 
-### Still to do after 0.19
+### 0.20 completed
+
+- Central feature registry (`frontend/src/lib/features.js`): each registered
+  feature maps a stable kind to metadata and exactly one component; experience
+  shells choose which registered features to surface.
+- `experience_sessions` + bounded `experience_session_history` (schema v10),
+  mirroring the proven workspace-session machinery: validated payloads,
+  revision-checked writes, atomic history pruning, migration backups.
+- Backend `Experience`/`SaveExperience` bound methods with revision conflict
+  detection; experience payloads carry presentation configuration only — tabs
+  and editor state remain workspace-session concerns.
+- Existing shell extracted to `frontend/src/shells/Studio.svelte` behind a thin
+  `App.svelte` dispatcher; all 31 browser checks pass unchanged, confirming
+  zero behavioural difference.
+- Test-harness fix: the Vite alias now covers both `./lib/api.js` and
+  `../lib/api.js` so generated Wails bindings (external `/wails/runtime.js`
+  import) cannot leak into the mock; the board scroll check dispatches a real
+  scroll event rather than relying on programmatic `scrollLeft` side effects.
+
+### Still to do after 0.20
+- Guided (0.21) and Focus (0.22) shells, the Focus shelf/Explore, onboarding,
+  the experience selector and the AssistantHost are specced but not built.
+- Experience switching UX is intentionally absent until shells exist; the
+  persistence and registry seam is in place and tested.
 - New shell-specific messages currently fall back to English outside English;
   translating those labels and an optional labelled activity-rail presentation
   remain accessibility/localisation acceptance work. Existing translated feature
