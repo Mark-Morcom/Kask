@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
 import en from '../src/i18n/en.js'
 
-// Locale coverage regression guard. As of v0.21 every non-English locale is
-// missing the same 99 keys (everything added since ~0.17). Missing keys fall
-// back to English at runtime, so this is a translation-debt ceiling: the gap
-// must never grow. Translating keys lowers the count; add the new baseline
-// here when it does.
-const BASELINE_MISSING = 99
+// Locale coverage regression guard. All 25 locales reached complete coverage
+// of the en dictionary in v0.21.3. Missing keys fall back to English at
+// runtime; the ceiling is frozen at zero, so any new key added to en must be
+// translated everywhere in the same change (or this baseline deliberately
+// re-raised with a plan to close the gap).
+const BASELINE_MISSING = 0
 
 const files = readdirSync(new URL('../src/i18n/', import.meta.url))
   .filter(f => f.endsWith('.js') && !['en.js', 'index.svelte.js'].includes(f))
