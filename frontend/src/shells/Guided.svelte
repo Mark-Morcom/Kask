@@ -75,8 +75,16 @@
   }
 
   let detailID = $state(null)
-  async function openDetail(id) { if (Number.isSafeInteger(id) && id > 0) detailID = id }
-  async function closeDetail() { detailID = null }
+  let inspector = $state(null)
+  async function openDetail(id) {
+    if (inspector && !await inspector.prepareToLeave()) return
+    if (Number.isSafeInteger(id) && id > 0) detailID = id
+  }
+  async function closeDetail() {
+    if (inspector && !await inspector.prepareToLeave()) return false
+    detailID = null
+    return true
+  }
   // Detail panel can jump to a task or 'list:<id>'.
   async function panelNavigate(target) {
     if (typeof target === 'string' && target.startsWith('list:')) {
@@ -152,7 +160,19 @@
     applyLocale(appSettings.language || 'default')
     await refresh()
     ready = true
+    // Undo/capture timers must not fire into an unmounted shell after an
+    // experience switch — the service calls are idempotent but pointless.
+    return () => { clearTimeout(undoTimer); clearTimeout(captureTimer) }
   })
+
+  // Escape backs out of whatever is open, innermost first.
+  function onKey(e) {
+    if (e.key !== 'Escape') return
+    if (focusMode) { focusMode = false; refresh(); return }
+    if (detailID) { closeDetail(); return }
+    if (editing) { editing = false; return }
+    if (frame) back()
+  }
 
   const capacity = $derived(appSettings.capacity || 'normal')
   const dueToday = $derived(home?.dueToday ?? [])
@@ -169,6 +189,8 @@
     return [...m.values()].filter(g => g.roots.length)
   })
 </script>
+
+<svelte:window onkeydown={onKey} />
 
 <div class="guided" aria-busy={!ready}>
   <header class="gheader">
@@ -397,8 +419,9 @@
 
   {#if detailID && !focusMode}
     <DetailPanel savedDraft={{}} onDraft={() => {}} taskId={detailID} {lists}
+      bind:this={inspector}
       onClose={closeDetail} onNavigate={panelNavigate} onChanged={refresh} {offerUndo}
-      onBoard={async (id, name) => { detailID = null; openFeature('board', { parentID: id, title: name }) }} />
+      onBoard={async (id, name) => { if (await closeDetail()) openFeature('board', { parentID: id, title: name }) }} />
   {/if}
 
   {#if focusMode}

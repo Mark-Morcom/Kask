@@ -684,7 +684,7 @@
       let prev
       do { prev = saveQueue; await prev; await tick() } while (saveQueue !== prev || saveQueued)
     }
-    return () => { delete globalThis.__tcFlushSession }
+    return () => { delete globalThis.__tcFlushSession; clearTimeout(undoTimer) }
   })
 </script>
 
