@@ -44,8 +44,6 @@ English strings (capacity radiogroup labels, breakdown placeholder).
 Known remaining gaps, deferred to per-feature passes:
 - Guided frames don't use EditorHost, so nested scroll positions aren't
   captured there (Studio preserves them per-tab).
-- DetailPanel drafts in Guided aren't persisted — Studio keeps them in the
-  workspace session; Guided has no equivalent yet.
 - `Assistant()` recomputes `Home()` (~11 queries) while shells also fetch
   Home — a combined endpoint would halve Guided refresh cost.
 

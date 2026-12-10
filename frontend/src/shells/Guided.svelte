@@ -37,6 +37,7 @@
   let capture = $state(restored.capture ?? '')
   let stack = $state(restored.stack ?? [])
   let frameStates = $state(restored.frames ?? {})
+  let detailDraft = $state(restored.detailDraft ?? null)
   let assistantCollapsed = $state(restored.assistantCollapsed ?? false)
   let editing = $state(false)
 
@@ -55,7 +56,7 @@
     // revisiting a popped frame starts fresh by design.
     const keys = new Set(stack.map(f => f.kind + ':' + (f.listID ?? 0) + ':' + (f.parentID ?? 0)))
     const pruned = Object.fromEntries(Object.entries(frameStates).filter(([k]) => keys.has(k)))
-    persist({ capture, stack, assistantCollapsed, frames: pruned })
+    persist({ capture, stack, assistantCollapsed, frames: pruned, detail: detailID, detailDraft })
   })
 
   function move(i, dir) {
@@ -94,7 +95,7 @@
     } catch { loadError = tr('guided.loadError') }
   }
 
-  let detailID = $state(null)
+  let detailID = $state(restored.detail ?? null)
   let inspector = $state(null)
   async function openDetail(id) {
     if (inspector && !await inspector.prepareToLeave()) return
@@ -441,7 +442,7 @@
   </main>
 
   {#if detailID && !focusMode}
-    <DetailPanel savedDraft={{}} onDraft={() => {}} taskId={detailID} {lists}
+    <DetailPanel savedDraft={detailDraft} onDraft={d => detailDraft = d} taskId={detailID} {lists}
       bind:this={inspector}
       onClose={closeDetail} onNavigate={panelNavigate} onChanged={refresh} {offerUndo}
       onBoard={async (id, name) => { if (await closeDetail()) openFeature('board', { parentID: id, title: name }) }} />

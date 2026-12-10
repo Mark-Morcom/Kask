@@ -111,7 +111,9 @@
   async function del() {
     const id = detail.task.id
     const t = detail.task.title
-    await TaskService.DeleteTask(id)
+    err = ''
+    try { await TaskService.DeleteTask(id) }
+    catch (e) { err = String(e?.message ?? e); return }
     offerUndo?.(`Deleted “${t}”`, () => TaskService.RestoreTask(id))
     onClose(); onChanged?.()
   }

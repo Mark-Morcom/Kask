@@ -47,6 +47,15 @@ function validState(experience, state) {
       || !state.stack.every(f => f && typeof f === 'object' && isId(f.kind)))) return false
     // Per-frame component state, keyed by kind:listID:parentID. Bounded so a
     // corrupt or runaway payload can never bloat the session record.
+    if (state.detail !== undefined && state.detail !== null
+      && (!Number.isSafeInteger(state.detail) || state.detail <= 0)) return false
+    // Unfinished detail-panel draft — same shape Studio keeps in workspace
+    // sessions, bounded so the payload stays small.
+    if (state.detailDraft !== undefined && state.detailDraft !== null) {
+      const d = state.detailDraft
+      if (!d || typeof d !== 'object' || Array.isArray(d) || !Number.isSafeInteger(d.taskId)) return false
+      if (JSON.stringify(d).length > 8192) return false
+    }
     if (state.frames !== undefined) {
       if (!state.frames || typeof state.frames !== 'object' || Array.isArray(state.frames)) return false
       const keys = Object.keys(state.frames)

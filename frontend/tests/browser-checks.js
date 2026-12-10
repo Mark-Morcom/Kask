@@ -802,6 +802,27 @@ export async function runChecks() {
         assert(restoredInput, 'Unfinished column input lost across reload')
       } finally { frame.remove() }
     })
+    await check('Guided detail panel and unfinished draft survive reload', async () => {
+      const frame = await experienceFrame('exp-draft=1')
+      try {
+        let doc = frame.contentDocument
+        const mock = frame.contentWindow.foundationMock
+        switchIn(frame, 'guided')
+        await waitFor(() => doc.querySelector('.guided .grid'))
+        const row = await waitFor(() => doc.querySelector('.guided .card .task-link'))
+        row.click()
+        const field = await waitFor(() => doc.querySelector('.panel .title-in'))
+        field.value += ' — unfinished edit'
+        field.dispatchEvent(new frame.contentWindow.Event('input', { bubbles: true }))
+        await waitFor(() => (mock.experienceSessions.guided.payload || '').includes('unfinished edit'))
+        const before = doc
+        frame.src = '/?restore-check=1&sess=exp-draft=1'
+        await waitFor(() => frame.contentDocument !== before && frame.contentDocument?.querySelector('.guided, .app'))
+        doc = frame.contentDocument
+        const restored = await waitFor(() => doc.querySelector('.panel .title-in'))
+        assert(restored.value.includes('unfinished edit'), 'Unfinished detail draft lost across reload')
+      } finally { frame.remove() }
+    })
     await check('In-app confirmation dialog supports escape, cancel and confirm paths', async () => {
       const hook = window.__confirmHook
       delete window.__confirmHook

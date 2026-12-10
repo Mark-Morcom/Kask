@@ -14,6 +14,9 @@
   </description>
   <launchable type="desktop-id">com.guavatree.thoughtcompass.desktop</launchable>
   <releases>
+    <release version="0.21.6" date="2026-12-10">
+      <description><p>Detail strengthening: Guided now preserves the open detail panel and its unfinished draft across restarts and experience switches — matching Studio's guarantee that work in progress is never silently lost. A failed task deletion now shows an error instead of failing silently.</p></description>
+    </release>
     <release version="0.21.5" date="2026-12-10">
       <description><p>Guided consistency: frame state (unfinished column edits, component context) now survives reloads with the navigation stack, dashboard load failures degrade to a retryable banner instead of a stuck shell, and the last hardcoded English strings are now translated everywhere.</p></description>
     </release>
