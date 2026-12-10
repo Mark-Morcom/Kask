@@ -423,6 +423,13 @@
   // Undo: a short window to reverse the last complete/delete.
   let undo = $state(null)   // { label, fn }
   let undoTimer = null
+  let errMsg = $state('')
+  let errTimer = null
+  function notifyError(msg) {
+    clearTimeout(errTimer)
+    errMsg = msg
+    errTimer = setTimeout(() => errMsg = '', 6000)
+  }
   function offerUndo(label, fn) {
     clearTimeout(undoTimer)
     undo = { label, fn }
@@ -706,7 +713,7 @@
       await tick()
       await drainSessionWrites()
     }
-    return () => { delete globalThis.__tcFlushSession; clearTimeout(undoTimer) }
+    return () => { delete globalThis.__tcFlushSession; clearTimeout(undoTimer); clearTimeout(errTimer) }
   })
 </script>
 
@@ -754,7 +761,7 @@
     {:else if activeEditor}
     {#key environmentId + ':' + activeEditor.id}
     <EditorHost editorId={activeId} savedState={activeEditor.context} onState={(patch) => Object.assign(activeEditor.context, patch)} kind={view} revision={refreshKey} {selectedList} {boardScope} capacity={appSettings.capacity || 'normal'} bind:timelineMode
-      onOpen={openDetail} onChanged={refresh} onEnterFocus={enterFocus} {offerUndo} onBack={boardBack}
+      onOpen={openDetail} onChanged={refresh} onEnterFocus={enterFocus} {offerUndo} onError={notifyError} onBack={boardBack}
       onBoard={(id, name, listID) => {
         const scope = id ? { parentID: id, title: name } : { listID, title: name }
         if (view === 'board') openBoard(scope)
@@ -987,6 +994,13 @@
     <FocusMode onExit={exitFocus} onChanged={refresh} />
   {/if}
 
+  {#if errMsg}
+    <div class="undo-toast error-toast" role="alert">
+      <span>{errMsg}</span>
+      <button class="mini-x" onclick={() => errMsg = ''}>×</button>
+    </div>
+  {/if}
+
   {#if undo}
     <div class="undo-toast">
       <span>{undo.label}</span>
@@ -1087,6 +1101,7 @@
     padding: 3px 12px; font-size: 12px; cursor: pointer; color: var(--mute);
   }
   .mini-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .error-toast { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
   .undo-toast {
     position: fixed; bottom: 20px; right: 20px; z-index: 30;
     display: flex; align-items: center; gap: 10px;

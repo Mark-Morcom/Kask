@@ -305,6 +305,7 @@ export default {
   "shell.resizeSidebar": "Largura da barra lateral; as setas redimensionam, Home/End definem os limites",
   "shell.sharedData": "Todos os ambientes partilham as mesmas listas e tarefas.",
   "shell.sessionError": "O esquema de trabalho não pôde ser guardado ou restaurado. Os seus dados de tarefas não são afetados.",
+  "shell.actionError": "A alteração não pôde ser guardada — tente novamente.",
   "shell.resetLayout": "Repor esquema",
   "exp.label": "Experiência",
   "exp.focus": "Foco",

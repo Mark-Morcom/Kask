@@ -305,6 +305,7 @@ export default {
   "shell.resizeSidebar": "Sidepanelbredde; piltaster endrer størrelse, Home/End setter grenser",
   "shell.sharedData": "Alle arbeidsøkter deler de samme listene og oppgavene.",
   "shell.sessionError": "Arbeidsutformingen kunne ikke lagres eller gjenopprettes. Oppgavedataene dine er uberørte.",
+  "shell.actionError": "Endringen kunne ikke lagres — prøv igjen.",
   "shell.resetLayout": "Tilbakestill utforming",
   "exp.label": "Opplevelse",
   "exp.focus": "Fokus",

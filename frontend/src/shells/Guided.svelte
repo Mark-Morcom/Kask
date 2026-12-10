@@ -125,6 +125,13 @@
   // Undo — same pattern as Studio.
   let undo = $state(null)
   let undoTimer = null
+  let errMsg = $state('')
+  let errTimer = null
+  function notifyError(msg) {
+    clearTimeout(errTimer)
+    errMsg = msg
+    errTimer = setTimeout(() => errMsg = '', 6000)
+  }
   function offerUndo(label, fn) {
     clearTimeout(undoTimer)
     undo = { label, fn }
@@ -137,14 +144,14 @@
     if (fn) { await fn(); await refresh() }
   }
 
-  async function complete(t) {
-    try { await TaskService.CompleteTask(t.id) } catch { return }
+  async function complete(t, e) {
+    try { await TaskService.CompleteTask(t.id) } catch { if (e?.target) e.target.checked = false; notifyError(tr('shell.actionError')); return }
     offerUndo(`Completed “${t.title}”`, () => TaskService.ReopenTask(t.id))
     await refresh()
   }
-  async function postpone(t) { await TaskService.PostponeTask(t.id, 1); await refresh() }
-  async function unfocus(t) { await TaskService.SetFocus(t.id, false); await refresh() }
-  async function setCapacity(v) { await TaskService.SetCapacity(v); await refresh() }
+  async function postpone(t) { try { await TaskService.PostponeTask(t.id, 1) } catch { notifyError(tr('shell.actionError')); return } await refresh() }
+  async function unfocus(t) { try { await TaskService.SetFocus(t.id, false) } catch { notifyError(tr('shell.actionError')); return } await refresh() }
+  async function setCapacity(v) { try { await TaskService.SetCapacity(v) } catch { notifyError(tr('shell.actionError')); return } await refresh() }
 
   let captured = $state(false)
   let capturing = $state(false)
@@ -183,7 +190,7 @@
     ready = true
     // Undo/capture timers must not fire into an unmounted shell after an
     // experience switch — the service calls are idempotent but pointless.
-    return () => { clearTimeout(undoTimer); clearTimeout(captureTimer) }
+    return () => { clearTimeout(undoTimer); clearTimeout(errTimer); clearTimeout(captureTimer) }
   })
 
   // Escape backs out of whatever is open, innermost first.
@@ -284,14 +291,14 @@
           <h2>{tr('guided.today')}</h2>
           {#each (capacity === 'low' ? dueToday.slice(0, 3) : dueToday) as t (t.id)}
             <div class="task-row">
-              <input type="checkbox" title={tr('home.complete')} onchange={() => complete(t)} />
+              <input type="checkbox" title={tr('home.complete')} onchange={(e) => complete(t, e)} />
               <button class="task-link" onclick={() => openDetail(t.id)}>{t.title}</button>
               <button class="ghost" onclick={() => enterFocus(t.id)}>{tr('home.focus')}</button>
             </div>
           {/each}
           {#each (capacity === 'low' ? overdue.slice(0, 2) : overdue) as t (t.id)}
             <div class="task-row">
-              <input type="checkbox" title={tr('home.complete')} onchange={() => complete(t)} />
+              <input type="checkbox" title={tr('home.complete')} onchange={(e) => complete(t, e)} />
               <button class="task-link overdue" onclick={() => openDetail(t.id)}>{t.title}</button>
               <span class="due">{t.dueDate}</span>
               <button class="mini" title={tr('home.postponeTomorrow')} onclick={() => postpone(t)}>{tr('home.postponeTomorrow')}</button>
@@ -332,7 +339,7 @@
           <h2>{tr('home.yourFocus')}</h2>
           {#each focusTasks.slice(0, 5) as t (t.id)}
             <div class="task-row">
-              <input type="checkbox" title={tr('home.complete')} onchange={() => complete(t)} />
+              <input type="checkbox" title={tr('home.complete')} onchange={(e) => complete(t, e)} />
               <button class="task-link" onclick={() => openDetail(t.id)}>{t.title}</button>
               <button class="ghost" onclick={() => enterFocus(t.id)}>{tr('home.focus')}</button>
               <button class="mini" title={tr('home.unfocus')} onclick={() => unfocus(t)}>×</button>
@@ -422,7 +429,7 @@
       <h2 class="group">{tr('today.dueToday')}</h2>
       {#each dueToday as t (t.id)}
         <div class="task-row">
-          <input type="checkbox" title={tr('home.complete')} onchange={() => complete(t)} />
+          <input type="checkbox" title={tr('home.complete')} onchange={(e) => complete(t, e)} />
           <button class="task-link" onclick={() => openDetail(t.id)}>{t.title}</button>
           <span class="due">{t.dueDate}</span>
         </div>
@@ -430,7 +437,7 @@
       <h2 class="group">{tr('today.overdue')}</h2>
       {#each overdue as t (t.id)}
         <div class="task-row">
-          <input type="checkbox" title={tr('home.complete')} onchange={() => complete(t)} />
+          <input type="checkbox" title={tr('home.complete')} onchange={(e) => complete(t, e)} />
           <button class="task-link overdue" onclick={() => openDetail(t.id)}>{t.title}</button>
           <span class="due">{t.dueDate}</span>
           <button class="mini" onclick={() => postpone(t)}>{tr('home.postponeTomorrow')}</button>
@@ -450,6 +457,13 @@
 
   {#if focusMode}
     <FocusMode onExit={() => { focusMode = false; refresh() }} onChanged={refresh} />
+  {/if}
+
+  {#if errMsg}
+    <div class="undo-toast error-toast" role="alert">
+      <span>{errMsg}</span>
+      <button class="mini" onclick={() => errMsg = ''}>×</button>
+    </div>
   {/if}
 
   {#if undo}
@@ -508,6 +522,7 @@
   .cap-btns { display: flex; gap: 6px; }
   .cap-btn { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 14px; font-size: 12.5px; cursor: pointer; color: var(--mute); }
   .cap-btn.sel { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .error-toast { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
   .undo-toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); padding: 8px 14px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
   .undo-btn { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 13px; }
   .group { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--mute); margin: 18px 0 6px; }

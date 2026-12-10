@@ -219,6 +219,17 @@ const api = {
   Completed: (env) => copy(visibleTasks(env).filter(t => t.completedAt)),
   Search: (env, q) => copy(visibleTasks(env).filter(t => !q || t.title.toLowerCase().includes(q.toLowerCase())).map(task => ({ task, listName: lists[0].name, breadcrumb: [] }))),
   SetFocus: (id, isFocus) => { tasks.find(t => t.id === id).isFocus = isFocus },
+  CompleteTask: id => {
+    if (flags.failComplete) { flags.failComplete = false; throw new Error('Simulated complete failure') }
+    const t = tasks.find(t => t.id === id)
+    if (t) t.completedAt = Math.floor(Date.now() / 1000)
+  },
+  ReopenTask: id => { const t = tasks.find(t => t.id === id); if (t) delete t.completedAt },
+  PostponeTask: (id, days) => {
+    const t = tasks.find(t => t.id === id)
+    if (t?.dueDate) { const d = new Date(t.dueDate); d.setDate(d.getDate() + days); t.dueDate = d.toISOString().slice(0, 10) }
+  },
+  SetCapacity: v => { settings.capacity = v },
   SetFocusTaskID: () => {},
   Assistant: (env) => {
     if (flags.failAssistant) throw new Error('Simulated assistant failure')

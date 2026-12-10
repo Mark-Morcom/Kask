@@ -305,6 +305,7 @@ export default {
   "shell.resizeSidebar": "Sivupalkin leveys; nuolinäppäimet muuttavat kokoa, Home/End asettavat rajat",
   "shell.sharedData": "Kaikki ympäristöt jakavat samat listat ja tehtävät.",
   "shell.sessionError": "Työasettelua ei voitu tallentaa tai palauttaa. Tehtävätietosi ovat ennallaan.",
+  "shell.actionError": "Muutosta ei voitu tallentaa — yritä uudelleen.",
   "shell.resetLayout": "Palauta asettelu",
   "exp.label": "Kokemus",
   "exp.focus": "Fokus",

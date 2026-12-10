@@ -305,6 +305,7 @@ export default {
   "shell.resizeSidebar": "Larghezza barra laterale; i tasti freccia ridimensionano, Home/Fine impostano i limiti",
   "shell.sharedData": "Tutti gli ambienti condividono gli stessi elenchi e attività.",
   "shell.sessionError": "Il layout di lavoro non ha potuto essere salvato o ripristinato. I tuoi dati delle attività sono invariati.",
+  "shell.actionError": "La modifica non è stata salvata — riprova.",
   "shell.resetLayout": "Reimposta layout",
   "exp.label": "Esperienza",
   "exp.focus": "Focus",

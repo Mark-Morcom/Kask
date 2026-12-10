@@ -305,6 +305,7 @@ export default {
   "shell.resizeSidebar": "Szerokość paska bocznego; strzałki zmieniają rozmiar, Home/End ustawiają granice",
   "shell.sharedData": "Wszystkie środowiska współdzielą te same listy i zadania.",
   "shell.sessionError": "Nie można zapisać lub przywrócić układu roboczego. Twoje dane zadań są nietknięte.",
+  "shell.actionError": "Nie udało się zapisać zmiany — spróbuj ponownie.",
   "shell.resetLayout": "Zresetuj układ",
   "exp.label": "Środowisko pracy",
   "exp.focus": "Fokus",

@@ -318,6 +318,7 @@ export default {
   "shell.resizeSidebar": "Largeur de la barre latérale ; les flèches redimensionnent, Début/Fin fixent les limites",
   "shell.sharedData": "Tous les environnements partagent les mêmes listes et tâches.",
   "shell.sessionError": "La disposition de travail n’a pas pu être enregistrée ou restaurée. Vos données de tâches ne sont pas affectées.",
+  "shell.actionError": "Ce changement n’a pas pu être enregistré — veuillez réessayer.",
   "shell.resetLayout": "Réinitialiser la disposition",
   "exp.label": "Expérience",
   "exp.focus": "Focus",

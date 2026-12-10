@@ -305,6 +305,7 @@ export default {
   "shell.resizeSidebar": "عرض الشريط الجانبي؛ الأسهم لتغيير الحجم، Home/End لضبط الحدود",
   "shell.sharedData": "تتشارك جميع البيئات القوائم والمهام نفسها.",
   "shell.sessionError": "تعذّر حفظ تخطيط العمل أو استعادته. بيانات مهامك لم تتأثر.",
+  "shell.actionError": "تعذّر حفظ هذا التغيير — يُرجى المحاولة مرة أخرى.",
   "shell.resetLayout": "إعادة تعيين التخطيط",
   "exp.label": "التجربة",
   "exp.focus": "تركيز",

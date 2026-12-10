@@ -863,6 +863,30 @@ export async function runChecks() {
         await pause()
       } finally { window.__confirmHook = hook }
     })
+    await check('A failed completion shows an error toast and reverts the checkbox', async () => {
+      const frame = await experienceFrame('exp-errtoast=1')
+      try {
+        let doc = frame.contentDocument
+        const mock = frame.contentWindow.foundationMock
+        switchIn(frame, 'guided')
+        await waitFor(() => doc.querySelector('.guided .grid'))
+        const checkbox = await waitFor(() => doc.querySelector('.guided .task-row input[type=checkbox]'))
+
+        // Failure path: the checkbox reverts and a calm error toast appears —
+        // the task must not look completed when it isn't.
+        mock.flags.failComplete = true
+        checkbox.click()
+        const toast = await waitFor(() => doc.querySelector('.guided .error-toast'))
+        assert(toast.textContent.trim().length > 0, 'Error toast carried no message')
+        assert(checkbox.checked === false, 'Checkbox did not revert after a failed completion')
+        assert(!mock.tasks[0].completedAt, 'Failed completion still marked the task done')
+
+        // Recovery: completing again succeeds, the error clears, undo is offered.
+        checkbox.click()
+        await waitFor(() => doc.querySelector('.guided .undo-toast'))
+        assert(mock.tasks[0].completedAt, 'Retried completion did not persist')
+      } finally { frame.remove() }
+    })
   } catch (error) {
     console.error(error)
   }

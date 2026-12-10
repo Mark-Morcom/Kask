@@ -305,6 +305,7 @@ export default {
   "shell.resizeSidebar": "Sidofältsbredd; piltangenter ändrar storlek, Home/End sätter gränser",
   "shell.sharedData": "Alla miljöer delar samma listor och uppgifter.",
   "shell.sessionError": "Arbetslayouten kunde inte sparas eller återställas. Din uppgiftsdata är opåverkad.",
+  "shell.actionError": "Ändringen kunde inte sparas — försök igen.",
   "shell.resetLayout": "Återställ layout",
   "exp.label": "Upplevelse",
   "exp.focus": "Fokus",

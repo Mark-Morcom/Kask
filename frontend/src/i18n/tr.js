@@ -305,6 +305,7 @@ export default {
   "shell.resizeSidebar": "Kenar çubuğu genişliği; ok tuşları yeniden boyutlandırır, Home/End sınırları ayarlar",
   "shell.sharedData": "Tüm ortamlar aynı listeleri ve görevleri paylaşır.",
   "shell.sessionError": "Çalışma düzeni kaydedilemedi veya geri yüklenemedi. Görev verileriniz etkilenmedi.",
+  "shell.actionError": "Değişiklik kaydedilemedi — lütfen tekrar deneyin.",
   "shell.resetLayout": "Düzeni sıfırla",
   "exp.label": "Deneyim",
   "exp.focus": "Odak",

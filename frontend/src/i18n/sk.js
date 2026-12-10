@@ -305,6 +305,7 @@ export default {
   "shell.resizeSidebar": "Šírka bočného panela; šípky menia veľkosť, Home/End nastavujú medze",
   "shell.sharedData": "Všetky prostredia zdieľajú rovnaké zoznamy a úlohy.",
   "shell.sessionError": "Pracovné rozloženie sa nepodarilo uložiť alebo obnoviť. Vaše údaje úloh sú nedotknuté.",
+  "shell.actionError": "Zmenu sa nepodarilo uložiť — skúste to znova.",
   "shell.resetLayout": "Resetovať rozloženie",
   "exp.label": "Prostredie",
   "exp.focus": "Fokus",

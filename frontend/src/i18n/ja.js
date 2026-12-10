@@ -305,6 +305,7 @@ export default {
   "shell.resizeSidebar": "サイドバーの幅。矢印キーでサイズ変更、Home/Endで限界を設定",
   "shell.sharedData": "すべての環境が同じリストとタスクを共有しています。",
   "shell.sessionError": "作業レイアウトを保存または復元できませんでした。タスクデータは影響を受けていません。",
+  "shell.actionError": "変更を保存できませんでした — もう一度お試しください。",
   "shell.resetLayout": "レイアウトをリセット",
   "exp.label": "エクスペリエンス",
   "exp.focus": "フォーカス",

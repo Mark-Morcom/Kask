@@ -305,6 +305,7 @@ export default {
   "shell.resizeSidebar": "Oldalsáv szélessége; nyilak méreteznek, Home/End határokat állítanak",
   "shell.sharedData": "Minden környezet ugyanazokat a listákat és feladatokat osztja meg.",
   "shell.sessionError": "A munka-elrendezést nem sikerült menteni vagy visszaállítani. Feladatadatai érintetlenek.",
+  "shell.actionError": "A módosítást nem sikerült menteni — próbáld újra.",
   "shell.resetLayout": "Elrendezés visszaállítása",
   "exp.label": "Élmény",
   "exp.focus": "Fókusz",

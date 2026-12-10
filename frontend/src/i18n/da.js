@@ -305,6 +305,7 @@ export default {
   "shell.resizeSidebar": "Sidepanelbredde; piletaster ændrer størrelse, Home/End sætter grænser",
   "shell.sharedData": "Alle arbejdsområder deler de samme lister og opgaver.",
   "shell.sessionError": "Arbejdslayoutet kunne ikke gemmes eller gendannes. Dine opgavedata er uberørte.",
+  "shell.actionError": "Ændringen kunne ikke gemmes — prøv venligst igen.",
   "shell.resetLayout": "Nulstil layout",
   "exp.label": "Oplevelse",
   "exp.focus": "Fokus",

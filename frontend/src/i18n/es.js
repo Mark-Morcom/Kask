@@ -318,6 +318,7 @@ export default {
   "shell.resizeSidebar": "Ancho de la barra lateral; las flechas redimensionan, Inicio/Fin fijan los límites",
   "shell.sharedData": "Todos los entornos comparten las mismas listas y tareas.",
   "shell.sessionError": "El diseño de trabajo no se pudo guardar o restaurar. Tus datos de tareas no se ven afectados.",
+  "shell.actionError": "No se pudo guardar ese cambio — inténtalo de nuevo.",
   "shell.resetLayout": "Restablecer diseño",
   "exp.label": "Experiencia",
   "exp.focus": "Enfoque",

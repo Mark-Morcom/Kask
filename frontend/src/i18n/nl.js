@@ -305,6 +305,7 @@ export default {
   "shell.resizeSidebar": "Zijbalkbreedte; pijltjestoetsen passen aan, Home/End stellen grenzen",
   "shell.sharedData": "Alle omgevingen delen dezelfde lijsten en taken.",
   "shell.sessionError": "De werkindeling kon niet worden opgeslagen of hersteld. Je taakgegevens zijn ongewijzigd.",
+  "shell.actionError": "Die wijziging kon niet worden opgeslagen — probeer het opnieuw.",
   "shell.resetLayout": "Indeling herstellen",
   "exp.label": "Ervaring",
   "exp.focus": "Focus",

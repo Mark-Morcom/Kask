@@ -305,6 +305,7 @@ export default {
   "shell.resizeSidebar": "侧边栏宽度；方向键调整大小，Home/End 设置界限",
   "shell.sharedData": "所有环境共享相同的列表和任务。",
   "shell.sessionError": "无法保存或恢复工作布局。你的任务数据不受影响。",
+  "shell.actionError": "更改未能保存——请重试。",
   "shell.resetLayout": "重置布局",
   "exp.label": "体验",
   "exp.focus": "专注",

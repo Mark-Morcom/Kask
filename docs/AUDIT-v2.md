@@ -144,3 +144,21 @@ Both are cheap lint-style scripts over the source tree.
 Items 1–4, 6 and 7 are all achievable without product decisions. Item 5 is the
 biggest single improvement to the shipped product but is translation work, not
 engineering.
+
+## Closed in 0.21.10 — error affordance for silent action failures
+
+The last silent-failure gap is closed: completing/postponing/unfocusing a task
+or setting capacity in Home and Guided, and completing a child step in
+FocusMode, previously failed invisibly — worse, the checkbox stayed ticked,
+so a task *looked* done when the write never happened. Now:
+
+- a calm error toast (same visual family as the undo toast, danger-tinted
+  border, auto-dismisses, `role="alert"`) appears in both shells;
+- the checkbox reverts so the row never misrepresents the task's state;
+- FocusMode's child-step completion uses its existing inline error surface.
+
+The harness also gained mutation support: the mock previously lacked
+`CompleteTask`/`ReopenTask`/`PostponeTask`/`SetCapacity` entirely, meaning
+completion flows silently no-op'd in every browser check. They now mutate
+state like the real service, and a dedicated check covers the failure toast,
+the checkbox revert, and the retry-then-undo path.

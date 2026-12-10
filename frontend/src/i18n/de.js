@@ -318,6 +318,7 @@ export default {
   "shell.resizeSidebar": "Seitenleistenbreite; Pfeiltasten ändern die Größe, Pos1/Ende setzen Grenzen",
   "shell.sharedData": "Alle Umgebungen teilen dieselben Listen und Aufgaben.",
   "shell.sessionError": "Das Arbeitslayout konnte nicht gespeichert oder wiederhergestellt werden. Deine Aufgabendaten sind unverändert.",
+  "shell.actionError": "Diese Änderung konnte nicht gespeichert werden — bitte versuchen Sie es erneut.",
   "shell.resetLayout": "Layout zurücksetzen",
   "exp.label": "Erlebnis",
   "exp.focus": "Fokus",

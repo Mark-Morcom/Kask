@@ -10,7 +10,10 @@
     onEnterFocus,     // (taskId) => {}
     onChanged,        // () => {}
     offerUndo,        // (label, fn) => {}
+    onError,          // (msg) => {} — transient error display in the shell
   } = $props()
+
+  function fail() { onError?.(tr('shell.actionError')) }
 
   // Dashboard components. 'on' defaults preserve the classic Home layout;
   // newer components start hidden so nothing changes for existing users.
@@ -102,7 +105,7 @@
   function dismissPrompt() { prompt = null }
 
   async function setCapacity(v) {
-    await TaskService.SetCapacity(v)
+    try { await TaskService.SetCapacity(v) } catch { fail(); return }
     await load()
   }
 
@@ -122,20 +125,20 @@
   }
 
   async function unfocus(t) {
-    await TaskService.SetFocus(t.id, false)
+    try { await TaskService.SetFocus(t.id, false) } catch { fail(); return }
     await load()
     onChanged?.()
   }
 
-  async function complete(t) {
-    try { await TaskService.CompleteTask(t.id) } catch { return }
+  async function complete(t, e) {
+    try { await TaskService.CompleteTask(t.id) } catch { if (e?.target) e.target.checked = false; fail(); return }
     offerUndo?.(`Completed “${t.title}”`, () => TaskService.ReopenTask(t.id))
     await load()
     onChanged?.()
   }
 
   async function postpone(t) {
-    await TaskService.PostponeTask(t.id, 1)
+    try { await TaskService.PostponeTask(t.id, 1) } catch { fail(); return }
     await load()
     onChanged?.()
   }
@@ -219,7 +222,7 @@
       <h2>{tr('home.yourFocus')}</h2>
       {#each visibleFocus as t (t.id)}
         <div class="task-row">
-          <input type="checkbox" title={tr('home.complete')} onchange={() => complete(t)} />
+          <input type="checkbox" title={tr('home.complete')} onchange={(e) => complete(t, e)} />
           <button class="task-link" onclick={() => onOpenDetail(t.id)}>{t.title}</button>
           <button class="ghost" onclick={() => onEnterFocus(t.id)}>{tr('home.focus')}</button>
           <button class="mini" title={tr('home.unfocus')} onclick={() => unfocus(t)}>×</button>
@@ -233,7 +236,7 @@
       <h2>{tr('home.dueToday')}</h2>
       {#each visibleDue as t (t.id)}
         <div class="task-row">
-          <input type="checkbox" title={tr('home.complete')} onchange={() => complete(t)} />
+          <input type="checkbox" title={tr('home.complete')} onchange={(e) => complete(t, e)} />
           <button class="task-link" onclick={() => onOpenDetail(t.id)}>{t.title}</button>
           <button class="ghost" onclick={() => onEnterFocus(t.id)}>{tr('home.focus')}</button>
         </div>
@@ -246,7 +249,7 @@
       <h2>{tr('home.overdue')}</h2>
       {#each (capacity === 'low' ? overdue.slice(0,2) : overdue) as t (t.id)}
         <div class="task-row">
-          <input type="checkbox" title={tr('home.complete')} onchange={() => complete(t)} />
+          <input type="checkbox" title={tr('home.complete')} onchange={(e) => complete(t, e)} />
           <button class="task-link" onclick={() => onOpenDetail(t.id)}>{t.title}</button>
           <span class="due">{t.dueDate}</span>
           <button class="mini" title={tr('home.postponeTomorrow')} onclick={() => postpone(t)}>{tr('home.postponeTomorrow')}</button>

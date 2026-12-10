@@ -11,7 +11,7 @@
   let {
     editorId, savedState = {}, onState = () => {},
     kind, revision, selectedList, boardScope, capacity, timelineMode = $bindable('planned'),
-    onOpen, onChanged, onEnterFocus, onBoard, onBack, offerUndo, children,
+    onOpen, onChanged, onEnterFocus, onBoard, onBack, offerUndo, onError, children,
   } = $props()
   let main = $state(null)
   let disposed = false
@@ -55,7 +55,7 @@
 <main bind:this={main} onscrollcapture={rememberScroll} id="main-editor" data-editor-kind={kind} data-editor-group="main" tabindex="-1" aria-label={t('shell.editor')}>
   <div id="editor-panel" role="tabpanel" aria-labelledby={'tab-' + editorId}>
   {#if kind === 'home'}
-    <Home {savedState} {onState} {revision} onOpenDetail={onOpen} {onEnterFocus} {onChanged} {offerUndo} />
+    <Home {savedState} {onState} {revision} onOpenDetail={onOpen} {onEnterFocus} {onChanged} {offerUndo} {onError} />
   {:else if kind === 'board'}
     {#key `${boardScope?.listID ?? 0}:${boardScope?.parentID ?? 0}`}
       <Board {savedState} {onState} {revision} listID={boardScope?.listID ?? 0} parentID={boardScope?.parentID ?? 0}

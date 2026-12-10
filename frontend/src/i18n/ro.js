@@ -305,6 +305,7 @@ export default {
   "shell.resizeSidebar": "Lățimea barei laterale; săgețile redimensionează, Home/End stabilesc limitele",
   "shell.sharedData": "Toate mediile partajează aceleași liste și sarcini.",
   "shell.sessionError": "Aspectul de lucru nu a putut fi salvat sau restaurat. Datele tale de sarcini nu sunt afectate.",
+  "shell.actionError": "Modificarea nu a putut fi salvată — încearcă din nou.",
   "shell.resetLayout": "Resetează aspectul",
   "exp.label": "Experiență",
   "exp.focus": "Focus",

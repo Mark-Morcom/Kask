@@ -318,6 +318,7 @@ export default {
   "shell.resizeSidebar": "Sybalkbreedte; pyltjiesleutels verander grootte, Home/End stel perke",
   "shell.sharedData": "Alle omgewings deel dieselfde lyste en take.",
   "shell.sessionError": "Die werkuitleg kon nie gestoor of herstel word nie. Jou taakdata is onveranderd.",
+  "shell.actionError": "Daardie verandering kon nie gestoor word nie — probeer asseblief weer.",
   "shell.resetLayout": "Stel uitleg terug",
   "exp.label": "Ervaring",
   "exp.focus": "Fokus",

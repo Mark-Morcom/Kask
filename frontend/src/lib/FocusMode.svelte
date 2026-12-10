@@ -144,8 +144,9 @@
           {#each detail.children as c (c.id)}
             <div class="step">
               <input type="checkbox" title={tr('focus.markComplete')}
-                onchange={async () => {
-                  try { await TaskService.CompleteTask(c.id) } catch { return }
+                onchange={async (e) => {
+                  err = ''
+                  try { await TaskService.CompleteTask(c.id) } catch { e.target.checked = false; err = tr('shell.actionError'); return }
                   detail = await TaskService.Detail(detail.task.id)
                   onChanged?.()
                 }} />

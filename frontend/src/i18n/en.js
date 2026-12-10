@@ -59,6 +59,7 @@ export default {
   'shell.resizeSidebar': 'Sidebar width; arrow keys resize, Home/End set limits',
   'shell.sharedData': 'All environments share the same lists and tasks.',
   'shell.sessionError': 'The working layout could not be saved or restored. Your task data is unaffected.',
+  'shell.actionError': 'That change couldn’t be saved — please try again.',
   'shell.resetLayout': 'Reset layout',
   // Navigation
   'nav.home': 'Home',
