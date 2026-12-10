@@ -78,8 +78,10 @@
   }
 
   async function toggleFocus(task) {
-    task.isFocus = !task.isFocus
-    await TaskService.SetFocus(task.id, task.isFocus)
+    const next = !task.isFocus
+    task.isFocus = next
+    try { await TaskService.SetFocus(task.id, next) }
+    catch (e) { task.isFocus = !next; err = String(e?.message ?? e); return }
     onChanged?.() // Home may care; don't rebuild this list
   }
 

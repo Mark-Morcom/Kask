@@ -46,6 +46,9 @@ Known remaining gaps, deferred to per-feature passes:
   captured there (Studio preserves them per-tab).
 - `Assistant()` recomputes `Home()` (~11 queries) while shells also fetch
   Home — a combined endpoint would halve Guided refresh cost.
+- Home (Studio landing) has no error-display pattern: postpone/unfocus/
+  capacity/complete failures are silent. Needs a small consistent error
+  affordance — natural fit for the Phase 2 visual pass.
 
 ## Findings, prioritised
 

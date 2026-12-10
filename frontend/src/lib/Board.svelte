@@ -153,12 +153,16 @@
     if (j < 0 || j >= columns.length) return
     const ids = columns.map(c => c.id)
     ;[ids[i], ids[j]] = [ids[j], ids[i]]
-    await TaskService.ReorderMilestones(ids)
+    err = ''
+    try { await TaskService.ReorderMilestones(ids) }
+    catch (e) { err = String(e?.message ?? e); return }
     await load()
   }
   async function delCol(m) {
     if (!await askConfirm(tr('board.delConfirm', { name: m.name }))) return
-    await TaskService.DeleteMilestone(m.id)
+    err = ''
+    try { await TaskService.DeleteMilestone(m.id) }
+    catch (e) { err = String(e?.message ?? e); return }
     await load()
     onChanged?.()
   }
@@ -241,7 +245,7 @@
                   <button class="mini" title={tr('focus.markComplete')} onclick={() => complete(t)}>✓</button>
                 {:else}
                   <button class="mini" title={tr('completed.restore')}
-                    onclick={async () => { await TaskService.SetMilestone(t.id, columns[0].id); load(); onChanged?.() }}>↺</button>
+                    onclick={async () => { err = ''; try { await TaskService.SetMilestone(t.id, columns[0].id) } catch (e) { err = String(e?.message ?? e); return } load(); onChanged?.() }}>↺</button>
                 {/if}
               </div>
             </article>
