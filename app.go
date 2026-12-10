@@ -68,6 +68,9 @@ func (s *TaskService) OverdueTasks(envID string) ([]tasks.Task, error) {
 // ---- cognitive support ----
 
 func (s *TaskService) Home(envID string) (tasks.HomeData, error) { return s.scoped(envID).Home() }
+func (s *TaskService) Assistant(envID string) (tasks.AssistantData, error) {
+	return s.scoped(envID).Assistant()
+}
 func (s *TaskService) SetCapacity(v string) error                { return s.svc.SetCapacity(v) }
 func (s *TaskService) SetFocus(id int64, on bool) error          { return s.svc.SetFocus(id, on) }
 func (s *TaskService) SetFocusTaskID(id int64) error             { return s.svc.SetFocusTaskID(id) }

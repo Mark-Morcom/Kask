@@ -11,11 +11,18 @@ const milestones = [{ id: 1, name: 'To Do', sortOrder: 0 }, { id: 2, name: 'In P
 const copy = value => structuredClone(value)
 const calls = {}
 const settings = { capacity: 'normal', language: 'en', last_view: 'home' }
-const sessionKey = 'thoughtcompass-foundation-session'
+// Optional ?sess=<id> namespaces the session storage so iframe-based checks
+// can run isolated from the main window's own session writes (iframes share
+// the parent's sessionStorage otherwise).
+const sessNs = new URLSearchParams(location.search).get('sess')
+const sessionKey = 'thoughtcompass-foundation-session' + (sessNs ? '-' + sessNs : '')
 const environmentsKey = sessionKey + '-environments'
 if (!new URLSearchParams(location.search).has('restore-check')) {
-  sessionStorage.removeItem(sessionKey)
-  sessionStorage.removeItem(environmentsKey)
+  // Clear the base session and every ?sess=-namespaced variant so each suite
+  // run starts from a clean slate (iframe checks reuse storage per namespace).
+  for (const key of Object.keys(sessionStorage)) {
+    if (key.startsWith('thoughtcompass-foundation-session')) sessionStorage.removeItem(key)
+  }
 }
 const readRecord = () => JSON.parse(sessionStorage.getItem(sessionKey) || '{"payload":"","revision":0}')
 const readEnvironments = () => JSON.parse(sessionStorage.getItem(environmentsKey) || '{"active":"everything","environments":[{"id":"everything","name":"Everything"}],"records":{},"history":{}}')
@@ -192,8 +199,18 @@ const api = {
   Completed: (env) => copy(visibleTasks(env).filter(t => t.completedAt)),
   Search: (env, q) => copy(visibleTasks(env).filter(t => !q || t.title.toLowerCase().includes(q.toLowerCase())).map(task => ({ task, listName: lists[0].name, breadcrumb: [] }))),
   SetFocus: (id, isFocus) => { tasks.find(t => t.id === id).isFocus = isFocus },
+  SetFocusTaskID: () => {},
+  Assistant: (env) => {
+    if (flags.failAssistant) throw new Error('Simulated assistant failure')
+    const vis = visibleTasks(env)
+    const due = vis.filter(t => t.dueDate)
+    const items = []
+    if (due.length) items.push({ kind: 'today', count: due.length, taskId: due[0].id })
+    if (!items.length) items.push({ kind: 'calm' })
+    return copy({ greeting: 'morning', items })
+  },
 }
-const SCOPED_CALLS = new Set(['Lists','CreateList','RenameList','DeleteList','ReorderLists','TasksIn','AllTasks','Completed','Detail','Search','TodayTasks','OverdueTasks','Home','QuickCapture','Breakdown','CreateTask','Board','WIPCount','CalendarEntries','Gantt','Activity','Dependencies'])
+const SCOPED_CALLS = new Set(['Lists','CreateList','RenameList','DeleteList','ReorderLists','TasksIn','AllTasks','Completed','Detail','Search','TodayTasks','OverdueTasks','Home','QuickCapture','Breakdown','CreateTask','Board','WIPCount','CalendarEntries','Gantt','Activity','Dependencies','Assistant'])
 export const TaskService = trackService(Object.fromEntries(Object.entries(api).map(([key, fn]) => [key, async (...args) => {
   calls[key] = (calls[key] || 0) + 1
   if (SCOPED_CALLS.has(key)) return fn(globalThis.__tcEnv || 'everything', ...args)

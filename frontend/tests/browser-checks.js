@@ -684,6 +684,89 @@ export async function runChecks() {
         await waitFor(() => doc.querySelector('.capture-in')?.value === 'Restart environment draft')
       } finally { frame.remove() }
     })
+    // Experience checks run in isolated iframes: experience switching touches
+    // the whole shell, so it must not depend on (or pollute) the main window's
+    // accumulated suite state.
+    async function experienceFrame(query) {
+      const frame = document.createElement('iframe')
+      frame.src = '/?restore-check=1&sess=' + query
+      frame.style.width = '640px'
+      frame.style.height = '520px'
+      document.body.append(frame)
+      await waitFor(() => frame.contentDocument?.querySelector('.exp-switch select'))
+      return frame
+    }
+    function switchIn(frame, id) {
+      const select = frame.contentDocument.querySelector('.exp-switch select')
+      select.value = id
+      select.dispatchEvent(new frame.contentWindow.Event('change', { bubbles: true }))
+    }
+    await check('Switching to Guided renders a working dashboard with assistant; workspace and tabs are untouched', async () => {
+      const frame = await experienceFrame('exp-switch=1')
+      try {
+        const doc = frame.contentDocument
+        const mock = frame.contentWindow.foundationMock
+        const envBefore = mock.activeEnvironment
+        // Open a second tab and wait until the workspace session records it.
+        doc.querySelector('.tab-tool').click()
+        await waitFor(() => doc.querySelectorAll('.tab').length === 2
+          && JSON.parse(mock.record.payload || '{}').editors?.length === 2)
+        const tabsBefore = doc.querySelectorAll('.tab').length
+        switchIn(frame, 'guided')
+        await waitFor(() => doc.querySelector('.guided .assistant'))
+        assert(doc.querySelector('.guided .assistant .atext'), 'Assistant produced no guidance')
+        // Components are interactive, not read-only: open a task from Today.
+        const row = await waitFor(() => doc.querySelector('.guided .card .task-link'))
+        row.click()
+        await waitFor(() => doc.querySelector('.panel .title-in'))
+        doc.querySelector('.panel .close').click()
+        await waitFor(() => !doc.querySelector('.panel'))
+        // One-level feature nav: open Today, come back.
+        doc.querySelector('.guided .more').click()
+        await waitFor(() => doc.querySelector('.guided .back'))
+        doc.querySelector('.guided .back').click()
+        await waitFor(() => doc.querySelector('.guided .grid'))
+        // Workspace, task data and Studio session state are untouched.
+        assert(mock.activeEnvironment === envBefore, 'Experience switch changed workspace')
+        assert(mock.experienceSessions.guided.payload.includes('"experience":"guided"'), 'Guided state not persisted')
+        // Back to Studio: same tabs, same environment.
+        switchIn(frame, 'studio')
+        await waitFor(() => doc.querySelector('.app .tab'))
+        const tabsAfter = doc.querySelectorAll('.tab').length
+        const recordTabs = JSON.parse(mock.record.payload || '{}').editors?.length
+        assert(tabsAfter === tabsBefore, `Tabs changed across experience switch: before=${tabsBefore} after=${tabsAfter} record=${recordTabs}`)
+        assert(mock.activeEnvironment === envBefore, 'Workspace changed across experience switch')
+      } finally { frame.remove() }
+    })
+    await check('Guided layout edits persist across experience switches', async () => {
+      const frame = await experienceFrame('exp-layout=1')
+      try {
+        const doc = frame.contentDocument
+        const mock = frame.contentWindow.foundationMock
+        switchIn(frame, 'guided')
+        await waitFor(() => doc.querySelector('.guided .grid'))
+        doc.querySelector('.guided .gheader .mini').click()
+        await waitFor(() => doc.querySelector('.guided .editor'))
+        const upcomingRow = await waitFor(() => [...doc.querySelectorAll('.guided .ed-row')].find(r => r.textContent.includes('Upcoming')))
+        upcomingRow.querySelector('input[type=checkbox]').click()
+        await pause()
+        doc.querySelector('.guided .gheader .mini').click()
+        await waitFor(() => {
+          const payload = JSON.parse(mock.experienceSessions.guided.payload || '{}')
+          return payload.layout?.some(item => item.id === 'upcoming' && item.on === false)
+        })
+        // Studio payload stays independent of Guided's layout.
+        const studioPayload = JSON.parse(mock.experienceSessions.studio.payload || '{}')
+        assert(!studioPayload.layout, 'Guided layout leaked into Studio state')
+        switchIn(frame, 'studio')
+        await waitFor(() => doc.querySelector('.app .tab'))
+        switchIn(frame, 'guided')
+        await waitFor(() => doc.querySelector('.guided .grid'))
+        await pause()
+        const upcomingCard = [...doc.querySelectorAll('.guided .card h2')].find(h => h.textContent.includes('Coming up'))
+        assert(!upcomingCard, 'Hidden component reappeared after experience switch')
+      } finally { frame.remove() }
+    })
   } catch (error) {
     console.error(error)
   }

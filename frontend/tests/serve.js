@@ -15,6 +15,7 @@ const server = await createServer({
     transformIndexHtml() {
       return [{ tag: 'script', attrs: { type: 'module' }, children: `
         import { runChecks } from '/tests/browser-checks.js'
+        window.confirm = () => true
         if (!new URLSearchParams(location.search).has('restore-check')) {
           window.foundationResults = await runChecks()
           console.table(window.foundationResults)

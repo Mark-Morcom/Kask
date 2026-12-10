@@ -14,6 +14,9 @@
   import { onMount, tick } from 'svelte'
   import { t as tr, setLocale, locales } from '../i18n/index.svelte.js'
   import { focus } from '../lib/focus.js'
+  import ExperienceSwitcher from '../lib/ExperienceSwitcher.svelte'
+
+  let { experience = 'studio', onSwitchExperience = () => {}, experienceBusy = false } = $props()
 
   const initialEditor = newEditor('home')
   let editors = $state([initialEditor])
@@ -667,7 +670,22 @@
     })
   })
 
-  onMount(() => { initialiseShell().catch(() => { sessionError = tr('shell.sessionError') }) })
+  onMount(() => {
+    initialiseShell().catch(() => { sessionError = tr('shell.sessionError') })
+    // Lets the experience dispatcher flush pending session writes before
+    // switching shells, so nothing in flight is lost on unmount.
+    globalThis.__tcFlushSession = async () => {
+      if (!sessionReady || sessionBlocked) return
+      captureActive()
+      await tick()
+      // Drain until no new save gets enqueued — a state change landing while a
+      // save is in flight only updates latestSave, so the queue can grow
+      // while we wait on it.
+      let prev
+      do { prev = saveQueue; await prev; await tick() } while (saveQueue !== prev || saveQueued)
+    }
+    return () => { delete globalThis.__tcFlushSession }
+  })
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -696,6 +714,7 @@
           onAllLists={() => TaskService.Lists('everything')}
           onTaskName={async (id) => await TaskService.Detail('everything', id)} />
       </div>
+      <ExperienceSwitcher {experience} busy={experienceBusy || environmentBusy || sessionBlocked} onSwitch={onSwitchExperience} />
       <span class="editor-label">{tr(view === 'list' ? 'nav.lists' : view === 'gantt' && timelineMode === 'activity' ? 'gantt.activity' : 'nav.' + (view === 'dashboard' ? 'lists' : view))}</span>
     </header>
     {#if sessionError}
@@ -807,6 +826,9 @@
       <h1>{tr('settings.title')}</h1>
       <div class="settings">
         <h2>{tr('settings.comfort')}</h2>
+        <div class="srow"><span>{tr('exp.current')}</span>
+          <ExperienceSwitcher {experience} busy={experienceBusy} onSwitch={onSwitchExperience} />
+        </div>
         <label class="srow">{tr('settings.language')}
           <select value={appSettings.language || 'default'}
             onchange={(e) => setPref('language', e.target.value)}>
