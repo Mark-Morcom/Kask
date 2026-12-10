@@ -347,4 +347,6 @@ export default {
   "confirm.title": "Potvrďte",
   "confirm.confirm": "Potvrdiť",
   "confirm.cancel": 'Zrušiť',
+  "guided.loadError": "Panel sa nepodarilo načítať. Údaje úloh nie sú ovplyvnené.",
+  "detail.stepsPlaceholder": "Vyniesť odpadky\nZozbierať špinavú bielizeň\nVysať podlahu",
 }

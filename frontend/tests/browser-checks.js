@@ -775,6 +775,33 @@ export async function runChecks() {
         assert(!upcomingCard, 'Hidden component reappeared after experience switch')
       } finally { frame.remove() }
     })
+    await check('Guided frame state survives reload with the navigation stack', async () => {
+      const frame = await experienceFrame('exp-frames=1')
+      try {
+        let doc = frame.contentDocument
+        const mock = frame.contentWindow.foundationMock
+        switchIn(frame, 'guided')
+        await waitFor(() => doc.querySelector('.guided .grid'))
+        // Open a project's Board frame and begin an unfinished column edit —
+        // component state, which Studio preserves per-tab and Guided must too.
+        const projects = await waitFor(() => [...doc.querySelectorAll('.guided .card')].find(c => c.querySelector('h2')?.textContent.includes('Projects')))
+        projects.querySelector('.ghost').click()
+        await waitFor(() => doc.querySelector('.guided .board .col'))
+        doc.querySelector('.guided .board-top .mini').click()
+        const input = await waitFor(() => doc.querySelector('.guided .board input'))
+        input.value = 'Unfinished frame column'
+        input.dispatchEvent(new frame.contentWindow.Event('input', { bubbles: true }))
+        await waitFor(() => (mock.experienceSessions.guided.payload || '').includes('Unfinished frame column'))
+        // Reload: the active experience, the open frame and the unfinished
+        // input must all return — matching what the backend persists.
+        const before = doc
+        frame.src = '/?restore-check=1&sess=exp-frames=1'
+        await waitFor(() => frame.contentDocument !== before && frame.contentDocument?.querySelector('.guided, .app'))
+        doc = frame.contentDocument
+        const restoredInput = await waitFor(() => [...(doc.querySelectorAll('.guided .board input') || [])].find(i => i.value === 'Unfinished frame column'))
+        assert(restoredInput, 'Unfinished column input lost across reload')
+      } finally { frame.remove() }
+    })
     await check('In-app confirmation dialog supports escape, cancel and confirm paths', async () => {
       const hook = window.__confirmHook
       delete window.__confirmHook

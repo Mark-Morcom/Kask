@@ -347,4 +347,6 @@ export default {
   "confirm.title": "確認してください",
   "confirm.confirm": "確認",
   "confirm.cancel": 'キャンセル',
+  "guided.loadError": "ダッシュボードを読み込めませんでした。タスクデータは影響を受けていません。",
+  "detail.stepsPlaceholder": "ゴミを出す\n洗濯物を集める\n床に掃除機をかける",
 }

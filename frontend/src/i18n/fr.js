@@ -360,4 +360,6 @@ export default {
   "confirm.title": "Veuillez confirmer",
   "confirm.confirm": "Confirmer",
   "confirm.cancel": 'Annuler',
+  "guided.loadError": "Votre tableau de bord n’a pas pu être chargé. Vos données de tâches ne sont pas affectées.",
+  "detail.stepsPlaceholder": "Sortir les poubelles\nRamasser le linge sale\nPasser l’aspirateur",
 }

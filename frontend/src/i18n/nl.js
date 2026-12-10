@@ -347,4 +347,6 @@ export default {
   "confirm.title": "Bevestig dit",
   "confirm.confirm": "Bevestigen",
   "confirm.cancel": 'Annuleren',
+  "guided.loadError": "Je dashboard kon niet worden geladen. Je taakgegevens zijn onaangetast.",
+  "detail.stepsPlaceholder": "Afval buiten zetten\nVuile was verzamelen\nStofzuigen",
 }

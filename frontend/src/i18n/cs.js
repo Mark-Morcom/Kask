@@ -347,4 +347,6 @@ export default {
   "confirm.title": "Potvrďte",
   "confirm.confirm": "Potvrdit",
   "confirm.cancel": 'Zrušit',
+  "guided.loadError": "Řídicí panel se nepodařilo načíst. Data úkolů nejsou ovlivněna.",
+  "detail.stepsPlaceholder": "Vynést odpadky\nSesbírat špinavé prádlo\nVysát podlahu",
 }

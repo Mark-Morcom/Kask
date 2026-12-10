@@ -347,4 +347,6 @@ export default {
   "confirm.title": "Подтвердите",
   "confirm.confirm": "Подтвердить",
   "confirm.cancel": 'Отмена',
+  "guided.loadError": "Панель не удалось загрузить. Данные задач не затронуты.",
+  "detail.stepsPlaceholder": "Вынести мусор\nСобрать грязное бельё\nПропылесосить пол",
 }

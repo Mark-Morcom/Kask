@@ -347,4 +347,6 @@ export default {
   "confirm.title": "Confirmă",
   "confirm.confirm": "Confirmă",
   "confirm.cancel": 'Anulează',
+  "guided.loadError": "Tabloul de bord nu a putut fi încărcat. Datele sarcinilor nu sunt afectate.",
+  "detail.stepsPlaceholder": "Scoate gunoiul\nAdună rufele murdare\nAspirează podeaua",
 }

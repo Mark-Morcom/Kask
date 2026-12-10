@@ -206,7 +206,7 @@
   {#if cid === 'capacity'}
     <section class="cap">
       <span class="cap-label">{tr('home.capacity')}</span>
-      <div class="cap-btns" role="radiogroup" aria-label="Today's capacity">
+      <div class="cap-btns" role="radiogroup" aria-label={tr('home.capacity')}>
         {#each [['low','home.cap.low'],['normal','home.cap.normal'],['high','home.cap.high']] as [v, labelKey]}
           <button class="cap-btn" class:sel={capacity === v} onclick={() => setCapacity(v)}>{tr(labelKey)}</button>
         {/each}

@@ -347,4 +347,6 @@ export default {
   "confirm.title": "Потвърдете",
   "confirm.confirm": "Потвърди",
   "confirm.cancel": 'Отказ',
+  "guided.loadError": "Таблото не можа да се зареди. Данните за задачи са незасегнати.",
+  "detail.stepsPlaceholder": "Изхвърли боклука\nСъбери мръсното пране\nПочисти пода с прахосмукачка",
 }

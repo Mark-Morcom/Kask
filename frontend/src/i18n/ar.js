@@ -347,4 +347,6 @@ export default {
   "confirm.title": "يرجى التأكيد",
   "confirm.confirm": "تأكيد",
   "confirm.cancel": 'إلغاء',
+  "guided.loadError": "تعذّر تحميل لوحة التحكم. بيانات المهام لم تتأثر.",
+  "detail.stepsPlaceholder": "أخرج القمامة\nاجمع الغسيل المتسخ\nنظّف الأرضية بالمكنسة",
 }

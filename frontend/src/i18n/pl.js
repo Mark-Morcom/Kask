@@ -347,4 +347,6 @@ export default {
   "confirm.title": "Potwierdź",
   "confirm.confirm": "Potwierdź",
   "confirm.cancel": 'Anuluj',
+  "guided.loadError": "Nie można załadować pulpitu. Dane zadań pozostają nietknięte.",
+  "detail.stepsPlaceholder": "Wynieść śmieci\nZbierz brudne pranie\nOdkurz podłogę",
 }

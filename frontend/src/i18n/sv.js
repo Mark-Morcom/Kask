@@ -347,4 +347,6 @@ export default {
   "confirm.title": "Bekräfta",
   "confirm.confirm": "Bekräfta",
   "confirm.cancel": 'Avbryt',
+  "guided.loadError": "Din instrumentpanel kunde inte laddas. Dina uppgiftsdata påverkas inte.",
+  "detail.stepsPlaceholder": "Ta ut soporna\nSamla smutstvätt\nDammsuga golvet",
 }

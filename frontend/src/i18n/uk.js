@@ -347,4 +347,6 @@ export default {
   "confirm.title": "Підтвердіть",
   "confirm.confirm": "Підтвердити",
   "confirm.cancel": 'Скасувати',
+  "guided.loadError": "Панель не вдалося завантажити. Дані завдань не зачеплені.",
+  "detail.stepsPlaceholder": "Винеси сміття\nЗбери брудну білизну\nПропилосос підлогу",
 }

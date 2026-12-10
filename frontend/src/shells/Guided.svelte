@@ -36,14 +36,27 @@
   let layout = $state(restored.layout?.length ? restored.layout : GUIDED_COMPONENTS.map(c => ({ ...c })))
   let capture = $state(restored.capture ?? '')
   let stack = $state(restored.stack ?? [])
+  let frameStates = $state(restored.frames ?? {})
   let assistantCollapsed = $state(restored.assistantCollapsed ?? false)
   let editing = $state(false)
 
   const frame = $derived(stack[stack.length - 1] ?? null)
+  const frameKey = $derived(frame ? frame.kind + ':' + (frame.listID ?? 0) + ':' + (frame.parentID ?? 0) : '')
+  function saveFrameState(s) {
+    if (!frameKey) return
+    frameStates = { ...frameStates, [frameKey]: s }
+  }
 
   function persist(patch) { onExperienceState(patch) }
   function persistLayout() { persist({ layout }) }
-  $effect(() => persist({ capture, stack, assistantCollapsed }))
+  $effect(() => {
+    // Frame state is only meaningful while its frame is on the stack — prune
+    // the rest so the payload stays small. Frames are light navigation;
+    // revisiting a popped frame starts fresh by design.
+    const keys = new Set(stack.map(f => f.kind + ':' + (f.listID ?? 0) + ':' + (f.parentID ?? 0)))
+    const pruned = Object.fromEntries(Object.entries(frameStates).filter(([k]) => keys.has(k)))
+    persist({ capture, stack, assistantCollapsed, frames: pruned })
+  })
 
   function move(i, dir) {
     const j = i + dir
@@ -67,11 +80,18 @@
   function back() { stack = stack.slice(0, -1) }
 
   let allTasks = $state([])
+  let loadError = $state('')
+  // Never throws — a backend hiccup must degrade to a retryable banner, not
+  // a permanently busy shell. Studio makes the same guarantee via
+  // initialiseShell().catch().
   async function refresh() {
     refreshKey++
-    home = await TaskService.Home()
-    lists = await TaskService.Lists()
-    if (frame?.kind === 'all') allTasks = await TaskService.AllTasks()
+    try {
+      home = await TaskService.Home()
+      lists = await TaskService.Lists()
+      if (frame?.kind === 'all') allTasks = await TaskService.AllTasks()
+      loadError = ''
+    } catch { loadError = tr('guided.loadError') }
   }
 
   let detailID = $state(null)
@@ -193,6 +213,9 @@
 <svelte:window onkeydown={onKey} />
 
 <div class="guided" aria-busy={!ready}>
+  {#if loadError}
+    <div class="load-error" role="alert">{loadError}<button onclick={refresh}>{tr('env.refresh')}</button></div>
+  {/if}
   <header class="gheader">
     {#if frame}
       <button class="back" onclick={back}>‹ {tr('guided.back')}</button>
@@ -357,7 +380,7 @@
       {#if cid === 'capacity'}
         <section class="card cap">
           <span class="cap-label">{tr('home.capacity')}</span>
-          <div class="cap-btns" role="radiogroup" aria-label="Today's capacity">
+          <div class="cap-btns" role="radiogroup" aria-label={tr('home.capacity')}>
             {#each [['low','home.cap.low'],['normal','home.cap.normal'],['high','home.cap.high']] as [v, key]}
               <button class="cap-btn" class:sel={capacity === v} onclick={() => setCapacity(v)}>{tr(key)}</button>
             {/each}
@@ -373,17 +396,17 @@
     <!-- Feature frame — the one-level-deep working view -->
     {#key frame.kind + ':' + (frame.listID ?? 0) + ':' + (frame.parentID ?? 0)}
     {#if frame.kind === 'board'}
-      <Board savedState={{}} onState={() => {}} revision={refreshKey} listID={frame.listID ?? 0} parentID={frame.parentID ?? 0}
+      <Board savedState={frameStates[frameKey] ?? {}} onState={saveFrameState} revision={refreshKey} listID={frame.listID ?? 0} parentID={frame.parentID ?? 0}
         title={frame.title ?? tr('nav.board')} {capacity} onOpen={openDetail} onChanged={refresh} onBack={back}
         onBoard={(id, name, listID) => openFeature('board', id ? { parentID: id, title: name } : { listID, title: name })} {offerUndo} />
     {:else if frame.kind === 'calendar'}
-      <Calendar savedState={{}} onState={() => {}} revision={refreshKey} onOpen={openDetail} onChanged={refresh} />
+      <Calendar savedState={frameStates[frameKey] ?? {}} onState={saveFrameState} revision={refreshKey} onOpen={openDetail} onChanged={refresh} />
     {:else if frame.kind === 'gantt'}
-      <Gantt savedState={{}} onState={() => {}} revision={refreshKey} onOpen={openDetail} onChanged={refresh} />
+      <Gantt savedState={frameStates[frameKey] ?? {}} onState={saveFrameState} revision={refreshKey} onOpen={openDetail} onChanged={refresh} />
     {:else if frame.kind === 'list' || frame.kind === 'all'}
       {#if frame.kind === 'list'}
         {#key frame.listID}
-          <TaskList savedState={{}} onState={() => {}} revision={refreshKey} listID={frame.listID} onOpenDetail={openDetail} onChanged={refresh} {offerUndo} />
+          <TaskList savedState={frameStates[frameKey] ?? {}} onState={saveFrameState} revision={refreshKey} listID={frame.listID} onOpenDetail={openDetail} onChanged={refresh} {offerUndo} />
         {/key}
       {:else}
         {#each allByList as g (g.list.id)}
@@ -438,6 +461,8 @@
 </div>
 
 <style>
+  .load-error { padding: 8px 12px; color: var(--danger); background: var(--danger-bg); font-size: 12px; display: flex; align-items: center; gap: 10px; }
+  .load-error button { border: 1px solid var(--line); background: var(--card); border-radius: 5px; color: var(--ink); cursor: pointer; padding: 4px 10px; font-size: 12px; }
   .guided { display: flex; flex-direction: column; height: 100vh; background: var(--bg); }
   .gheader {
     display: flex; align-items: center; gap: 12px; padding: 8px 16px;

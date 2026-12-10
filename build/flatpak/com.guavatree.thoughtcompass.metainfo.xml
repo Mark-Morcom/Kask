@@ -14,6 +14,9 @@
   </description>
   <launchable type="desktop-id">com.guavatree.thoughtcompass.desktop</launchable>
   <releases>
+    <release version="0.21.5" date="2026-12-10">
+      <description><p>Guided consistency: frame state (unfinished column edits, component context) now survives reloads with the navigation stack, dashboard load failures degrade to a retryable banner instead of a stuck shell, and the last hardcoded English strings are now translated everywhere.</p></description>
+    </release>
     <release version="0.21.4" date="2026-12-10">
       <description><p>In-app confirmations replace all native system dialogs: destructive choices (layout recovery, draft resets, environment deletion, board columns) now use a calm styled dialog with keyboard support — Escape or Cancel safely focused by default.</p></description>
     </release>

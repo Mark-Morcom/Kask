@@ -347,4 +347,6 @@ export default {
   "confirm.title": "Επιβεβαίωση",
   "confirm.confirm": "Επιβεβαίωση",
   "confirm.cancel": 'Άκυρο',
+  "guided.loadError": "Ο πίνακας δεν μπόρεσε να φορτωθεί. Τα δεδομένα εργασιών δεν επηρεάζονται.",
+  "detail.stepsPlaceholder": "Πέταξε τα σκουπίδια\nΜάζεψε τα βρώμικα ρούχα\nΣκούπισε το πάτωμα",
 }

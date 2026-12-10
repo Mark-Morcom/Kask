@@ -347,4 +347,6 @@ export default {
   "confirm.title": "Onayla",
   "confirm.confirm": "Onayla",
   "confirm.cancel": 'Vazgeç',
+  "guided.loadError": "Pano yüklenemedi. Görev verileri etkilenmedi.",
+  "detail.stepsPlaceholder": "Çöpü çıkar\nKirli çamaşırları topla\nSüpürgeyle temizle",
 }

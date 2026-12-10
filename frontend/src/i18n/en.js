@@ -379,4 +379,6 @@ export default {
   "confirm.title": "Please confirm",
   "confirm.confirm": "Confirm",
   "confirm.cancel": 'Cancel',
+  "guided.loadError": "Your dashboard couldn’t be loaded. Your task data is unaffected.",
+  "detail.stepsPlaceholder": "Remove rubbish\nCollect dirty laundry\nVacuum floor",
 }

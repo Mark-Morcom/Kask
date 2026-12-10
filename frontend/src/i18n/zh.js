@@ -347,4 +347,6 @@ export default {
   "confirm.title": "请确认",
   "confirm.confirm": "确认",
   "confirm.cancel": '取消',
+  "guided.loadError": "无法加载仪表板。你的任务数据不受影响。",
+  "detail.stepsPlaceholder": "倒垃圾\n收集待洗衣物\n用吸尘器清洁地板",
 }

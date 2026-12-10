@@ -360,4 +360,6 @@ export default {
   "confirm.title": "Bevestig asseblief",
   "confirm.confirm": "Bevestig",
   "confirm.cancel": 'Kanselleer',
+  "guided.loadError": "Jou kontroleskerm kon nie gelaai word nie. Jou taakdata is ongeskonde.",
+  "detail.stepsPlaceholder": "Haal vullis uit\nMaak skoon wasgoed byeen\nStofsuig die vloer",
 }

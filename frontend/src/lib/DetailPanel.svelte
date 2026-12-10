@@ -318,7 +318,7 @@
       <div class="breakdown">
         <p class="hint">{tr('detail.breakdownHint')}</p>
         <textarea class="steps-in" rows="5" bind:value={stepsText} use:focus
-          placeholder="Remove rubbish&#10;Collect dirty laundry&#10;Vacuum floor"></textarea>
+          placeholder={tr('detail.stepsPlaceholder')}></textarea>
         <div class="bd-actions">
           <button class="save" onclick={saveBreakdown}>{tr('detail.addSteps')}</button>
           <button class="mini" onclick={() => breakingDown = false}>{tr('detail.cancel')}</button>

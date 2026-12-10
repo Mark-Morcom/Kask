@@ -347,4 +347,6 @@ export default {
   "confirm.title": "Bekreft",
   "confirm.confirm": "Bekreft",
   "confirm.cancel": 'Avbryt',
+  "guided.loadError": "Dashbordet ditt kunne ikke lastes. Oppgavedataene dine er ikke berørt.",
+  "detail.stepsPlaceholder": "Ta ut søppelet\nSamle skittentøy\nStøvsuge gulvet",
 }

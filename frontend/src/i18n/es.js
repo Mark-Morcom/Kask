@@ -360,4 +360,6 @@ export default {
   "confirm.title": "Confirma",
   "confirm.confirm": "Confirmar",
   "confirm.cancel": 'Cancelar',
+  "guided.loadError": "No se pudo cargar tu panel. Tus datos de tareas no se ven afectados.",
+  "detail.stepsPlaceholder": "Sacar la basura\nRecoger la ropa sucia\nPasar la aspiradora",
 }

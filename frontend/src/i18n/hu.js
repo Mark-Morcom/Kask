@@ -347,4 +347,6 @@ export default {
   "confirm.title": "Megerősítés",
   "confirm.confirm": "Megerősítés",
   "confirm.cancel": 'Mégse',
+  "guided.loadError": "A műszerfalat nem sikerült betölteni. Feladatadatai érintetlenek.",
+  "detail.stepsPlaceholder": "Vidd ki a szemetet\nSzedd össze a piszkos ruhákat\nPorszívózz fel",
 }

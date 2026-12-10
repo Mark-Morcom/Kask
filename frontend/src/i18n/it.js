@@ -347,4 +347,6 @@ export default {
   "confirm.title": "Conferma",
   "confirm.confirm": "Conferma",
   "confirm.cancel": 'Annulla',
+  "guided.loadError": "Impossibile caricare la dashboard. I dati delle attività non sono interessati.",
+  "detail.stepsPlaceholder": "Portare fuori la spazzatura\nRaccogliere il bucato sporco\nPassare l’aspirapolvere",
 }

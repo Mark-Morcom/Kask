@@ -45,6 +45,15 @@ function validState(experience, state) {
     if (state.capture !== undefined && typeof state.capture !== 'string') return false
     if (state.stack !== undefined && (!Array.isArray(state.stack) || state.stack.length > 8
       || !state.stack.every(f => f && typeof f === 'object' && isId(f.kind)))) return false
+    // Per-frame component state, keyed by kind:listID:parentID. Bounded so a
+    // corrupt or runaway payload can never bloat the session record.
+    if (state.frames !== undefined) {
+      if (!state.frames || typeof state.frames !== 'object' || Array.isArray(state.frames)) return false
+      const keys = Object.keys(state.frames)
+      if (keys.length > 16 || !keys.every(k => /^[a-z][a-z0-9]{0,39}(:\d+){0,2}$/.test(k))) return false
+      if (!Object.values(state.frames).every(v => v && typeof v === 'object' && !Array.isArray(v))) return false
+      if (JSON.stringify(state.frames).length > 32768) return false
+    }
   }
   if (experience === 'focus' && state.shelf !== undefined
     && (!Array.isArray(state.shelf) || state.shelf.length > 32 || !state.shelf.every(isId))) return false

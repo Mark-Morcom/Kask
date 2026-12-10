@@ -347,4 +347,6 @@ export default {
   "confirm.title": "Vahvista",
   "confirm.confirm": "Vahvista",
   "confirm.cancel": 'Peruuta',
+  "guided.loadError": "Koontinäyttöä ei voitu ladata. Tehtäväsi ovat vahingoittumattomia.",
+  "detail.stepsPlaceholder": "Vie roskat ulos\nKerää likapyykki\nImuroi lattia",
 }

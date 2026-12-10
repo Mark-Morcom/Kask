@@ -17,6 +17,7 @@ const settings = { capacity: 'normal', language: 'en', last_view: 'home' }
 const sessNs = new URLSearchParams(location.search).get('sess')
 const sessionKey = 'thoughtcompass-foundation-session' + (sessNs ? '-' + sessNs : '')
 const environmentsKey = sessionKey + '-environments'
+const experiencesKey = sessionKey + '-experiences'
 if (!new URLSearchParams(location.search).has('restore-check')) {
   // Clear the base session and every ?sess=-namespaced variant so each suite
   // run starts from a clean slate (iframe checks reuse storage per namespace).
@@ -34,7 +35,21 @@ const environmentRecord = id => {
 }
 const flags = {}
 const scopes = {}   // envID -> {mode,listIDs,rootIDs,defaultListID,defaultParentID,revision}
-const experienceSessions = { focus: { payload: '', revision: 0 }, guided: { payload: '', revision: 0 }, studio: { payload: '', revision: 0 } }
+// Experience sessions mirror the backend's database persistence — they must
+// survive iframe reloads so reload-restoration checks exercise reality.
+const readExperiences = () => JSON.parse(sessionStorage.getItem(experiencesKey) || '{"active":"studio","sessions":{}}')
+const writeExperiences = state => sessionStorage.setItem(experiencesKey, JSON.stringify(state))
+const experienceSessions = new Proxy({}, {
+  get(_, id) {
+    return (readExperiences().sessions[id] ??= { payload: '', revision: 0 })
+  },
+  set(_, id, value) {
+    const state = readExperiences()
+    state.sessions[id] = value
+    writeExperiences(state)
+    return true
+  },
+})
 function visibleTasks(env) {
   const sc = scopes[env]
   if (!sc || sc.mode === 'all') return tasks
@@ -170,8 +185,13 @@ const api = {
     }
     return api.CreateTask(env, 1, null, title)
   },
-  ActiveExperience: () => globalThis.__tcMockExperience || 'studio',
-  SetActiveExperience: id => { globalThis.__tcMockExperience = ['focus','guided','studio'].includes(id) ? id : 'studio' },
+  ActiveExperience: () => readExperiences().active,
+  SetActiveExperience: id => {
+    if (!['focus','guided','studio'].includes(id)) return
+    const state = readExperiences()
+    state.active = id
+    writeExperiences(state)
+  },
   ExperienceState: id => copy(experienceSessions[id] || { payload: '', revision: 0 }),
   SaveExperienceState: (id, payload, revision) => {
     const cur = experienceSessions[id] || { payload: '', revision: 0 }

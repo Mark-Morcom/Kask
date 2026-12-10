@@ -347,4 +347,6 @@ export default {
   "confirm.title": "Bekræft",
   "confirm.confirm": "Bekræft",
   "confirm.cancel": 'Annuller',
+  "guided.loadError": "Dit dashboard kunne ikke indlæses. Dine opgavedata er ikke berørt.",
+  "detail.stepsPlaceholder": "Skrald ud\nSaml det beskidte vasketøj\nStøvsug gulvet",
 }

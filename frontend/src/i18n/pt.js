@@ -347,4 +347,6 @@ export default {
   "confirm.title": "Confirme",
   "confirm.confirm": "Confirmar",
   "confirm.cancel": 'Cancelar',
+  "guided.loadError": "Não foi possível carregar o painel. Os dados das tarefas não são afetados.",
+  "detail.stepsPlaceholder": "Levar o lixo para fora\nRecolher a roupa suja\nAspirar o chão",
 }

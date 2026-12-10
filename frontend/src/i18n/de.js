@@ -360,4 +360,6 @@ export default {
   "confirm.title": "Bitte bestätigen",
   "confirm.confirm": "Bestätigen",
   "confirm.cancel": 'Abbrechen',
+  "guided.loadError": "Ihr Dashboard konnte nicht geladen werden. Ihre Aufgabendaten sind nicht betroffen.",
+  "detail.stepsPlaceholder": "Müll rausbringen\nSchmutzwäsche einsammeln\nStaubsaugen",
 }
