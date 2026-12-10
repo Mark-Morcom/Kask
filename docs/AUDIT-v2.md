@@ -115,8 +115,8 @@ Both are cheap lint-style scripts over the source tree.
 | 1 | Locale key-coverage check + wire into tests | stops regression | low | **done** (0.21.1) |
 | 2 | Write-frequency reduction | small win after reanalysis | — | **done** (dedupe-skip; throttle rejected) |
 | 3 | Assistant reuses Home data; Guided shares one Home fetch | small win | low | open |
-| 4 | Replace `window.confirm` with inline confirmations | a11y + harness | medium | open |
-| 5 | Batch-translate the 99 missing keys per locale | largest user-visible gap | high | open |
+| 4 | Replace `window.confirm` with inline confirmations | a11y + harness | medium | **done** (0.21.4) — shared promise-based dialog, all 6 sites converted, browser check covers escape/cancel/confirm |
+| 5 | Batch-translate the 99 missing keys per locale | largest user-visible gap | high | **done** (0.21.3) — all 25 locales at 100% coverage, guard baseline frozen at zero |
 | 6 | Undo-timer cleanup on unmount | correctness | low | **done** (0.21.1) |
 | 7 | i18n key-existence lint | maintainability | low | **done** — immediately caught a real bug: `lists.add` didn't exist, button rendered the raw key; fixed as `board.addCol` in all 26 locales |
 
