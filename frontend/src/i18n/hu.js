@@ -167,6 +167,7 @@ export default {
   'board.editCols': 'Oszlopok szerkesztése',
   'board.doneCols': 'Kész',
   'board.newCol': 'Új oszlop…',
+  'board.addCol': 'Hozzáadás',
   'board.delConfirm': 'Törli a "{name}" oszlopot? Feladatai az első oszlopba kerülnek.',
   'board.emptyCol': 'Itt nincs semmi',
   'board.moveTo': 'Áthelyezés ide:',

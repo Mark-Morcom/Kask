@@ -167,6 +167,7 @@ export default {
   'board.editCols': 'Editează coloanele',
   'board.doneCols': 'Gata',
   'board.newCol': 'Coloană nouă…',
+  'board.addCol': 'Adaugă',
   'board.delConfirm': 'Ștergi "{name}"? Sarcinile ei se mută în prima coloană.',
   'board.emptyCol': 'Nimic aici',
   'board.moveTo': 'Mută în',

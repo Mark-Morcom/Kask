@@ -167,6 +167,7 @@ export default {
   'board.editCols': 'Upravit sloupce',
   'board.doneCols': 'Hotovo',
   'board.newCol': 'Nový sloupec…',
+  'board.addCol': 'Přidat',
   'board.delConfirm': 'Smazat "{name}"? Její úkoly se přesunou do prvního sloupce.',
   'board.emptyCol': 'Nic tu není',
   'board.moveTo': 'Přesunout do',

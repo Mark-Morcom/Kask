@@ -179,6 +179,7 @@ export default {
   'board.editCols': 'Spalten bearbeiten',
   'board.doneCols': 'Fertig',
   'board.newCol': 'Neue Spalte…',
+  'board.addCol': 'Hinzufügen',
   'board.delConfirm': '„{name}" löschen? Ihre Aufgaben wandern in die erste Spalte.',
   'board.emptyCol': 'Nichts hier',
   'board.moveTo': 'Verschieben nach',

@@ -16,6 +16,9 @@ const server = await createServer({
       return [{ tag: 'script', attrs: { type: 'module' }, children: `
         import { runChecks } from '/tests/browser-checks.js'
         window.confirm = () => true
+        window.__errors = []
+        window.addEventListener('error', e => window.__errors.push(String(e.error?.stack || e.message).slice(0, 400)))
+        window.addEventListener('unhandledrejection', e => window.__errors.push('rejection: ' + String(e.reason?.stack || e.reason).slice(0, 400)))
         if (!new URLSearchParams(location.search).has('restore-check')) {
           window.foundationResults = await runChecks()
           console.table(window.foundationResults)

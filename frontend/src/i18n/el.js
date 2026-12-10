@@ -167,6 +167,7 @@ export default {
   'board.editCols': 'Επεξεργασία στηλών',
   'board.doneCols': 'Έτοιμο',
   'board.newCol': 'Νέα στήλη…',
+  'board.addCol': 'Προσθήκη',
   'board.delConfirm': 'Διαγραφή της "{name}"; Οι εργασίες της πάνε στην πρώτη στήλη.',
   'board.emptyCol': 'Τίποτα εδώ',
   'board.moveTo': 'Μετακίνηση σε',

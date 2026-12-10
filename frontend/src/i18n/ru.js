@@ -167,6 +167,7 @@ export default {
   'board.editCols': 'Изменить столбцы',
   'board.doneCols': 'Готово',
   'board.newCol': 'Новый столбец…',
+  'board.addCol': 'Добавить',
   'board.delConfirm': 'Удалить "{name}"? Её задачи перейдут в первый столбец.',
   'board.emptyCol': 'Здесь ничего нет',
   'board.moveTo': 'Переместить в',

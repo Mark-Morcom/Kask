@@ -267,7 +267,7 @@
           <div class="add-col">
             <input placeholder={tr('board.newCol')} bind:value={newCol}
               onkeydown={(e) => e.key === 'Enter' && addCol()} />
-            <button class="mini" onclick={addCol}>{tr('lists.add')}</button>
+            <button class="mini" onclick={addCol}>{tr('board.addCol')}</button>
           </div>
         {/if}
       </section>

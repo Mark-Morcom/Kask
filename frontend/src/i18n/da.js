@@ -167,6 +167,7 @@ export default {
   'board.editCols': 'Rediger kolonner',
   'board.doneCols': 'Færdig',
   'board.newCol': 'Ny kolonne…',
+  'board.addCol': 'Tilføj',
   'board.delConfirm': 'Slet "{name}"? Dens opgaver flyttes til første kolonne.',
   'board.emptyCol': 'Intet her',
   'board.moveTo': 'Flyt til',

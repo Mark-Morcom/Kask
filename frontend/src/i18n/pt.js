@@ -167,6 +167,7 @@ export default {
   'board.editCols': 'Editar colunas',
   'board.doneCols': 'Feito',
   'board.newCol': 'Nova coluna…',
+  'board.addCol': 'Adicionar',
   'board.delConfirm': 'Eliminar "{name}"? As tarefas vão para a primeira coluna.',
   'board.emptyCol': 'Nada aqui',
   'board.moveTo': 'Mover para',

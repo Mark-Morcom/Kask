@@ -385,7 +385,7 @@
     await tick()
     const wasReady = sessionReady
     sessionReady = false
-    await saveQueue
+    await drainSessionWrites()
     try {
       const path = await BackupService.RestoreBackup()
       if (path) {
@@ -449,6 +449,7 @@
   }
 
   async function applySession(state, loadData = true) {
+    lastWrittenPayload = ''
     detailID = null
     selectedListID = null
     boardScope = null
@@ -492,7 +493,7 @@
   async function flushEnvironment() {
     if (!await prepareNavigation(true)) throw new Error(tr('env.saveFirst'))
     await tick()
-    await saveQueue
+    await drainSessionWrites()
     if (sessionBlocked) throw new Error(tr('env.saveFirst'))
   }
 
@@ -540,10 +541,10 @@
   async function saveEnvironmentAs(name) {
     return environmentOperation(async () => {
       await awaitServiceIdle()
-      await saveQueue
+      await drainSessionWrites()
       captureActive()
       await tick()
-      await saveQueue
+      await drainSessionWrites()
       const payload = sessionSnapshot()
       parseEditorSession(payload)
       const created = await TaskService.CreateEnvironmentFromSession(name, payload)
@@ -568,7 +569,7 @@
       if (id === environmentId) {
         if (!await prepareNavigation(true)) throw new Error(tr('env.saveFirst'))
         await tick()
-        await saveQueue
+        await drainSessionWrites()
       }
       const current = await TaskService.EnvironmentSession(id)
       await TaskService.RestoreEnvironmentSession(id, snapshot.revision, current.revision)
@@ -618,10 +619,11 @@
 
   async function retrySession() {
     try {
-      await saveQueue
+      await drainSessionWrites()
       const record = await TaskService.EnvironmentSession(environmentId)
       if ((sessionLoadFailed || record.revision !== sessionRevision) && !window.confirm(tr('tabs.replaceSession'))) return
       sessionRevision = record.revision
+      lastWrittenPayload = ''
       sessionLoadFailed = false
       sessionBlocked = false
       sessionError = ''
@@ -632,9 +634,10 @@
   async function resetShell() {
     if ([...editors, ...closedEditors].some(editor => hasEditorDraft(editor.context)) && !window.confirm(tr('tabs.resetDrafts'))) return
     try {
-      await saveQueue
+      await drainSessionWrites()
       const record = await TaskService.EnvironmentSession(environmentId)
       sessionRevision = record.revision
+      lastWrittenPayload = ''
       sessionBlocked = false
       sessionError = ''
       sidebarVisible = true
@@ -653,21 +656,41 @@
     if (activeEditor && activeEditor.mode !== timelineMode) activeEditor.mode = timelineMode
   })
 
-  $effect(() => {
-    if (!sessionReady || sessionBlocked) return
-    latestSave = { id: environmentId, payload: sessionSnapshot() }
+  // Session writes are coalesced, not throttled: at most one write is in
+  // flight and one chained behind it, because every chained write reads the
+  // newest latestSave. State landing mid-write is therefore never dropped.
+  // Identical consecutive payloads are skipped — the effect re-fires for any
+  // session-state touch, including ones that don't change the snapshot.
+  // Deliberately no setTimeout here: hidden windows throttle timers up to a
+  // minute, which would risk losing writes on quit.
+  let lastWrittenPayload = ''
+  function chainSave() {
     if (saveQueued) return
     saveQueued = true
     saveQueue = saveQueue.then(async () => {
       saveQueued = false
       const request = latestSave
-      if (sessionBlocked || request.id !== environmentId) return
+      if (!request || sessionBlocked || request.id !== environmentId) return
+      if (request.payload === lastWrittenPayload) return
       try {
         const revision = await TaskService.SaveEnvironmentSession(request.id, request.payload, sessionRevision)
-        if (request.id === environmentId) sessionRevision = revision
+        if (request.id === environmentId) { sessionRevision = revision; lastWrittenPayload = request.payload }
       }
       catch { sessionBlocked = true; sessionError = tr('shell.sessionError') }
     })
+  }
+  async function drainSessionWrites() {
+    // Drain until no new save gets enqueued — a state change landing while a
+    // save is in flight only updates latestSave, so the queue can grow
+    // while we wait on it.
+    let prev
+    do { prev = saveQueue; await prev; await tick() } while (saveQueue !== prev || saveQueued)
+  }
+
+  $effect(() => {
+    if (!sessionReady || sessionBlocked) return
+    latestSave = { id: environmentId, payload: sessionSnapshot() }
+    chainSave()
   })
 
   onMount(() => {
@@ -678,11 +701,7 @@
       if (!sessionReady || sessionBlocked) return
       captureActive()
       await tick()
-      // Drain until no new save gets enqueued — a state change landing while a
-      // save is in flight only updates latestSave, so the queue can grow
-      // while we wait on it.
-      let prev
-      do { prev = saveQueue; await prev; await tick() } while (saveQueue !== prev || saveQueued)
+      await drainSessionWrites()
     }
     return () => { delete globalThis.__tcFlushSession; clearTimeout(undoTimer) }
   })

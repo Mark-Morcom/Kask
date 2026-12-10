@@ -167,6 +167,7 @@ export default {
   'board.editCols': 'Modifica colonne',
   'board.doneCols': 'Fine',
   'board.newCol': 'Nuova colonna…',
+  'board.addCol': 'Aggiungi',
   'board.delConfirm': 'Eliminare "{name}"? Le attività vanno alla prima colonna.',
   'board.emptyCol': 'Niente qui',
   'board.moveTo': 'Sposta in',

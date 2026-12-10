@@ -179,6 +179,7 @@ export default {
   'board.editCols': 'Editar columnas',
   'board.doneCols': 'Listo',
   'board.newCol': 'Nueva columna…',
+  'board.addCol': 'Añadir',
   'board.delConfirm': '¿Eliminar "{name}"? Sus tareas pasan a la primera columna.',
   'board.emptyCol': 'Nada aquí',
   'board.moveTo': 'Mover a',

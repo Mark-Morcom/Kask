@@ -167,6 +167,7 @@ export default {
   'board.editCols': 'Edytuj kolumny',
   'board.doneCols': 'Gotowe',
   'board.newCol': 'Nowa kolumna…',
+  'board.addCol': 'Dodaj',
   'board.delConfirm': 'Usunąć "{name}"? Jej zadania trafią do pierwszej kolumny.',
   'board.emptyCol': 'Nic tu nie ma',
   'board.moveTo': 'Przenieś do',

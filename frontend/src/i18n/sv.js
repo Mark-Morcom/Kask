@@ -167,6 +167,7 @@ export default {
   'board.editCols': 'Redigera kolumner',
   'board.doneCols': 'Klar',
   'board.newCol': 'Ny kolumn…',
+  'board.addCol': 'Lägg till',
   'board.delConfirm': 'Ta bort "{name}"? Dess uppgifter flyttas till första kolumnen.',
   'board.emptyCol': 'Inget här',
   'board.moveTo': 'Flytta till',

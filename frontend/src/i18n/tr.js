@@ -167,6 +167,7 @@ export default {
   'board.editCols': 'Sütunları düzenle',
   'board.doneCols': 'Bitti',
   'board.newCol': 'Yeni sütun…',
+  'board.addCol': 'Ekle',
   'board.delConfirm': '"{name}" silinsin mi? Görevleri ilk sütuna taşınır.',
   'board.emptyCol': 'Burada bir şey yok',
   'board.moveTo': 'Şuraya taşı',

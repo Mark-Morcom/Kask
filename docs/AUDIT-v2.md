@@ -64,17 +64,19 @@ class of harness fragility *and* improve the product.
 
 ### P2 — robustness and efficiency
 
-**4. Session-write amplification.**
-Every keystroke in any draft field (capture boxes, rename inputs, inspector
-fields) invalidates the session snapshot and chains a full-payload write. The
-queue coalesces *most* writes, but rapid typing can still chain many
-back-to-back writes of the entire session JSON. A short debounce (300–500 ms,
-reset on change, flushed immediately on tab switch/close/experience switch)
-would cut disk IO by an order of magnitude with zero behavioural change,
-because restoration never needs sub-second granularity.
-*Risk:* the flush path (`__tcFlushSession`, environment transitions) must
-drain the debounce too — moderate care needed, but the flush hook already
-exists.
+**4. Session-write frequency — reanalysed and partially addressed.**
+Original claim of unbounded write amplification was wrong on inspection: the
+chained queue already coalesces to at most one write in flight plus one
+chained behind it, because every chained write reads the newest snapshot.
+During continuous typing writes still run back-to-back (one per write
+duration), but each is a few KB to local SQLite — modest cost. A `setTimeout`
+throttle was implemented and then **deliberately reverted**: hidden windows
+clamp nested timers up to one minute, which both stalled the browser suite
+and would risk losing writes on quit in a minimised real window. What was
+kept: identical consecutive payloads are now skipped (the effect re-fires for
+touches that don't change the snapshot), with the dedupe cache invalidated on
+every external state adoption (applySession/retry/reset) to stay correct.
+Remaining possible win is small; not worth further complexity.
 
 **5. `Home()` fans out to ~11 sequential queries; Guided doubles it.**
 `Assistant()` internally calls `Home()` again, so the Guided dashboard issues
@@ -108,15 +110,15 @@ Both are cheap lint-style scripts over the source tree.
 
 ## Recommended order of work (polish only)
 
-| # | Item | Value | Cost |
-|---|------|-------|------|
-| 1 | Locale key-coverage check script + wire into tests | stops regression | low |
-| 2 | Debounced session writes (flush-aware) | large IO win | medium |
-| 3 | Assistant reuses Home data; Guided shares one Home fetch | small win | low |
-| 4 | Replace `window.confirm` with inline confirmations | a11y + harness | medium |
-| 5 | Batch-translate the 99 missing keys per locale, a few locales at a time | largest user-visible gap | high (per locale) |
-| 6 | Undo-timer cleanup on unmount | correctness | low |
-| 7 | i18n namespace tidy + key-existence lint | maintainability | low |
+| # | Item | Value | Cost | Status |
+|---|------|-------|------|--------|
+| 1 | Locale key-coverage check + wire into tests | stops regression | low | **done** (0.21.1) |
+| 2 | Write-frequency reduction | small win after reanalysis | — | **done** (dedupe-skip; throttle rejected) |
+| 3 | Assistant reuses Home data; Guided shares one Home fetch | small win | low | open |
+| 4 | Replace `window.confirm` with inline confirmations | a11y + harness | medium | open |
+| 5 | Batch-translate the 99 missing keys per locale | largest user-visible gap | high | open |
+| 6 | Undo-timer cleanup on unmount | correctness | low | **done** (0.21.1) |
+| 7 | i18n key-existence lint | maintainability | low | **done** — immediately caught a real bug: `lists.add` didn't exist, button rendered the raw key; fixed as `board.addCol` in all 26 locales |
 
 Items 1–4, 6 and 7 are all achievable without product decisions. Item 5 is the
 biggest single improvement to the shipped product but is translation work, not

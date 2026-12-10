@@ -167,6 +167,7 @@ export default {
   'board.editCols': 'Kolommen bewerken',
   'board.doneCols': 'Klaar',
   'board.newCol': 'Nieuwe kolom…',
+  'board.addCol': 'Toevoegen',
   'board.delConfirm': '"{name}" verwijderen? De taken gaan naar de eerste kolom.',
   'board.emptyCol': 'Niets hier',
   'board.moveTo': 'Verplaats naar',

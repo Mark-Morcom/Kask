@@ -167,6 +167,7 @@ export default {
   'board.editCols': '编辑列',
   'board.doneCols': '完成',
   'board.newCol': '新建列…',
+  'board.addCol': '添加',
   'board.delConfirm': '删除 "{name}"？其中任务会移到第一列。',
   'board.emptyCol': '这里什么也没有',
   'board.moveTo': '移动到',

@@ -167,6 +167,7 @@ export default {
   'board.editCols': 'Upraviť stĺpce',
   'board.doneCols': 'Hotovo',
   'board.newCol': 'Nový stĺpec…',
+  'board.addCol': 'Pridať',
   'board.delConfirm': 'Zmazať "{name}"? Jej úlohy sa presunú do prvého stĺpca.',
   'board.emptyCol': 'Nič tu nie je',
   'board.moveTo': 'Presunúť do',

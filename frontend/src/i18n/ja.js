@@ -167,6 +167,7 @@ export default {
   'board.editCols': '列を編集',
   'board.doneCols': '完了',
   'board.newCol': '新しい列…',
+  'board.addCol': '追加',
   'board.delConfirm': '"{name}" を削除しますか？そのタスクは最初の列へ移動します。',
   'board.emptyCol': 'ここには何もありません',
   'board.moveTo': '移動先',

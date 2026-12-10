@@ -167,6 +167,7 @@ export default {
   'board.editCols': 'Редактирай колоните',
   'board.doneCols': 'Готово',
   'board.newCol': 'Нова колона…',
+  'board.addCol': 'Добавяне',
   'board.delConfirm': 'Изтриване на "{name}"? Задачите ѝ отиват в първата колона.',
   'board.emptyCol': 'Нищо тук',
   'board.moveTo': 'Премести в',

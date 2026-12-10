@@ -167,6 +167,7 @@ export default {
   'board.editCols': 'Muokkaa sarakkeita',
   'board.doneCols': 'Valmis',
   'board.newCol': 'Uusi sarake…',
+  'board.addCol': 'Lisää',
   'board.delConfirm': 'Poistetaanko "{name}"? Sen tehtävät siirtyvät ensimmäiseen sarakkeeseen.',
   'board.emptyCol': 'Ei mitään täällä',
   'board.moveTo': 'Siirrä kohteeseen',

@@ -253,6 +253,7 @@ export default {
   'board.editCols': 'Edit columns',
   'board.doneCols': 'Done',
   'board.newCol': 'New column…',
+  'board.addCol': 'Add',
   'board.delConfirm': 'Delete "{name}"? Its tasks move to the first column.',
   'board.emptyCol': 'Nothing here',
   'board.moveTo': 'Move to',

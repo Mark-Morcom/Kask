@@ -179,6 +179,7 @@ export default {
   'board.editCols': 'Wysig kolomme',
   'board.doneCols': 'Klaar',
   'board.newCol': 'Nuwe kolom…',
+  'board.addCol': 'Voeg by',
   'board.delConfirm': 'Skrap "{name}"? Die take skuif na die eerste kolom.',
   'board.emptyCol': 'Niks hier nie',
   'board.moveTo': 'Skuif na',

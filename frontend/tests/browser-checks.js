@@ -1,4 +1,25 @@
-const pause = () => new Promise(resolve => setTimeout(resolve, 20))
+// Hidden windows clamp setTimeout to 1s+ (up to a minute under intensive
+// throttling), which stalls the suite for minutes at a time. postMessage
+// pulses are not throttled, so delays race a real timer against a pulse loop:
+// visible tabs use the timer without spinning, hidden tabs still progress.
+// Deadlines always come from Date.now — only the wakeups change.
+const pulseCallbacks = new Set()
+window.addEventListener('message', (event) => {
+  if (event.data !== '__tcPulse') return
+  const callbacks = [...pulseCallbacks]
+  pulseCallbacks.clear()
+  for (const cb of callbacks) cb()
+})
+function wakeSoon(cb) {
+  pulseCallbacks.add(cb)
+  window.postMessage('__tcPulse', '*')
+}
+const pause = () => new Promise(resolve => {
+  const deadline = Date.now() + 20
+  const poll = () => { if (Date.now() >= deadline) resolve(); else wakeSoon(poll) }
+  setTimeout(resolve, 25)
+  wakeSoon(poll)
+})
 function savedEditor() {
   const state = JSON.parse(foundationMock.record.payload)
   return state.editors?.find(editor => editor.id === state.activeId) ?? state.editor
@@ -63,6 +84,7 @@ function openEnvironments() {
 export async function runChecks() {
   const results = []
   async function check(name, run) {
+    window.__checkProgress = name
     try { await run(); results.push({ name, passed: true }) }
     catch (error) { results.push({ name, passed: false, error: error.message }); throw error }
   }

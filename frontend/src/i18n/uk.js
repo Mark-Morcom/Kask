@@ -167,6 +167,7 @@ export default {
   'board.editCols': 'Редагувати стовпці',
   'board.doneCols': 'Готово',
   'board.newCol': 'Новий стовпець…',
+  'board.addCol': 'Додати',
   'board.delConfirm': 'Видалити "{name}"? Її завдання перейдуть у перший стовпець.',
   'board.emptyCol': 'Тут нічого немає',
   'board.moveTo': 'Перемістити в',

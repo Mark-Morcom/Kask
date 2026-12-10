@@ -167,6 +167,7 @@ export default {
   'board.editCols': 'تحرير الأعمدة',
   'board.doneCols': 'تم',
   'board.newCol': 'عمود جديد…',
+  'board.addCol': 'إضافة',
   'board.delConfirm': 'حذف "{name}"؟ ستنتقل مهامها إلى العمود الأول.',
   'board.emptyCol': 'لا شيء هنا',
   'board.moveTo': 'نقل إلى',
