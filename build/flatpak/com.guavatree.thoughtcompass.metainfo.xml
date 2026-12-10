@@ -14,6 +14,21 @@
   </description>
   <launchable type="desktop-id">com.guavatree.thoughtcompass.desktop</launchable>
   <releases>
+    <release version="0.21.4" date="2026-12-10">
+      <description><p>In-app confirmations replace all native system dialogs: destructive choices (layout recovery, draft resets, environment deletion, board columns) now use a calm styled dialog with keyboard support — Escape or Cancel safely focused by default.</p></description>
+    </release>
+    <release version="0.21.3" date="2026-12-10">
+      <description><p>Complete translation coverage: every one of the 25 non-English languages now covers the full interface — workspaces, scopes, Guided and the assistant no longer fall back to English. A regression guard keeps coverage complete going forward.</p></description>
+    </release>
+    <release version="0.21.2" date="2026-12-10">
+      <description><p>Polish: redundant session writes are skipped, the board's add-column button label fixed in all languages, and the verification harness made immune to background-tab throttling.</p></description>
+    </release>
+    <release version="0.21.1" date="2026-12-10">
+      <description><p>Polish: Guided no longer discards unsaved detail edits when navigating, Escape-key backing-out in Guided, and a translation coverage regression test.</p></description>
+    </release>
+    <release version="0.21.0" date="2026-12-10">
+      <description><p>Guided experience: a calm dashboard that surfaces what matters — a deterministic, non-judgmental assistant, today and upcoming cards, projects, and a customisable component layout — alongside the full Studio experience.</p></description>
+    </release>
     <release version="0.20.0" date="2026-12-09">
       <description><p>Experience architecture foundation: a central feature registry, per-experience session persistence (schema v10), and the existing interface extracted as the independently selectable Studio experience. No visible change — Focus and Guided arrive in later milestones.</p></description>
     </release>
