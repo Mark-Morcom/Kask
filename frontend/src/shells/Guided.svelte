@@ -464,7 +464,7 @@
 <style>
   .load-error { padding: 8px 12px; color: var(--danger); background: var(--danger-bg); font-size: 12px; display: flex; align-items: center; gap: 10px; }
   .load-error button { border: 1px solid var(--line); background: var(--card); border-radius: 5px; color: var(--ink); cursor: pointer; padding: 4px 10px; font-size: 12px; }
-  .guided { display: flex; flex-direction: column; height: 100vh; background: var(--bg); }
+  .guided { display: flex; flex-direction: column; height: 100vh; background: var(--card); }
   .gheader {
     display: flex; align-items: center; gap: 12px; padding: 8px 16px;
     border-bottom: 1px solid var(--line); background: var(--card); flex-shrink: 0;
@@ -473,8 +473,8 @@
   .grow { flex: 1; }
   .back { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 13.5px; padding: 4px; }
   .gmain { flex: 1; overflow: auto; padding: 18px 22px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; max-width: 1100px; }
-  .card { border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; background: var(--card); min-width: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; max-width: 1100px; }
+  .card { border: 1px solid var(--line); border-radius: var(--radius-card); padding: 14px 18px; background: var(--card); min-width: 0; box-shadow: var(--shadow-card); }
   h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--mute); margin: 0 0 6px; }
   .task-row, .row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
   .task-link { flex: 1; text-align: left; border: 0; background: none; cursor: pointer; font-size: 14px; color: var(--ink); padding: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -493,20 +493,20 @@
   .err { color: var(--danger); font-size: 12.5px; }
   .ok { color: var(--ok-line); font-size: 12.5px; margin: 4px 0 0; }
   .capture-row { display: flex; gap: 8px; }
-  .capture-in { flex: 1; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; outline: none; background: var(--bg); color: var(--ink); }
+  .capture-in { flex: 1; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; outline: none; background: var(--card); color: var(--ink); }
   .capture-in:focus { border-color: var(--accent); }
   .editor { border: 1px dashed var(--line); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; max-width: 560px; }
   .ed-lead { font-size: 12px; color: var(--mute); margin: 0 0 6px; }
   .ed-row { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
   .ed-name { flex: 1; font-size: 13px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
   .strip { display: flex; gap: 6px; flex-wrap: wrap; }
-  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 12.5px; color: var(--mute); background: var(--bg); }
+  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 12.5px; color: var(--mute); background: var(--card); }
   .chip b { color: var(--accent); margin-left: 4px; }
   .chip.today { border-color: var(--accent); color: var(--ink); }
   .cap { display: flex; align-items: center; gap: 10px; }
   .cap-label { font-size: 12.5px; color: var(--mute); }
   .cap-btns { display: flex; gap: 6px; }
-  .cap-btn { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 4px 14px; font-size: 12.5px; cursor: pointer; color: var(--mute); }
+  .cap-btn { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 4px 14px; font-size: 12.5px; cursor: pointer; color: var(--mute); }
   .cap-btn.sel { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
   .undo-toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); padding: 8px 14px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
   .undo-btn { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 13px; }

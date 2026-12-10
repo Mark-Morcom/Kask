@@ -360,7 +360,7 @@
   }
   .ghost:hover { border-color: var(--accent); background: var(--accent-soft); }
   .mini { border: 0; background: none; color: var(--mute); cursor: pointer; font-size: 13px; }
-  .mini:hover { color: var(--danger); }
+  .mini:hover { color: var(--accent); }
   .mini:disabled { opacity: .3; cursor: default; }
   .due { font-size: 11.5px; color: var(--mute); }
   .cap { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
@@ -374,7 +374,7 @@
   .cap-btn.sel { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
   .prompt {
     display: flex; align-items: center; gap: 10px; margin: 6px 0 14px;
-    padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-card);
     background: var(--card); font-size: 13.5px;
   }
   .prompt span { flex: 1; }

@@ -47,7 +47,7 @@
   .confirm-dialog {
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--radius-card);
     box-shadow: 0 8px 32px rgb(0 0 0 / .22);
     padding: 18px 20px 14px;
     width: min(420px, calc(100vw - 48px));

@@ -14,6 +14,9 @@
   </description>
   <launchable type="desktop-id">com.guavatree.thoughtcompass.desktop</launchable>
   <releases>
+    <release version="0.21.9" date="2026-12-10">
+      <description><p>First visual refinement pass: fixed invisible input and chip surfaces in Guided (undefined style variable), muted-text contrast raised to accessibility standard in both themes, calmer reading line-height, unified card radius with a subtle surface shadow, and slightly more breathing room in the Guided dashboard.</p></description>
+    </release>
     <release version="0.21.8" date="2026-12-10">
       <description><p>Per-feature strengthening completes: Focus Mode clock, init and exit paths are failure-proofed (exiting can never trap you), backup creation reports errors and is fully translated, Calendar and Gantt verified guarded, environment controls verified consistent.</p></description>
     </release>
