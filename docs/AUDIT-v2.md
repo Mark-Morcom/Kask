@@ -31,6 +31,24 @@ Verification baseline at time of audit:
 
 ---
 
+## Consistency pass additions (0.21.5)
+
+Fixed: Guided feature frames dropped all component state on remount —
+unfinished board-column edits, calendar position, expanded rows. Frame state
+is now keyed (`kind:listID:parentID`), persisted in the experience payload
+under a bounded validated `frames` object, and pruned to the open stack.
+Fixed: a failed `Home()` load left Guided permanently busy; it now degrades
+to a retryable banner like Studio's session error. Fixed: the last hardcoded
+English strings (capacity radiogroup labels, breakdown placeholder).
+
+Known remaining gaps, deferred to per-feature passes:
+- Guided frames don't use EditorHost, so nested scroll positions aren't
+  captured there (Studio preserves them per-tab).
+- DetailPanel drafts in Guided aren't persisted — Studio keeps them in the
+  workspace session; Guided has no equivalent yet.
+- `Assistant()` recomputes `Home()` (~11 queries) while shells also fetch
+  Home — a combined endpoint would halve Guided refresh cost.
+
 ## Findings, prioritised
 
 ### P1 — user-visible
