@@ -344,4 +344,7 @@ export default {
   "assist.collapse": "Ascunde asistentul",
   "assist.expand": "Arată asistentul",
   "assist.unavailable": "Asistentul este indisponibil acum — restul funcționează în continuare.",
+  "confirm.title": "Confirmă",
+  "confirm.confirm": "Confirmă",
+  "confirm.cancel": 'Anulează',
 }

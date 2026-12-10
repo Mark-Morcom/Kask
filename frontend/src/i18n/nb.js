@@ -344,4 +344,7 @@ export default {
   "assist.collapse": "Skjul assistent",
   "assist.expand": "Vis assistent",
   "assist.unavailable": "Assistenten er utilgjengelig akkurat nå — alt annet fungerer fortsatt.",
+  "confirm.title": "Bekreft",
+  "confirm.confirm": "Bekreft",
+  "confirm.cancel": 'Avbryt',
 }

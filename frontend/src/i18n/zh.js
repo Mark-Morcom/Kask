@@ -344,4 +344,7 @@ export default {
   "assist.collapse": "隐藏助手",
   "assist.expand": "显示助手",
   "assist.unavailable": "助手暂时不可用——其他一切仍可正常使用。",
+  "confirm.title": "请确认",
+  "confirm.confirm": "确认",
+  "confirm.cancel": '取消',
 }

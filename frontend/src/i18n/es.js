@@ -357,4 +357,7 @@ export default {
   "assist.collapse": "Ocultar asistente",
   "assist.expand": "Mostrar asistente",
   "assist.unavailable": "El asistente no está disponible ahora mismo — todo lo demás sigue funcionando.",
+  "confirm.title": "Confirma",
+  "confirm.confirm": "Confirmar",
+  "confirm.cancel": 'Cancelar',
 }

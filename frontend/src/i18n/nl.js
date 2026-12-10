@@ -344,4 +344,7 @@ export default {
   "assist.collapse": "Assistent verbergen",
   "assist.expand": "Assistent tonen",
   "assist.unavailable": "De assistent is nu niet beschikbaar — alles werkt verder gewoon.",
+  "confirm.title": "Bevestig dit",
+  "confirm.confirm": "Bevestigen",
+  "confirm.cancel": 'Annuleren',
 }

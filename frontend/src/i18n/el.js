@@ -344,4 +344,7 @@ export default {
   "assist.collapse": "Απόκρυψη βοηθού",
   "assist.expand": "Εμφάνιση βοηθού",
   "assist.unavailable": "Ο βοηθός δεν είναι διαθέσιμος αυτή τη στιγμή — όλα τα υπόλοιπα εξακολουθούν να λειτουργούν.",
+  "confirm.title": "Επιβεβαίωση",
+  "confirm.confirm": "Επιβεβαίωση",
+  "confirm.cancel": 'Άκυρο',
 }

@@ -344,4 +344,7 @@ export default {
   "assist.collapse": "إخفاء المساعد",
   "assist.expand": "إظهار المساعد",
   "assist.unavailable": "المساعد غير متاح الآن — كل شيء آخر لا يزال يعمل.",
+  "confirm.title": "يرجى التأكيد",
+  "confirm.confirm": "تأكيد",
+  "confirm.cancel": 'إلغاء',
 }

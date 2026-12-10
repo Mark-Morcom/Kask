@@ -357,4 +357,7 @@ export default {
   "assist.collapse": "Versteek assistent",
   "assist.expand": "Toon assistent",
   "assist.unavailable": "Assistent is tans onbeskikbaar — alles anders werk steeds.",
+  "confirm.title": "Bevestig asseblief",
+  "confirm.confirm": "Bevestig",
+  "confirm.cancel": 'Kanselleer',
 }

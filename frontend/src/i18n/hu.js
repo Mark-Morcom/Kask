@@ -344,4 +344,7 @@ export default {
   "assist.collapse": "Asszisztens elrejtése",
   "assist.expand": "Asszisztens megjelenítése",
   "assist.unavailable": "Az asszisztens jelenleg nem érhető el — minden más továbbra is működik.",
+  "confirm.title": "Megerősítés",
+  "confirm.confirm": "Megerősítés",
+  "confirm.cancel": 'Mégse',
 }

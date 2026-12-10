@@ -1,6 +1,7 @@
 <script>
   import { tick } from 'svelte'
   import { t as tr } from '../i18n/index.svelte.js'
+  import { askConfirm } from './confirm.svelte.js'
 
   let { environments, activeId, disabled = false, onSwitch, onCreate, onSaveAs, onRefresh, onRename, onDelete, onHistory, onRecover, onScope, onSaveScope, onAllLists, onTaskName } = $props()
   let open = $state(false)
@@ -95,7 +96,7 @@
               <button type="button" disabled={busy || disabled || env.id === 'everything' || !(names[env.id]?.trim()) || names[env.id] === env.name}
                 onclick={() => run(async () => { await onRename(env, names[env.id]); delete names[env.id] })}>{tr('env.rename')}</button>
               <button type="button" data-environment-delete={env.id} disabled={busy || disabled || env.id === 'everything' || env.id === activeId}
-                onclick={() => { if (window.confirm(tr('env.deleteConfirm', { name: env.name }))) run(async () => { await onDelete(env); delete names[env.id]; if (historyId === env.id) { historyId = null; history = [] } }) }}>{tr('env.delete')}</button>
+                onclick={async () => { if (await askConfirm(tr('env.deleteConfirm', { name: env.name }))) run(async () => { await onDelete(env); delete names[env.id]; if (historyId === env.id) { historyId = null; history = [] } }) }}>{tr('env.delete')}</button>
               <button type="button" data-environment-history={env.id} disabled={busy || disabled}
                 onclick={() => run(async () => { history = await onHistory(env.id); historyId = env.id })}>{tr('env.history')}</button>
               <button type="button" data-environment-scope={env.id} disabled={busy || disabled}
@@ -151,7 +152,7 @@
           {#each history as snapshot (snapshot.revision)}
             <div class="row"><span>{tr('env.revision', { revision: snapshot.revision })} — {new Date(snapshot.updatedAt * 1000).toLocaleString()}</span>
               <button type="button" data-environment-recover={snapshot.revision} disabled={busy || disabled}
-                onclick={() => { if (window.confirm(tr('env.recoverConfirm'))) run(async () => { await onRecover(historyId, snapshot); history = await onHistory(historyId) }) }}>{tr('env.recover')}</button>
+                onclick={async () => { if (await askConfirm(tr('env.recoverConfirm'))) run(async () => { await onRecover(historyId, snapshot); history = await onHistory(historyId) }) }}>{tr('env.recover')}</button>
             </div>
           {/each}
         </section>

@@ -344,4 +344,7 @@ export default {
   "assist.collapse": "Dölj assistent",
   "assist.expand": "Visa assistent",
   "assist.unavailable": "Assistenten är otillgänglig just nu — allt annat fungerar fortfarande.",
+  "confirm.title": "Bekräfta",
+  "confirm.confirm": "Bekräfta",
+  "confirm.cancel": 'Avbryt',
 }

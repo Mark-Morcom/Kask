@@ -15,7 +15,7 @@ const server = await createServer({
     transformIndexHtml() {
       return [{ tag: 'script', attrs: { type: 'module' }, children: `
         import { runChecks } from '/tests/browser-checks.js'
-        window.confirm = () => true
+        window.__confirmHook = () => true
         // Make it unmistakable that this is the automated check runner, not the app.
         const notice = document.createElement('div')
         notice.textContent = 'TEST HARNESS — automated checks are driving this interface. Use the installed ThoughtCompass app instead.'

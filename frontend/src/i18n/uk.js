@@ -344,4 +344,7 @@ export default {
   "assist.collapse": "Сховати асистента",
   "assist.expand": "Показати асистента",
   "assist.unavailable": "Асистент наразі недоступний — все інше працює.",
+  "confirm.title": "Підтвердіть",
+  "confirm.confirm": "Підтвердити",
+  "confirm.cancel": 'Скасувати',
 }

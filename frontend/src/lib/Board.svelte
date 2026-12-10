@@ -2,6 +2,7 @@
   import { untrack } from 'svelte'
   import { TaskService } from './api.js'
   import { t as tr } from '../i18n/index.svelte.js'
+  import { askConfirm } from './confirm.svelte.js'
   import { focus } from './focus.js'
 
   let {
@@ -156,7 +157,7 @@
     await load()
   }
   async function delCol(m) {
-    if (!confirm(tr('board.delConfirm', { name: m.name }))) return
+    if (!await askConfirm(tr('board.delConfirm', { name: m.name }))) return
     await TaskService.DeleteMilestone(m.id)
     await load()
     onChanged?.()

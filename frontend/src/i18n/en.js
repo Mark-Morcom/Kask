@@ -376,4 +376,7 @@ export default {
   'assist.collapse': 'Hide assistant',
   'assist.expand': 'Show assistant',
   'assist.unavailable': 'Assistant is unavailable right now — everything else still works.',
+  "confirm.title": "Please confirm",
+  "confirm.confirm": "Confirm",
+  "confirm.cancel": 'Cancel',
 }

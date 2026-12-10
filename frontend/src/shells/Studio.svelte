@@ -11,6 +11,7 @@
   import TabStrip from '../lib/TabStrip.svelte'
   import EnvironmentControls from '../lib/EnvironmentControls.svelte'
   import { awaitServiceIdle } from '../lib/service-lifecycle.js'
+  import { askConfirm } from '../lib/confirm.svelte.js'
   import { onMount, tick } from 'svelte'
   import { t as tr, setLocale, locales } from '../i18n/index.svelte.js'
   import { focus } from '../lib/focus.js'
@@ -316,7 +317,7 @@
   }
   async function closeTab(id) {
     if (!sessionReady || environmentBusy) return
-    if (closedEditors.length >= 10 && hasEditorDraft(closedEditors[9].context) && !window.confirm(tr('tabs.evictDraft'))) return
+    if (closedEditors.length >= 10 && hasEditorDraft(closedEditors[9].context) && !await askConfirm(tr('tabs.evictDraft'))) return
     const closingActive = id === activeId
     if (closingActive && !await prepareNavigation()) return
     const next = closeEditor(editors, activeId, closedEditors, id)
@@ -621,7 +622,7 @@
     try {
       await drainSessionWrites()
       const record = await TaskService.EnvironmentSession(environmentId)
-      if ((sessionLoadFailed || record.revision !== sessionRevision) && !window.confirm(tr('tabs.replaceSession'))) return
+      if ((sessionLoadFailed || record.revision !== sessionRevision) && !await askConfirm(tr('tabs.replaceSession'))) return
       sessionRevision = record.revision
       lastWrittenPayload = ''
       sessionLoadFailed = false
@@ -632,7 +633,7 @@
   }
 
   async function resetShell() {
-    if ([...editors, ...closedEditors].some(editor => hasEditorDraft(editor.context)) && !window.confirm(tr('tabs.resetDrafts'))) return
+    if ([...editors, ...closedEditors].some(editor => hasEditorDraft(editor.context)) && !await askConfirm(tr('tabs.resetDrafts'))) return
     try {
       await drainSessionWrites()
       const record = await TaskService.EnvironmentSession(environmentId)

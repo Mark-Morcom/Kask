@@ -344,4 +344,7 @@ export default {
   "assist.collapse": "Piilota avustaja",
   "assist.expand": "Näytä avustaja",
   "assist.unavailable": "Avustaja ei ole käytettävissä juuri nyt — kaikki muu toimii edelleen.",
+  "confirm.title": "Vahvista",
+  "confirm.confirm": "Vahvista",
+  "confirm.cancel": 'Peruuta',
 }

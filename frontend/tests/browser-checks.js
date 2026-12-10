@@ -446,12 +446,8 @@ export async function runChecks() {
       await waitFor(() => document.querySelector('[data-environment-history="everything"]'))
       click('[data-environment-history="everything"]')
       await waitFor(() => document.querySelector('[data-environment-recover="' + previous.revision + '"]'))
-      const originalConfirm = window.confirm
-      try {
-        window.confirm = () => true
-        click('[data-environment-recover="' + previous.revision + '"]')
-        await waitFor(() => foundationMock.environmentRecord('everything').payload === previous.payload && !document.querySelector('.app').inert)
-      } finally { window.confirm = originalConfirm }
+      click('[data-environment-recover="' + previous.revision + '"]')
+      await waitFor(() => foundationMock.environmentRecord('everything').payload === previous.payload && !document.querySelector('.app').inert)
       await pause()
       await chooseEnvironment('everything')
       assert(document.querySelector('.capture-in').value === 'Retry environment draft', 'Source recovery restored the wrong working state')
@@ -475,12 +471,8 @@ export async function runChecks() {
       assert(snapshot, 'No previous valid layout retained')
       click('[data-environment-history="' + personal.id + '"]')
       await waitFor(() => document.querySelector('[data-environment-recover="' + snapshot.revision + '"]'))
-      const originalConfirm = window.confirm
-      try {
-        window.confirm = () => true
-        click('[data-environment-recover="' + snapshot.revision + '"]')
-        await waitFor(() => foundationMock.environmentRecord(personal.id).payload === snapshot.payload && !document.querySelector('.app').inert)
-      } finally { window.confirm = originalConfirm }
+      click('[data-environment-recover="' + snapshot.revision + '"]')
+      await waitFor(() => foundationMock.environmentRecord(personal.id).payload === snapshot.payload && !document.querySelector('.app').inert)
       await pause()
       await chooseEnvironment(personal.id)
       assert(document.querySelector('.tab[aria-selected="true"]').id === 'tab-' + JSON.parse(snapshot.payload).activeId, 'Recovery did not restore the selected instance')
@@ -493,12 +485,8 @@ export async function runChecks() {
       openEnvironments()
       const protectedDelete = await waitFor(() => document.querySelector('[data-environment-delete="everything"]'))
       assert(protectedDelete.disabled, 'Everything deletion is offered')
-      const originalConfirm = window.confirm
-      try {
-        window.confirm = () => true
-        click('[data-environment-delete="' + personal.id + '"]')
-        await waitFor(() => !foundationMock.environments.some(env => env.id === personal.id))
-      } finally { window.confirm = originalConfirm }
+      click('[data-environment-delete="' + personal.id + '"]')
+      await waitFor(() => !foundationMock.environments.some(env => env.id === personal.id))
       assert(foundationMock.tasks.length === taskCount, 'Deleting an environment deleted tasks')
       assert(document.querySelector('.capture-in').value === 'Retry environment draft', 'Deletion changed the active environment')
       click('[data-environment-manage]')
@@ -601,9 +589,7 @@ export async function runChecks() {
       async function unblockSession() {
         for (let i = 0; i < 40 && !document.querySelector('.session-error'); i++) await pause()
         if (!document.querySelector('.session-error')) return
-        const oc = window.confirm; window.confirm = () => true
         document.querySelector('[data-retry-session]')?.click()
-        window.confirm = oc
         await waitFor(() => !document.querySelector('.session-error'))
       }
       await unblockSession()
@@ -788,6 +774,46 @@ export async function runChecks() {
         const upcomingCard = [...doc.querySelectorAll('.guided .card h2')].find(h => h.textContent.includes('Coming up'))
         assert(!upcomingCard, 'Hidden component reappeared after experience switch')
       } finally { frame.remove() }
+    })
+    await check('In-app confirmation dialog supports escape, cancel and confirm paths', async () => {
+      const hook = window.__confirmHook
+      delete window.__confirmHook
+      try {
+        openEnvironments()
+        await typeInput('[data-environment-name]', 'Probe layout')
+        click('[data-environment-save-as]')
+        const probe = await waitFor(() => foundationMock.environments.find(env => env.name === 'Probe layout'))
+        await waitFor(() => foundationMock.activeEnvironment === probe.id && !document.querySelector('.app').inert)
+        await chooseEnvironment('everything')
+        openEnvironments()
+        const delSelector = '[data-environment-delete="' + probe.id + '"]'
+        await waitFor(() => document.querySelector(delSelector) && !document.querySelector(delSelector).disabled)
+
+        // Escape cancels: environment survives, dialog closes.
+        click(delSelector)
+        let dialog = await waitFor(() => document.querySelector('.confirm-dialog'))
+        assert(dialog.textContent.includes('Probe layout'), 'Dialog omits the destructive target name')
+        dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+        await waitFor(() => !document.querySelector('.confirm-dialog'))
+        assert(foundationMock.environments.some(env => env.id === probe.id), 'Escape deleted the environment')
+
+        // Cancel button: same outcome, and cancel holds initial focus.
+        click(delSelector)
+        dialog = await waitFor(() => document.querySelector('.confirm-dialog'))
+        assert(dialog.contains(document.activeElement) && document.activeElement.textContent === 'Cancel', 'Cancel does not hold initial focus')
+        ;[...dialog.querySelectorAll('button')].find(b => b.textContent === 'Cancel').click()
+        await waitFor(() => !document.querySelector('.confirm-dialog'))
+        assert(foundationMock.environments.some(env => env.id === probe.id), 'Cancel deleted the environment')
+
+        // Confirm: deletion proceeds, dialog closes.
+        click(delSelector)
+        dialog = await waitFor(() => document.querySelector('.confirm-dialog'))
+        dialog.querySelector('.confirm-go').click()
+        await waitFor(() => !foundationMock.environments.some(env => env.id === probe.id))
+        assert(!document.querySelector('.confirm-dialog'), 'Dialog stayed open after confirm')
+        if (document.querySelector('#environment-manager')) click('[data-environment-manage]')
+        await pause()
+      } finally { window.__confirmHook = hook }
     })
   } catch (error) {
     console.error(error)

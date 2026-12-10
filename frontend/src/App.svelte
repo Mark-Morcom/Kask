@@ -9,6 +9,7 @@
   import { t as tr } from './i18n/index.svelte.js'
   import Studio from './shells/Studio.svelte'
   import Guided from './shells/Guided.svelte'
+  import ConfirmDialog from './lib/ConfirmDialog.svelte'
 
   const SHELLS = { studio: Studio, guided: Guided, focus: Studio } // focus → Studio until 0.22
   let experience = $state(null)
@@ -107,6 +108,7 @@
 {#if expError}
   <div class="exp-error" role="status">{expError}</div>
 {/if}
+<ConfirmDialog />
 
 <style>
   .exp-error {

@@ -344,4 +344,7 @@ export default {
   "assist.collapse": "Asistanı gizle",
   "assist.expand": "Asistanı göster",
   "assist.unavailable": "Asistan şu anda kullanılamıyor — geri kalan her şey çalışmaya devam ediyor.",
+  "confirm.title": "Onayla",
+  "confirm.confirm": "Onayla",
+  "confirm.cancel": 'Vazgeç',
 }

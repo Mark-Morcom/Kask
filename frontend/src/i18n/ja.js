@@ -344,4 +344,7 @@ export default {
   "assist.collapse": "アシスタントを隠す",
   "assist.expand": "アシスタントを表示",
   "assist.unavailable": "アシスタントは現在利用できません——その他はすべて動作しています。",
+  "confirm.title": "確認してください",
+  "confirm.confirm": "確認",
+  "confirm.cancel": 'キャンセル',
 }

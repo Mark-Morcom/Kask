@@ -344,4 +344,7 @@ export default {
   "assist.collapse": "Скрий асистента",
   "assist.expand": "Покажи асистента",
   "assist.unavailable": "Асистентът е недостъпен в момента — всичко останало продължава да работи.",
+  "confirm.title": "Потвърдете",
+  "confirm.confirm": "Потвърди",
+  "confirm.cancel": 'Отказ',
 }
