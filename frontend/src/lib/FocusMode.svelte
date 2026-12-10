@@ -20,13 +20,18 @@
   $effect(() => () => clearInterval(tickTimer))
 
   async function startClock(id) {
-    const s = await TaskService.Settings()
+    // Best-effort: the clock is a gentle indicator, so a settings failure
+    // must never break the focus flow — just start counting from now.
+    let started = 0
     const key = `focus_started_${id}`
-    let started = parseInt(s[key] || '0') || 0
-    if (!started) {
-      started = Math.floor(Date.now() / 1000)
-      await TaskService.SetSetting(key, String(started))
-    }
+    try {
+      const s = await TaskService.Settings()
+      started = parseInt(s[key] || '0') || 0
+      if (!started) {
+        started = Math.floor(Date.now() / 1000)
+        await TaskService.SetSetting(key, String(started))
+      }
+    } catch { started = started || Math.floor(Date.now() / 1000) }
     clearInterval(tickTimer)
     const update = () => focusedSecs = Math.max(0, Math.floor(Date.now() / 1000) - started)
     update()
@@ -42,7 +47,9 @@
   }
 
   async function init() {
-    const h = await TaskService.Home()
+    let h
+    try { h = await TaskService.Home() }
+    catch (e) { err = String(e?.message ?? e); return }
     // Suggested sequence: focus picks, then due today, then overdue — no forced order.
     const seen = new Set()
     queue = [...h.focusTasks, ...h.dueToday, ...h.overdue]
@@ -96,7 +103,9 @@
   }
 
   async function exit() {
-    await TaskService.SetFocusTaskID(0)
+    // Exiting is a navigation decision — never trap the user in focus mode
+    // because the bookkeeping write failed.
+    try { await TaskService.SetFocusTaskID(0) } catch { /* recorded next time */ }
     onExit?.()
   }
 </script>

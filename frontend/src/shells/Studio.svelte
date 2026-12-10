@@ -377,8 +377,10 @@
 
   async function backup() {
     msg = ''
-    const path = await BackupService.CreateBackup()
-    msg = path ? `Backup written to ${path}` : ''
+    try {
+      const path = await BackupService.CreateBackup()
+      if (path) msg = tr('settings.backupDone', { path })
+    } catch (e) { msg = String(e?.message ?? e) }
   }
   async function restore() {
     msg = ''
