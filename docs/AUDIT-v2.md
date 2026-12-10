@@ -47,8 +47,10 @@ Known remaining gaps, deferred to per-feature passes:
 - `Assistant()` recomputes `Home()` (~11 queries) while shells also fetch
   Home — a combined endpoint would halve Guided refresh cost.
 - Home (Studio landing) has no error-display pattern: postpone/unfocus/
-  capacity/complete failures are silent. Needs a small consistent error
-  affordance — natural fit for the Phase 2 visual pass.
+  capacity/complete failures are silent. The same silent `catch { return }`
+  on CompleteTask exists in FocusMode's subtask rows and Guided's task rows
+  (a blocked completion looks exactly like a no-op). Needs a small
+  consistent error affordance — natural fit for the Phase 2 visual pass.
 
 ## Findings, prioritised
 
