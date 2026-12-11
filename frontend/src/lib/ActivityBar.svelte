@@ -27,7 +27,7 @@
 
 <style>
   .activity-bar { width: 54px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 3px; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; }
-  button { width: 44px; min-height: 44px; flex-shrink: 0; border: 0; border-radius: 5px; background: transparent; color: var(--mute); cursor: pointer; }
+  button { width: 44px; min-height: 44px; flex-shrink: 0; display: grid; place-items: center; border: 0; border-radius: 5px; background: transparent; color: var(--mute); cursor: pointer; }
   button:hover { background: var(--hover); color: var(--ink); }
   button.active { color: var(--accent); background: var(--accent-soft); box-shadow: inset 3px 0 var(--accent); }
   svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
