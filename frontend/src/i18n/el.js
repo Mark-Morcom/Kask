@@ -259,6 +259,7 @@ export default {
   'ev.addEvent': 'Συμβάν',
   'ev.allDay': 'Ολοήμερο',
   'home.eventsToday': 'Σημερινά συμβάντα',
+  'home.committed': '{t} δεσμευμένα',
   'assist.events': '{n} συμβάντα σήμερα — περίπου {t} δεσμευμένα',
   'assist.events.one': 'Ένα συμβάν σήμερα — περίπου {t} δεσμευμένα',
   'focus.evNow': '{title} τώρα',

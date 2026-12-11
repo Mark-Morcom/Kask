@@ -259,6 +259,7 @@ export default {
   'ev.addEvent': 'Eveniment',
   'ev.allDay': 'Toată ziua',
   'home.eventsToday': 'Evenimentele de azi',
+  'home.committed': '{t} ocupate',
   'assist.events': '{n} evenimente azi — circa {t} ocupate',
   'assist.events.one': 'Un eveniment azi — circa {t} ocupate',
   'focus.evNow': '{title} acum',

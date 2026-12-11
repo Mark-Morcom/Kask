@@ -209,8 +209,10 @@
             <input class="col-name" value={columnDrafts[m.id] ?? m.name}
               oninput={(e) => columnDrafts[m.id] = e.target.value} onchange={(e) => renameCol(m, e.target.value)} />
             <span class="col-tools">
-              <input type="checkbox" class="rec-check" title={tr('board.recordTime')} aria-label={tr('board.recordTime')}
-                checked={m.isRecorded} onchange={() => toggleRecorded(m)} />
+              {#if !m.isDone}
+                <input type="checkbox" class="rec-check" title={tr('board.recordTime')} aria-label={tr('board.recordTime')}
+                  checked={m.isRecorded} onchange={() => toggleRecorded(m)} />
+              {/if}
               <button class="tool" onclick={() => swap(i, i - 1)} disabled={i === 0}>←</button>
               <button class="tool" onclick={() => swap(i, i + 1)} disabled={i === columns.length - 1}>→</button>
               {#if columns.length > 1}

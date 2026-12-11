@@ -92,3 +92,25 @@ func TestBusyMinutes(t *testing.T) {
 		t.Fatalf("other day busy = %d, want 0", got)
 	}
 }
+
+func TestEventValidation(t *testing.T) {
+	svc, cleanup := newSvc(t)
+	defer cleanup()
+	day := "2026-01-15"
+	// end before start
+	if _, err := svc.CreateEvent("x", day, nil, pint(900), pint(840), "", nil, ""); err == nil {
+		t.Fatal("inverted time accepted")
+	}
+	// endDay before day
+	if _, err := svc.CreateEvent("x", day, pstr("2026-01-10"), nil, nil, "", nil, ""); err == nil {
+		t.Fatal("inverted span accepted")
+	}
+	// until before day
+	if _, err := svc.CreateEvent("x", day, nil, nil, nil, "daily", pstr("2026-01-10"), ""); err == nil {
+		t.Fatal("inverted until accepted")
+	}
+	// valid event passes
+	if _, err := svc.CreateEvent("x", day, nil, pint(840), pint(900), "", nil, ""); err != nil {
+		t.Fatalf("valid event rejected: %v", err)
+	}
+}

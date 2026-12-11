@@ -259,6 +259,7 @@ export default {
   'ev.addEvent': '予定',
   'ev.allDay': '終日',
   'home.eventsToday': '今日の予定',
+  'home.committed': '{t}確保済み',
   'assist.events': '今日の予定が{n}件 — 約{t}',
   'assist.events.one': '今日の予定が1件 — 約{t}',
   'focus.evNow': '{title}（現在）',

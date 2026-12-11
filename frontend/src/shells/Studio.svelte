@@ -287,7 +287,17 @@
     if (existing?.id === activeId) { refreshKey++; return true }  // explicit navigation always refreshes data
     if (!await prepareNavigation()) return false
     if (existing) return activateEditor(existing.id, true)
-    if (editors.length >= 64) return false
+    if (editors.length >= 64) {
+      // Editors are memory in the single-tool model — never closable — so a
+      // hard refusal would be a permanent dead-end. Evict the least-recently
+      // used inactive editor without unsaved work; its state is restorable
+      // navigation context, not data. If everything holds a draft, exceed
+      // the soft cap rather than destroy input.
+      const evictable = editors
+        .filter(e => e.id !== activeId && !hasEditorDraft(e.context))
+        .sort((a, b) => (a.lastUsed ?? 0) - (b.lastUsed ?? 0))
+      if (evictable.length) editors = editors.filter(e => e.id !== evictable[0].id)
+    }
     const editor = newEditor(kind, listID, mode)
     if (scope) editor.context.boardScope = scope
     editors = [...editors, editor]

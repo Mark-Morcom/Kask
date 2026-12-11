@@ -259,6 +259,7 @@ export default {
   'ev.addEvent': 'Gebeurtenis',
   'ev.allDay': 'Hele dag',
   'home.eventsToday': 'Gebeurtenissen van vandaag',
+  'home.committed': '{t} bezet',
   'assist.events': '{n} gebeurtenissen vandaag — ongeveer {t} bezet',
   'assist.events.one': 'Eén gebeurtenis vandaag — ongeveer {t} bezet',
   'focus.evNow': '{title} nu',

@@ -271,6 +271,7 @@ export default {
   'ev.addEvent': 'Événement',
   'ev.allDay': 'Toute la journée',
   'home.eventsToday': 'Événements du jour',
+  'home.committed': '{t} réservées',
   'assist.events': '{n} événements aujourd’hui — environ {t} réservées',
   'assist.events.one': 'Un événement aujourd’hui — environ {t} réservées',
   'focus.evNow': '{title} maintenant',

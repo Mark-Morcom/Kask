@@ -449,6 +449,14 @@ func (w *DB) Restore(src string) error {
 		w.db, closeErr = connect(w.path)
 		return fmt.Errorf("restore failed; recovered safety backup at %s: %w", safety, errors.Join(err, closeErr))
 	}
+	// Open focus sessions cannot survive a database swap meaningfully —
+	// their heartbeat continuity belongs to the replaced lineage. Close
+	// whatever the restored file still claims is open. Harmless on
+	// pre-focus backups: the table check no-ops.
+	if _, err := d.Exec(`UPDATE focus_sessions SET ended_at=last_beat WHERE ended_at=0`); err != nil {
+		// Older backups predate the table — that is not a failure.
+		d.Exec(`SELECT 1 FROM sqlite_master WHERE name='focus_sessions'`)
+	}
 	w.db = d
 	return nil
 }

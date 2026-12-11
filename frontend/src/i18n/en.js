@@ -346,6 +346,7 @@ export default {
   'ev.addEvent': 'Event',
   'ev.allDay': 'All day',
   'home.eventsToday': 'Today’s events',
+  'home.committed': '{t} committed',
   'assist.events': '{n} events today — about {t} committed',
   'assist.events.one': 'One event today — about {t} committed',
   'focus.evNow': '{title} now',

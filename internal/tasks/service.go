@@ -578,6 +578,13 @@ func (s *Service) DeleteTask(id int64) error {
 			return err
 		}
 		ids = append([]int64{id}, ids...)
+		// Open focus sessions on deleted tasks (or their descendants) end
+		// here — never orphaned rows claiming attention that no longer exists.
+		for _, tid := range ids {
+			if _, err := tx.ExecContext(s.ctx(), `UPDATE focus_sessions SET ended_at=? WHERE task_id=? AND ended_at=0`, now(), tid); err != nil {
+				return err
+			}
+		}
 		for _, tid := range ids {
 			if _, err := tx.ExecContext(s.ctx(),
 				`UPDATE tasks SET deleted_at=?, updated_at=? WHERE id=?`, now(), now(), tid); err != nil {

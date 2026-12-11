@@ -257,11 +257,12 @@ VALUES(?, COALESCE((SELECT MAX(sort_order)+1 FROM milestones),0), ?)`, name, rec
 // SetMilestoneRecorded toggles whether time spent in a column counts as
 // active work in the activity timeline.
 func (s *Service) SetMilestoneRecorded(id int64, recorded bool) error {
+	// Recording is meaningless in the done column — completed work accrues nothing.
 	rec := 0
 	if recorded {
 		rec = 1
 	}
-	_, err := s.db.DB().ExecContext(s.ctx(), `UPDATE milestones SET is_recorded=? WHERE id=?`, rec, id)
+	_, err := s.db.DB().ExecContext(s.ctx(), `UPDATE milestones SET is_recorded=? WHERE id=? AND (?=0 OR is_done=0)`, rec, id, rec)
 	return err
 }
 

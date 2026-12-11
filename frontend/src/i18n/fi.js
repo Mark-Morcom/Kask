@@ -259,6 +259,7 @@ export default {
   'ev.addEvent': 'Tapahtuma',
   'ev.allDay': 'Koko päivä',
   'home.eventsToday': 'Tämän päivän tapahtumat',
+  'home.committed': '{t} varattu',
   'assist.events': '{n} tapahtumaa tänään — noin {t} varattu',
   'assist.events.one': 'Yksi tapahtuma tänään — noin {t} varattu',
   'focus.evNow': '{title} nyt',

@@ -259,6 +259,7 @@ export default {
   'ev.addEvent': 'Esemény',
   'ev.allDay': 'Egész nap',
   'home.eventsToday': 'Mai események',
+  'home.committed': '{t} lekötve',
   'assist.events': '{n} esemény ma — kb. {t} lekötve',
   'assist.events.one': 'Egy esemény ma — kb. {t} lekötve',
   'focus.evNow': '{title} most',

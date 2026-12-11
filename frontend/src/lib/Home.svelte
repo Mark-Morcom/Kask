@@ -50,6 +50,19 @@
 
   $effect(() => { revision; load() })
   let todayEvents = $state([])
+  function committedMin() {
+    let mins = 0
+    for (const o of todayEvents) {
+      if (o.event.startMin == null) mins += 480
+      else if (o.event.endMin != null && o.event.endMin > o.event.startMin) mins += o.event.endMin - o.event.startMin
+    }
+    return mins
+  }
+  function fmtCommitted() {
+    const m = committedMin()
+    const h = Math.floor(m / 60), r = m % 60
+    return h && r ? `${h}h ${r}m` : h ? `${h}h` : `${m}m`
+  }
   async function load() {
     home = await TaskService.Home()
     const todayISO = new Date().toISOString().slice(0, 10)
@@ -237,7 +250,7 @@
 
   {#if cid === 'events' && todayEvents.length}
     <section>
-      <h2>{tr('home.eventsToday')}</h2>
+      <h2>{tr('home.eventsToday')}{#if committedMin() > 0}<span class="committed">{tr('home.committed', { t: fmtCommitted() })}</span>{/if}</h2>
       {#each todayEvents as o (o.event.id + o.day)}
         <div class="task-row ev-row">
           <span class="ev-time">{o.event.startMin != null ? String(Math.floor(o.event.startMin / 60)).padStart(2, '0') + ':' + String(o.event.startMin % 60).padStart(2, '0') : tr('ev.allDay')}</span>
@@ -416,4 +429,5 @@
   .ev-row { align-items: baseline; }
   .ev-time { font-size: 11px; color: var(--accent); font-variant-numeric: tabular-nums; min-width: 42px; }
   .ev-title { font-size: 13px; color: var(--ink); }
+  .committed { font-size: 11px; color: var(--mute); font-weight: 400; margin-left: 8px; }
 </style>

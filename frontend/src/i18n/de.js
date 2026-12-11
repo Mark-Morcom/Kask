@@ -271,6 +271,7 @@ export default {
   'ev.addEvent': 'Termin',
   'ev.allDay': 'Ganztägig',
   'home.eventsToday': 'Heutige Termine',
+  'home.committed': '{t} verplant',
   'assist.events': '{n} Termine heute — etwa {t} verplant',
   'assist.events.one': 'Ein Termin heute — etwa {t} verplant',
   'focus.evNow': '{title} jetzt',

@@ -259,6 +259,7 @@ export default {
   'ev.addEvent': 'حدث',
   'ev.allDay': 'طوال اليوم',
   'home.eventsToday': 'أحداث اليوم',
+  'home.committed': '{t} محجوزة',
   'assist.events': '{n} أحداث اليوم — حوالي {t} محجوزة',
   'assist.events.one': 'حدث واحد اليوم — حوالي {t} محجوزة',
   'focus.evNow': '{title} الآن',

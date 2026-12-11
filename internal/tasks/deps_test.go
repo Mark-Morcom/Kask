@@ -245,3 +245,24 @@ func TestDependencySurvivesSoftDelete(t *testing.T) {
 		t.Fatalf("restored dep missing: %v", deps)
 	}
 }
+
+func TestSetDatesRejectsInversion(t *testing.T) {
+	svc, cleanup := newSvc(t)
+	defer cleanup()
+	l := mustList(t, svc, "inbox")
+	task, err := svc.CreateTask(l.ID, nil, "x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	start, finish := "2026-01-20", "2026-01-15"
+	if err := svc.SetDates(task.ID, &start, &finish); err == nil {
+		t.Fatal("inverted pair accepted")
+	}
+	// one-sided inversion against stored counterpart
+	if err := svc.SetDates(task.ID, &start, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.SetDates(task.ID, nil, &finish); err == nil {
+		t.Fatal("one-sided inversion accepted")
+	}
+}

@@ -259,6 +259,7 @@ export default {
   'ev.addEvent': 'Подія',
   'ev.allDay': 'Весь день',
   'home.eventsToday': 'Сьогоднішні події',
+  'home.committed': '{t} зайнято',
   'assist.events': '{n} подій сьогодні — близько {t} зайнято',
   'assist.events.one': 'Одна подія сьогодні — близько {t} зайнято',
   'focus.evNow': '{title} зараз',

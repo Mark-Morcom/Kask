@@ -1,6 +1,8 @@
 package tasks
 
 import (
+	"errors"
+	"strings"
 	"time"
 )
 
@@ -42,7 +44,26 @@ func scanEvent(row interface{ Scan(...any) error }) (Event, error) {
 
 const eventCols = `SELECT id,environment_id,title,notes,day,end_day,start_min,end_min,recurrence,until,created_at,updated_at FROM events`
 
+func validateEvent(day string, endDay *string, startMin, endMin *int, until *string) error {
+	if strings.TrimSpace(day) == "" {
+		return errors.New("event day is required")
+	}
+	if startMin != nil && endMin != nil && *endMin <= *startMin {
+		return errors.New("event end time must be after its start time")
+	}
+	if endDay != nil && *endDay != "" && *endDay < day {
+		return errors.New("event end date must not be before its start date")
+	}
+	if until != nil && *until != "" && *until < day {
+		return errors.New("recurrence end must not be before the event starts")
+	}
+	return nil
+}
+
 func (s *Service) CreateEvent(title, day string, endDay *string, startMin, endMin *int, recurrence string, until *string, notes string) (Event, error) {
+	if err := validateEvent(day, endDay, startMin, endMin, until); err != nil {
+		return Event{}, err
+	}
 	if !recurrences[recurrence] {
 		recurrence = ""
 	}
@@ -58,6 +79,9 @@ func (s *Service) CreateEvent(title, day string, endDay *string, startMin, endMi
 }
 
 func (s *Service) UpdateEvent(e Event) error {
+	if err := validateEvent(e.Day, e.EndDay, e.StartMin, e.EndMin, e.Until); err != nil {
+		return err
+	}
 	if !recurrences[e.Recurrence] {
 		e.Recurrence = ""
 	}

@@ -259,6 +259,7 @@ export default {
   'ev.addEvent': '事件',
   'ev.allDay': '全天',
   'home.eventsToday': '今日事件',
+  'home.committed': '已占用{t}',
   'assist.events': '今天有{n}个事件——约占用{t}',
   'assist.events.one': '今天有一个事件——约占用{t}',
   'focus.evNow': '{title}现在',

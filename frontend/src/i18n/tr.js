@@ -259,6 +259,7 @@ export default {
   'ev.addEvent': 'Etkinlik',
   'ev.allDay': 'Tüm gün',
   'home.eventsToday': 'Bugünkü etkinlikler',
+  'home.committed': '{t} dolu',
   'assist.events': 'Bugün {n} etkinlik — yaklaşık {t} dolu',
   'assist.events.one': 'Bugün bir etkinlik — yaklaşık {t} dolu',
   'focus.evNow': '{title} şimdi',

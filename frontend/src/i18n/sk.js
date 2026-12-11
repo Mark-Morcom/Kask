@@ -259,6 +259,7 @@ export default {
   'ev.addEvent': 'Udalosť',
   'ev.allDay': 'Celý deň',
   'home.eventsToday': 'Dnešné udalosti',
+  'home.committed': '{t} zabraných',
   'assist.events': '{n} udalostí dnes — asi {t} zabraných',
   'assist.events.one': 'Jedna udalosť dnes — asi {t} zabraných',
   'focus.evNow': '{title} teraz',

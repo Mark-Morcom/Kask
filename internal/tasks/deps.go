@@ -115,6 +115,22 @@ func (s *Service) BlockedBy(taskID int64) ([]Task, error) {
 // SetDates updates a task's planned start/finish. Empty strings clear.
 // Values are stored verbatim — naive local 'YYYY-MM-DD[ HH:MM]'.
 func (s *Service) SetDates(id int64, start, finish *string) error {
+	// Inverted windows are meaningless — validate the effective pair,
+	// including the stored counterpart when only one side is being set.
+	var curStart, curFinish *string
+	if err := s.db.DB().QueryRowContext(s.ctx(), `SELECT start_date,finish_date FROM tasks WHERE id=? AND deleted_at IS NULL`, id).Scan(&curStart, &curFinish); err != nil {
+		return err
+	}
+	effStart, effFinish := curStart, curFinish
+	if start != nil {
+		effStart = start
+	}
+	if finish != nil {
+		effFinish = finish
+	}
+	if effStart != nil && effFinish != nil && *effStart != "" && *effFinish != "" && *effFinish < *effStart {
+		return errors.New("finish date must not be before the start date")
+	}
 	res, err := s.db.DB().ExecContext(s.ctx(),
 		`UPDATE tasks SET start_date=?, finish_date=?, updated_at=? WHERE id=? AND deleted_at IS NULL`,
 		nsStrPtr(start), nsStrPtr(finish), now(), id)

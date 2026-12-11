@@ -259,6 +259,7 @@ export default {
   'ev.addEvent': 'Hendelse',
   'ev.allDay': 'Hele dagen',
   'home.eventsToday': 'Dagens hendelser',
+  'home.committed': '{t} opptatt',
   'assist.events': '{n} hendelser i dag — omtrent {t} opptatt',
   'assist.events.one': 'Én hendelse i dag — omtrent {t} opptatt',
   'focus.evNow': '{title} nå',
