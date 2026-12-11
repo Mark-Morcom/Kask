@@ -338,7 +338,7 @@
 {/if}
 
 <style>
-  .home { max-width: 560px; }
+  .home { max-width: 560px; margin: 0 auto; }
   .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
   h1 { font-size: 20px; margin: 0; font-weight: 600; }
   h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--mute); margin: 20px 0 6px; }

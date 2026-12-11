@@ -14,6 +14,9 @@
   </description>
   <launchable type="desktop-id">com.guavatree.thoughtcompass.desktop</launchable>
   <releases>
+    <release version="0.21.11" date="2026-12-11">
+      <description><p>Assistant copy now uses proper plurals in all 26 languages ("2 things planned" instead of "2 thing(s) planned"), with correct singular forms throughout. The Guided dashboard and Studio home are now centred in wide windows instead of clustering left, and muted-text contrast fully meets accessibility standards in the light theme.</p></description>
+    </release>
     <release version="0.21.10" date="2026-12-10">
       <description><p>Failed task actions are no longer silent: completing, postponing or unfocusing a task now shows a calm error toast and reverts the checkbox, so a task never looks done when the save failed. Includes the first visual refinement pass (contrast, card design, surface fixes) from 0.21.9.</p></description>
     </release>

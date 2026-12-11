@@ -487,7 +487,7 @@
   .grow { flex: 1; }
   .back { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 13.5px; padding: 4px; }
   .gmain { flex: 1; overflow: auto; padding: 18px 22px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; max-width: 1100px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; max-width: 1100px; margin: 0 auto; }
   .card { border: 1px solid var(--line); border-radius: var(--radius-card); padding: 14px 18px; background: var(--card); min-width: 0; box-shadow: var(--shadow-card); }
   h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--mute); margin: 0 0 6px; }
   .task-row, .row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }

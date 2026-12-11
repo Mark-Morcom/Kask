@@ -24,8 +24,8 @@
   }
 
   function itemText(item) {
-    if (item.kind === 'today') return item.count === 1 ? tr('assist.today.one') : tr('assist.today', { n: item.count })
-    const key = { continue: 'assist.continue', wip: 'assist.wip', overdue: 'assist.overdue', upcoming: 'assist.upcoming', calm: 'assist.calm' }[item.kind]
+    if (item.count === 1 && ['today', 'wip', 'overdue', 'upcoming'].includes(item.kind)) return tr(`assist.${item.kind}.one`)
+    const key = { continue: 'assist.continue', today: 'assist.today', wip: 'assist.wip', overdue: 'assist.overdue', upcoming: 'assist.upcoming', calm: 'assist.calm' }[item.kind]
     return tr(key ?? 'assist.calm', { n: item.count })
   }
 </script>
