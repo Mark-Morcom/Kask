@@ -42,17 +42,18 @@
         const [nextMilestones, ar] = await Promise.all([TaskService.Milestones(), TaskService.Activity(listID)])
         if (version !== loadVersion) return
         milestones = nextMilestones
-        rows = (ar ?? []).map(r => ({ task: r.task, depth: r.depth, hasChildren: r.hasChildren, segs: segments(r) }))
+        rows = (ar ?? []).map(r => ({ task: r.task, depth: r.depth, hasChildren: r.hasChildren, segs: segments(r), focus: focusSegs(r), effort: effortOf(r) }))
         edges = []
       }
     } catch { if (version === loadVersion) err = tr('gantt.loadErr') }
   }
 
-  // Milestone → bar class: done columns muted, WIP columns accent, rest grey.
+  // Milestone → bar class: done columns muted, recorded columns form the
+  // active-work envelope, the rest stay quiet.
   function phaseClass(milestoneId) {
     const m = milestones.find(m => m.id === milestoneId)
     if (m?.isDone) return 'seg-done'
-    if (m?.isWip) return 'seg-doing'
+    if (m?.isRecorded) return 'seg-active'
     return 'seg-todo'
   }
 
@@ -82,6 +83,62 @@
     }
     if (cur < now) out.push({ s: cur, f: now, cls: curOpen ? phaseClass(r.task.milestoneId) : 'seg-done' })
     return out.filter(s => s.f > s.s).map(s => ({ ...s, fs: toISO(new Date(s.s * 1000)), ff: toISO(new Date(s.f * 1000)) }))
+  }
+
+  // Focus sessions rendered as intense inner segments inside the active
+  // envelope. The chart is day-granular while sessions are minutes, so
+  // they are clamped to a visible minimum width — they mark where deep
+  // work happened rather than pretending to be proportional.
+  function focusSegs(r) {
+    return (r.focusSessions ?? []).map(fs => {
+      const end = fs.endedAt || fs.lastBeat
+      if (!end || end <= fs.startedAt) return null
+      return { s: fs.startedAt, f: end, fs: toISO(new Date(fs.startedAt * 1000)), ff: toISO(new Date(end * 1000)), exact: { s: fs.startedAt, f: end } }
+    }).filter(Boolean)
+  }
+
+  function fmtDur(secs) {
+    const m = Math.round(secs / 60)
+    if (m < 1) return ''
+    if (m < 60) return tr('gantt.dur.min', { n: m })
+    const h = Math.floor(m / 60)
+    if (h < 24) { const r = m % 60; return r ? tr('gantt.dur.hrmin', { h, m: r }) : tr('gantt.dur.hr', { h }) }
+    return tr('gantt.dur.day', { n: Math.round(h / 24) })
+  }
+
+  // The combination algorithm: time inside recorded columns is the active
+  // envelope; focus sessions are deep work nested within it. The two are
+  // never added together — they are reported as nested phases.
+  function effortOf(r) {
+    const now = Math.floor(Date.now() / 1000)
+    const activeSecs = activeSeconds(r, now)
+    const focusSecs = (r.focusSessions ?? []).reduce((acc, fs) => {
+      const end = fs.endedAt || fs.lastBeat
+      return end > fs.startedAt ? acc + (end - fs.startedAt) : acc
+    }, 0)
+    return { active: fmtDur(activeSecs), focus: fmtDur(focusSecs) }
+  }
+
+  // Exact time-in-recorded-column from the event log (second precision).
+  function activeSeconds(r, now) {
+    const recorded = new Set(milestones.filter(m => m.isRecorded).map(m => m.id))
+    if (!recorded.size) return 0
+    const firstCol = milestones.find(m => !m.isDone && m.sortOrder === Math.min(...milestones.filter(m => !m.isDone).map(m => m.sortOrder)))?.id ?? 1
+    let phase = firstCol, open = true, total = 0, cur = null
+    const ev = [...(r.events ?? [])].sort((a, b) => a.at - b.at)
+    const start = ev.find(e => e.kind === 'created')?.at ?? r.task.createdAt
+    cur = start
+    for (const e of ev) {
+      if (e.at > cur && open && recorded.has(phase)) total += e.at - cur
+      cur = Math.max(cur, e.at)
+      if (e.kind === 'moved' && e.detail) { phase = +e.detail; open = true }
+      else if (e.kind === 'completed') open = false
+      else if (e.kind === 'reopened') { phase = firstCol; open = true }
+    }
+    // The live segment runs in the task's actual current column — events
+    // may be missing for legacy tasks, and the present is always knowable.
+    if (open && recorded.has(r.task.milestoneId) && cur < now) total += now - cur
+    return total
   }
 
   function toISO(d) {
@@ -127,6 +184,12 @@
     return Math.round((parseISO(b) - parseISO(a)) / 86400000)
   }
   function x(day) { return dayDiff(window_.lo, day) * SCALES[scale] }
+  // Fractional x for second-precision timestamps within the day-granular chart.
+  function xTime(unix) {
+    const d = new Date(unix * 1000)
+    const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+    return x(toISO(dayStart)) + ((d - dayStart) / 86400000) * SCALES[scale]
+  }
   let totalW = $derived(dayDiff(window_.lo, window_.hi) * SCALES[scale] + 40)
 
   // Tick marks on the time axis.
@@ -225,6 +288,11 @@
                   </button>
                 {:else}<span class="tw"></span>{/if}
                 <button class="rname" onclick={() => onOpen?.(r.task.id)}>{r.task.title}</button>
+                {#if mode === 'activity' && (r.effort?.focus || r.effort?.active)}
+                  <span class="effort" title={r.effort.focus ? tr('gantt.effort.focus', { t: r.effort.focus }) : ''}>
+                    {#if r.effort.focus}<b>◈ {r.effort.focus}</b>{/if}{#if r.effort.active}<i>{r.effort.active}</i>{/if}
+                  </span>
+                {/if}
               </div>
             </foreignObject>
             {#if r.segs}
@@ -232,6 +300,10 @@
                 <rect x={LABEL_W + x(sg.fs)} y={y} width={Math.max(x(sg.ff) - x(sg.fs), 2)}
                   height={14} class={sg.cls} role="button" tabindex="0" aria-label={r.task.title}
                   onkeydown={(event) => openFromKey(event, r.task.id)} onclick={() => onOpen?.(r.task.id)} />
+              {/each}
+              {#each r.focus ?? [] as fg}
+                <rect x={LABEL_W + xTime(fg.exact.s)} y={y + 4} width={Math.max((fg.exact.f - fg.exact.s) / 86400 * SCALES[scale], 3)}
+                  height={6} rx={2} class="seg-focus" pointer-events="none" />
               {/each}
             {:else if r.effectiveStart || r.effectiveFinish}
               {@const bs = r.effectiveStart ?? r.effectiveFinish}
@@ -273,7 +345,8 @@
         <span><i class="sw dep-s"></i>{tr('gantt.unmet')}</span>
       {:else}
         <span><i class="sw seg-todo-s"></i>{tr('gantt.waiting')}</span>
-        <span><i class="sw seg-doing-s"></i>{tr('gantt.inProgress')}</span>
+        <span><i class="sw seg-active-s"></i>{tr('gantt.activeWork')}</span>
+        <span><i class="sw seg-focus-s"></i>{tr('gantt.focused')}</span>
         <span><i class="sw seg-done-s"></i>{tr('gantt.done')}</span>
         <span class="note">{tr('gantt.activityNote')}</span>
       {/if}
@@ -317,9 +390,14 @@
   .ssep { width: 8px; }
   .note { font-style: italic; }
   .seg-todo { fill: color-mix(in srgb, var(--mute) 35%, transparent); cursor: pointer; }
-  .seg-doing { fill: color-mix(in srgb, var(--accent) 60%, transparent); cursor: pointer; }
+  .seg-doing, .seg-active { fill: color-mix(in srgb, var(--accent) 45%, transparent); cursor: pointer; }
+  .seg-focus { fill: var(--accent); opacity: .9; }
   .seg-done { fill: var(--mute); opacity: .35; cursor: pointer; }
   .sw.seg-todo-s { background: color-mix(in srgb, var(--mute) 35%, transparent); }
-  .sw.seg-doing-s { background: color-mix(in srgb, var(--accent) 60%, transparent); }
+  .sw.seg-doing-s, .sw.seg-active-s { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+  .sw.seg-focus-s { background: var(--accent); height: 5px; }
+  .effort { margin-left: auto; flex-shrink: 0; font-size: 10.5px; color: var(--mute); display: flex; gap: 6px; padding-right: 4px; white-space: nowrap; }
+  .effort b { color: var(--accent); font-weight: 500; }
+  .effort i { font-style: normal; }
   .sw.seg-done-s { background: var(--mute); opacity: .5; }
 </style>

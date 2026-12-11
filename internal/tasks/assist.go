@@ -7,8 +7,8 @@ import "time"
 // The {greeting, items} contract is the future AI seam — stage 2 can swap the
 // implementation without touching shells or the task engine.
 type AssistantItem struct {
-	Kind   string `json:"kind"`           // today | continue | wip | overdue | upcoming | calm
-	Count  int    `json:"count"`          // number of tasks the item refers to
+	Kind   string `json:"kind"`  // today | continue | wip | overdue | upcoming | calm
+	Count  int    `json:"count"` // number of tasks the item refers to
 	TaskID int64  `json:"taskId,omitempty"`
 }
 

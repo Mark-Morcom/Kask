@@ -8,11 +8,11 @@ import (
 )
 
 var (
-	ErrNotFound         = errors.New("not found")
-	ErrHasOpenChildren  = errors.New("task has incomplete subtasks")
-	ErrCircular         = errors.New("cannot move a task into its own descendant")
-	ErrListHasTasks     = errors.New("list still has tasks")
-	ErrTitleRequired    = errors.New("title is required")
+	ErrNotFound        = errors.New("not found")
+	ErrHasOpenChildren = errors.New("task has incomplete subtasks")
+	ErrCircular        = errors.New("cannot move a task into its own descendant")
+	ErrListHasTasks    = errors.New("list still has tasks")
+	ErrTitleRequired   = errors.New("title is required")
 )
 
 const taskCols = `t.id, t.list_id, t.parent_id, t.title, t.description, t.due_date,

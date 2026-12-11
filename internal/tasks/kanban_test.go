@@ -163,7 +163,7 @@ func TestMilestoneCRUDAndMerge(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	m, err := s.CreateMilestone("Waiting")
+	m, err := s.CreateMilestone("Waiting", false)
 	if err != nil {
 		t.Fatal(err)
 	}

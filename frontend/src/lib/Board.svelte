@@ -131,14 +131,21 @@
   }
 
   // ---- column editing ----
+  let newColRecorded = $state(false)
   async function addCol() {
     const name = newCol.trim()
     if (!name) return
     try {
-      await TaskService.CreateMilestone(name)
+      await TaskService.CreateMilestone(name, newColRecorded)
       newCol = ''
+      newColRecorded = false
       await load()
     } catch (e) { err = String(e?.message ?? e) }
+  }
+  async function toggleRecorded(m) {
+    err = ''
+    try { await TaskService.SetMilestoneRecorded(m.id, !m.isRecorded); await load() }
+    catch (e) { err = String(e?.message ?? e) }
   }
   async function renameCol(m, name) {
     const v = name.trim()
@@ -202,6 +209,8 @@
             <input class="col-name" value={columnDrafts[m.id] ?? m.name}
               oninput={(e) => columnDrafts[m.id] = e.target.value} onchange={(e) => renameCol(m, e.target.value)} />
             <span class="col-tools">
+              <input type="checkbox" class="rec-check" title={tr('board.recordTime')} aria-label={tr('board.recordTime')}
+                checked={m.isRecorded} onchange={() => toggleRecorded(m)} />
               <button class="tool" onclick={() => swap(i, i - 1)} disabled={i === 0}>←</button>
               <button class="tool" onclick={() => swap(i, i + 1)} disabled={i === columns.length - 1}>→</button>
               {#if columns.length > 1}
@@ -273,6 +282,7 @@
             <input placeholder={tr('board.newCol')} bind:value={newCol}
               onkeydown={(e) => e.key === 'Enter' && addCol()} />
             <button class="mini" onclick={addCol}>{tr('board.addCol')}</button>
+            <label class="rec-label"><input type="checkbox" bind:checked={newColRecorded} />{tr('board.recordTime')}</label>
           </div>
         {/if}
       </section>
@@ -282,6 +292,9 @@
 
 <style>
   .board-wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .rec-check { width: 14px; height: 14px; margin: 0 2px; cursor: pointer; accent-color: var(--accent); }
+  .rec-label { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--mute); margin-top: 6px; cursor: pointer; line-height: 1.3; flex-basis: 100%; }
+  .rec-label input { accent-color: var(--accent); }
   .board-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
   .board-top h1 { flex: 1; font-size: 17px; margin: 0; }
   .board {
@@ -357,6 +370,6 @@
     width: 100%; border: 1px solid var(--accent); border-radius: 5px;
     padding: 6px 8px; font-size: 13px; background: var(--card); color: var(--ink);
   }
-  .add-col { display: flex; gap: 4px; padding: 8px; border-top: 1px solid var(--line); }
+  .add-col { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; border-top: 1px solid var(--line); }
   .add-col input { flex: 1; font-size: 12px; border: 1px solid var(--line); border-radius: 4px; padding: 4px 6px; background: var(--card); color: var(--ink); min-width: 0; }
 </style>

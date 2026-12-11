@@ -136,10 +136,84 @@ func (s *Service) FocusTaskID() (int64, error) {
 }
 
 func (s *Service) SetFocusTaskID(id int64) error {
+	// Focus sessions: the focused task changing — including clearing to
+	// zero on exit — is exactly the session boundary. Close whatever
+	// session is open, then open a fresh one for the new task. Re-setting
+	// the same task keeps its session running.
+	if err := s.closeFocusSession(id); err != nil {
+		return err
+	}
 	if id == 0 {
 		return s.SetSetting("focus_task_id", "")
 	}
+	if err := s.openFocusSession(id); err != nil {
+		return err
+	}
 	return s.SetSetting("focus_task_id", fmt.Sprintf("%d", id))
+}
+
+// closeFocusSession ends the open session, if any, unless it already
+// belongs to the task focus is moving to.
+func (s *Service) closeFocusSession(nextTaskID int64) error {
+	now := time.Now().Unix()
+	_, err := s.db.DB().ExecContext(s.ctx(), `UPDATE focus_sessions SET ended_at=?
+		WHERE ended_at=0 AND task_id<>?`, now, nextTaskID)
+	return err
+}
+
+// openFocusSession starts a session for the task unless one is already open.
+func (s *Service) openFocusSession(id int64) error {
+	var open int
+	err := s.db.DB().QueryRowContext(s.ctx(), `SELECT COUNT(1) FROM focus_sessions WHERE ended_at=0`).Scan(&open)
+	if err != nil {
+		return err
+	}
+	if open > 0 {
+		return nil
+	}
+	now := time.Now().Unix()
+	_, err = s.db.DB().ExecContext(s.ctx(), `INSERT INTO focus_sessions(task_id, started_at, last_beat) VALUES(?,?,?)`, id, now, now)
+	return err
+}
+
+// FocusHeartbeat keeps the open session accurate: while focus mode is
+// open it refreshes last_beat, so a crash or quit loses at most the
+// heartbeat interval rather than inflating time away.
+func (s *Service) FocusHeartbeat() error {
+	now := time.Now().Unix()
+	res, err := s.db.DB().ExecContext(s.ctx(), `UPDATE focus_sessions SET last_beat=? WHERE ended_at=0`, now)
+	if err != nil {
+		return err
+	}
+	// No open session but a task is focused (e.g. the session row was lost
+	// across an upgrade) — reopen so recording degrades gracefully.
+	if n, _ := res.RowsAffected(); n == 0 {
+		id, _ := s.FocusTaskID()
+		if id != 0 {
+			return s.openFocusSession(id)
+		}
+	}
+	return nil
+}
+
+// FocusSessions returns every recorded session for the given tasks,
+// oldest first. Open sessions are interpreted as ending at their last
+// heartbeat — never stretched to now.
+func (s *Service) focusSessions() (map[int64][]FocusSession, error) {
+	rows, err := s.readQuery(s.ctx(), `SELECT id, task_id, started_at, last_beat, ended_at FROM focus_sessions ORDER BY task_id, started_at`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64][]FocusSession{}
+	for rows.Next() {
+		var fs FocusSession
+		if err := rows.Scan(&fs.ID, &fs.TaskID, &fs.StartedAt, &fs.LastBeat, &fs.EndedAt); err != nil {
+			return nil, err
+		}
+		out[fs.TaskID] = append(out[fs.TaskID], fs)
+	}
+	return out, rows.Err()
 }
 
 // ---------------------------------------------------------------- home & capture

@@ -163,6 +163,18 @@ CREATE TABLE experience_session_history (
 );
 INSERT INTO experience_sessions(experience) VALUES('focus'),('guided'),('studio');
 `},
+	{11, "focus session recording", `
+ALTER TABLE milestones ADD COLUMN is_recorded INTEGER NOT NULL DEFAULT 0;
+UPDATE milestones SET is_recorded=1 WHERE is_wip=1;
+CREATE TABLE focus_sessions (
+    id         INTEGER PRIMARY KEY,
+    task_id    INTEGER NOT NULL REFERENCES tasks(id),
+    started_at INTEGER NOT NULL,
+    last_beat  INTEGER NOT NULL,
+    ended_at   INTEGER NOT NULL DEFAULT 0   -- 0 = still open
+);
+CREATE INDEX idx_focus_sessions_task ON focus_sessions(task_id, started_at);
+`},
 }
 
 // DB wraps the sql.DB and serialises operations that swap the connection

@@ -1,6 +1,7 @@
 package tasks
 
 import (
+	"fmt"
 	"path/filepath"
 	"testing"
 	"time"
@@ -244,5 +245,82 @@ func TestHomeDashboardComponents(t *testing.T) {
 	}
 	if len(h.WeekStrip) != 7 {
 		t.Fatalf("weekStrip len = %d", len(h.WeekStrip))
+	}
+}
+
+func TestFocusSessionLifecycle(t *testing.T) {
+	s, done := svc(t)
+	defer done()
+	l := mustList(t, s, "L")
+	a := mustTask(t, s, l.ID, nil, "A").ID
+	b := mustTask(t, s, l.ID, nil, "B").ID
+
+	// Entering focus on a task opens a session.
+	if err := s.SetFocusTaskID(a); err != nil {
+		t.Fatal(err)
+	}
+	ss, err := s.focusSessions()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ss[a]) != 1 || ss[a][0].EndedAt != 0 {
+		t.Fatalf("expected one open session for A, got %+v", ss[a])
+	}
+
+	// A heartbeat moves last_beat forward; re-setting the same task
+	// keeps the single session running.
+	first := ss[a][0]
+	time.Sleep(time.Second)
+	if err := s.FocusHeartbeat(); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetFocusTaskID(a); err != nil {
+		t.Fatal(err)
+	}
+	ss, _ = s.focusSessions()
+	if len(ss[a]) != 1 {
+		t.Fatalf("re-setting same task must not reopen, got %d sessions", len(ss[a]))
+	}
+	if ss[a][0].LastBeat <= first.LastBeat {
+		t.Fatal("heartbeat did not advance last_beat")
+	}
+
+	// Switching tasks closes the first session and opens the next.
+	if err := s.SetFocusTaskID(b); err != nil {
+		t.Fatal(err)
+	}
+	ss, _ = s.focusSessions()
+	if len(ss[a]) != 1 || ss[a][0].EndedAt == 0 {
+		t.Fatal("session for A was not closed on switch")
+	}
+	if len(ss[b]) != 1 || ss[b][0].EndedAt != 0 {
+		t.Fatal("no open session for B after switch")
+	}
+
+	// Exiting focus closes the open session.
+	if err := s.SetFocusTaskID(0); err != nil {
+		t.Fatal(err)
+	}
+	ss, _ = s.focusSessions()
+	if ss[b][0].EndedAt == 0 {
+		t.Fatal("session stayed open after exit")
+	}
+}
+
+func TestFocusSessionHeartbeatReopens(t *testing.T) {
+	s, done := svc(t)
+	defer done()
+	l := mustList(t, s, "L")
+	a := mustTask(t, s, l.ID, nil, "A").ID
+	// Simulate an upgrade state: focus task set but no session row.
+	if err := s.SetSetting("focus_task_id", fmt.Sprintf("%d", a)); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.FocusHeartbeat(); err != nil {
+		t.Fatal(err)
+	}
+	ss, _ := s.focusSessions()
+	if len(ss[a]) != 1 || ss[a][0].EndedAt != 0 {
+		t.Fatalf("heartbeat did not reopen a missing session: %+v", ss[a])
 	}
 }

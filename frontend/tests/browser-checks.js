@@ -918,6 +918,80 @@ export async function runChecks() {
       document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
       await waitFor(() => !document.querySelector('.focus'))
     })
+    await check('Focus sessions record and surface in the activity timeline', async () => {
+      const frame = document.createElement('iframe')
+      frame.src = '/?restore-check=1&sess=focus-rec=1'
+      frame.style.width = '960px'
+      frame.style.height = '640px'
+      document.body.append(frame)
+      try {
+        await waitFor(() => frame.contentDocument?.querySelector('.app, .guided'))
+        const doc = frame.contentDocument
+        const mock = frame.contentWindow.foundationMock
+        const pause2 = (ms) => new Promise(r => setTimeout(r, ms))
+        // Move the task into the recorded column and complete a short focus session.
+        mock.tasks[0].milestoneId = 2
+        const focusBtn = await waitFor(() => [...doc.querySelectorAll('button')].find(b => b.textContent.trim() === 'Focus'))
+        focusBtn.click()
+        await waitFor(() => doc.querySelector('.focus'))
+        await pause2(400)
+        const back = [...doc.querySelectorAll('button')].find(b => b.textContent.includes('Back'))
+        back.click()
+        await waitFor(() => !doc.querySelector('.focus'))
+        assert(mock.focusSessions.length === 1, 'No focus session recorded')
+        assert(mock.focusSessions[0].endedAt > 0, 'Session stayed open after exit')
+
+        // Stretch it into a meaningful duration and open the activity timeline.
+        const nowSec = Math.floor(Date.now() / 1000)
+        mock.focusSessions[0].startedAt = nowSec - 2700
+        mock.focusSessions[0].endedAt = nowSec - 60
+        mock.focusSessions[0].lastBeat = nowSec - 60
+        const tl = doc.querySelector('[data-activity="timeline"], [data-activity="activity"]')
+        tl.click()
+        await waitFor(() => doc.querySelector('.gantt'))
+        const actBtn = await waitFor(() => [...doc.querySelectorAll('.gantt .mini')].find(b => /activity/i.test(b.textContent)))
+        actBtn.click()
+        await waitFor(() => doc.querySelector('.seg-focus'))
+        assert(doc.querySelector('.seg-active'), 'No active-envelope segment for recorded column time')
+        const effort = doc.querySelector('.effort')
+        assert(effort && effort.textContent.includes('44') , 'Effort label missing or wrong: ' + effort?.textContent)
+        assert([...doc.querySelectorAll('.legend span')].some(s2 => /focus/i.test(s2.textContent)), 'Legend lacks the focus entry')
+      } finally { frame.remove() }
+    })
+    await check('Board columns expose the active-work recording option', async () => {
+      const frame = document.createElement('iframe')
+      frame.src = '/?restore-check=1&sess=col-rec=1'
+      frame.style.width = '960px'
+      frame.style.height = '640px'
+      document.body.append(frame)
+      try {
+        await waitFor(() => frame.contentDocument?.querySelector('.app, .guided'))
+        const doc = frame.contentDocument
+        const mock = frame.contentWindow.foundationMock
+        doc.querySelector('[data-activity="boards"], [data-activity="board"]')?.click()
+        await waitFor(() => doc.querySelector('.board'))
+        // Enter column editing: every column offers the recording toggle.
+        const editBtn = await waitFor(() => [...doc.querySelectorAll('button')].find(b => /edit columns/i.test(b.textContent)))
+        editBtn.click()
+        await waitFor(() => doc.querySelector('.rec-check'))
+        const toggles = doc.querySelectorAll('.rec-check')
+        assert(toggles.length >= 3, 'Recording toggles missing in column edit mode')
+        assert(toggles[1].checked === true, 'Default In Progress column should record (seeded from wip)')
+        // Toggle the first column on and confirm the service write.
+        toggles[0].click()
+        await waitFor(() => mock.milestones[0].isRecorded === true)
+        // Creation flow: the recording checkbox feeds CreateMilestone.
+        const input = doc.querySelector('.add-col input')
+        input.value = 'Review'
+        input.dispatchEvent(new frame.contentWindow.Event('input', { bubbles: true }))
+        const recLabel = doc.querySelector('.rec-label input')
+        assert(recLabel, 'Creation-time recording checkbox missing')
+        recLabel.click()
+        ;[...doc.querySelectorAll('.add-col button')].find(b => /add/i.test(b.textContent)).click()
+        await waitFor(() => mock.milestones.some(m => m.name === 'Review'))
+        assert(mock.milestones.find(m => m.name === 'Review').isRecorded === true, 'Created column did not carry the recording flag')
+      } finally { frame.remove() }
+    })
   } catch (error) {
     console.error(error)
   }

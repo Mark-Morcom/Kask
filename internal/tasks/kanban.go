@@ -110,7 +110,7 @@ func (s *Service) attachChildTitles(ctx context.Context, q interface {
 // Milestones lists workflow columns in order.
 func (s *Service) Milestones() ([]Milestone, error) {
 	rows, err := s.readQuery(s.ctx(),
-		`SELECT id, name, sort_order, is_done, is_wip FROM milestones ORDER BY sort_order, id`)
+		`SELECT id, name, sort_order, is_done, is_wip, is_recorded FROM milestones ORDER BY sort_order, id`)
 	if err != nil {
 		return nil, err
 	}
@@ -118,11 +118,11 @@ func (s *Service) Milestones() ([]Milestone, error) {
 	out := []Milestone{}
 	for rows.Next() {
 		var m Milestone
-		var done, wip int
-		if err := rows.Scan(&m.ID, &m.Name, &m.SortOrder, &done, &wip); err != nil {
+		var done, wip, rec int
+		if err := rows.Scan(&m.ID, &m.Name, &m.SortOrder, &done, &wip, &rec); err != nil {
 			return nil, err
 		}
-		m.IsDone, m.IsWip = done != 0, wip != 0
+		m.IsDone, m.IsWip, m.IsRecorded = done != 0, wip != 0, rec != 0
 		out = append(out, m)
 	}
 	return out, rows.Err()
@@ -224,15 +224,19 @@ ORDER BY m.sort_order DESC, m.id DESC LIMIT 1`, a).Scan(&target); err != nil {
 	return nil
 }
 
-func (s *Service) CreateMilestone(name string) (Milestone, error) {
+func (s *Service) CreateMilestone(name string, recorded bool) (Milestone, error) {
 	var m Milestone
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return m, ErrTitleRequired
 	}
+	rec := 0
+	if recorded {
+		rec = 1
+	}
 	res, err := s.db.DB().ExecContext(s.ctx(), `
-INSERT INTO milestones(name, sort_order)
-VALUES(?, COALESCE((SELECT MAX(sort_order)+1 FROM milestones),0))`, name)
+INSERT INTO milestones(name, sort_order, is_recorded)
+VALUES(?, COALESCE((SELECT MAX(sort_order)+1 FROM milestones),0), ?)`, name, rec)
 	if err != nil {
 		return m, err
 	}
@@ -248,6 +252,17 @@ VALUES(?, COALESCE((SELECT MAX(sort_order)+1 FROM milestones),0))`, name)
 		}
 	}
 	return m, nil
+}
+
+// SetMilestoneRecorded toggles whether time spent in a column counts as
+// active work in the activity timeline.
+func (s *Service) SetMilestoneRecorded(id int64, recorded bool) error {
+	rec := 0
+	if recorded {
+		rec = 1
+	}
+	_, err := s.db.DB().ExecContext(s.ctx(), `UPDATE milestones SET is_recorded=? WHERE id=?`, rec, id)
+	return err
 }
 
 func (s *Service) RenameMilestone(id int64, name string) error {
@@ -321,14 +336,14 @@ WHERE t.deleted_at IS NULL AND t.completed_at IS NULL AND m.is_wip=1`).Scan(&n)
 
 func (s *Service) milestoneByID(ctx context.Context, tx *sql.Tx, id int64) (Milestone, error) {
 	var m Milestone
-	var done, wip int
+	var done, wip, rec int
 	err := tx.QueryRowContext(ctx,
-		`SELECT id, name, sort_order, is_done, is_wip FROM milestones WHERE id=?`, id).
-		Scan(&m.ID, &m.Name, &m.SortOrder, &done, &wip)
+		`SELECT id, name, sort_order, is_done, is_wip, is_recorded FROM milestones WHERE id=?`, id).
+		Scan(&m.ID, &m.Name, &m.SortOrder, &done, &wip, &rec)
 	if errors.Is(err, sql.ErrNoRows) {
 		return m, ErrNotFound
 	}
-	m.IsDone, m.IsWip = done != 0, wip != 0
+	m.IsDone, m.IsWip, m.IsRecorded = done != 0, wip != 0, rec != 0
 	return m, err
 }
 

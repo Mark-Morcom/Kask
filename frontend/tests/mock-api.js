@@ -7,7 +7,9 @@ const tasks = [
   { id: 2, listId: 1, parentId: 1, title: 'Foundation child', description: '', dueDate: day, priority: 1, milestoneId: 1, childCount: 0, completedChildCount: 0, createdAt: now - 86400 },
 ]
 const lists = [{ id: 1, name: 'Foundation list', description: '', outstanding: 2 }]
-const milestones = [{ id: 1, name: 'To Do', sortOrder: 0 }, { id: 2, name: 'In Progress', sortOrder: 1, isWip: true }, { id: 3, name: 'Done', sortOrder: 2, isDone: true }]
+const milestones = [{ id: 1, name: 'To Do', sortOrder: 0 }, { id: 2, name: 'In Progress', sortOrder: 1, isWip: true, isRecorded: true }, { id: 3, name: 'Done', sortOrder: 2, isDone: true }]
+const focusSessions = []
+let focusSessionSeq = 1
 const copy = value => structuredClone(value)
 const calls = {}
 const settings = { capacity: 'normal', language: 'en', last_view: 'home' }
@@ -147,7 +149,7 @@ const api = {
   WIPCount: () => 0,
   CalendarEntries: (env, from) => copy(visibleTasks(env).filter(t => t.dueDate).map(t => ({ ...t, startDate: null, finishDate: null, dueDate: from }))),
   Gantt: (env) => copy({ rows: visibleTasks(env).map((task, i) => ({ task, depth: i, hasChildren: i === 0, effectiveStart: day, effectiveFinish: day, childCount: task.childCount, completedChildCount: 0 })), edges: [] }),
-  Activity: (env) => copy(visibleTasks(env).map((task, i) => ({ task, depth: i, hasChildren: i === 0, events: [{ kind: 'created', at: now - 86400 }] }))),
+  Activity: (env) => copy(visibleTasks(env).map((task, i) => ({ task, depth: i, hasChildren: i === 0, events: [{ kind: 'created', at: now - 86400 }], focusSessions: focusSessions.filter(fs => fs.taskId === task.id) }))),
   Detail: (env, id) => {
     const task = tasks.find(t => t.id === id)
     if (!task || !inScope(env, id)) throw new Error('Unknown task ID: ' + id)
@@ -213,6 +215,12 @@ const api = {
     return copy(scopes[id])
   },
   RenameMilestone: (id, name) => { milestones.find(m => m.id === id).name = name },
+  CreateMilestone: (name, recorded) => {
+    const m = { id: Math.max(...milestones.map(x => x.id)) + 1, name, sortOrder: milestones.length, isRecorded: !!recorded }
+    milestones.push(m)
+    return copy(m)
+  },
+  SetMilestoneRecorded: (id, recorded) => { const m = milestones.find(m => m.id === id); if (m) m.isRecorded = !!recorded },
   SetDates: (id, startDate, finishDate) => Object.assign(tasks.find(t => t.id === id), { startDate, finishDate }),
   TodayTasks: (env) => copy(visibleTasks(env)),
   OverdueTasks: () => [],
@@ -230,7 +238,15 @@ const api = {
     if (t?.dueDate) { const d = new Date(t.dueDate); d.setDate(d.getDate() + days); t.dueDate = d.toISOString().slice(0, 10) }
   },
   SetCapacity: v => { settings.capacity = v },
-  SetFocusTaskID: () => {},
+  SetFocusTaskID: (id) => {
+    const t = Math.floor(Date.now() / 1000)
+    for (const fs of focusSessions) if (!fs.endedAt && fs.taskId !== id) fs.endedAt = t
+    if (id && !focusSessions.some(fs => !fs.endedAt)) focusSessions.push({ id: focusSessionSeq++, taskId: id, startedAt: t, lastBeat: t, endedAt: 0 })
+  },
+  FocusHeartbeat: () => {
+    const t = Math.floor(Date.now() / 1000)
+    for (const fs of focusSessions) if (!fs.endedAt) fs.lastBeat = t
+  },
   Assistant: (env) => {
     if (flags.failAssistant) throw new Error('Simulated assistant failure')
     const vis = visibleTasks(env)
@@ -250,7 +266,7 @@ export const TaskService = trackService(Object.fromEntries(Object.entries(api).m
 export const BackupService = { DatabasePath: async () => 'test.db' }
 export const NotificationService = {}
 export function SetThemeMode() {}
-globalThis.foundationMock = { calls, tasks, flags, lists, scopes, experienceSessions, api,
+globalThis.foundationMock = { calls, tasks, flags, lists, scopes, experienceSessions, api, focusSessions, milestones,
   saveScope: api.SaveEnvironmentScope,
   get record() { return environmentRecord(readEnvironments().active) },
   get environments() { return api.Environments() },

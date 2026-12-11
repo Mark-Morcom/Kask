@@ -11,3 +11,4 @@ build/flatpak/repo/
 *.db-shm
 *.pre-migration-backup
 *.pre-restore-backup
+thoughtcompass

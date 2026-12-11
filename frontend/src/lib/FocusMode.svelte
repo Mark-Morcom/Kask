@@ -19,6 +19,18 @@
   let tickTimer = null
   $effect(() => () => clearInterval(tickTimer))
 
+  // Recorded focus sessions: a heartbeat every two minutes keeps the open
+  // session accurate, so closing the app mid-session loses at most that
+  // much rather than inflating time away. Best-effort — a missed beat
+  // must never interrupt the focus flow.
+  const beat = () => TaskService.FocusHeartbeat().catch(() => {})
+  let beatTimer = null
+  $effect(() => {
+    beat()
+    beatTimer = setInterval(beat, 2 * 60 * 1000)
+    return () => clearInterval(beatTimer)
+  })
+
   async function startClock(id) {
     // Best-effort: the clock is a gentle indicator, so a settings failure
     // must never break the focus flow — just start counting from now.

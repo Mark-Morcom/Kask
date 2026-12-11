@@ -71,9 +71,9 @@ func (s *TaskService) Home(envID string) (tasks.HomeData, error) { return s.scop
 func (s *TaskService) Assistant(envID string) (tasks.AssistantData, error) {
 	return s.scoped(envID).Assistant()
 }
-func (s *TaskService) SetCapacity(v string) error                { return s.svc.SetCapacity(v) }
-func (s *TaskService) SetFocus(id int64, on bool) error          { return s.svc.SetFocus(id, on) }
-func (s *TaskService) SetFocusTaskID(id int64) error             { return s.svc.SetFocusTaskID(id) }
+func (s *TaskService) SetCapacity(v string) error       { return s.svc.SetCapacity(v) }
+func (s *TaskService) SetFocus(id int64, on bool) error { return s.svc.SetFocus(id, on) }
+func (s *TaskService) SetFocusTaskID(id int64) error    { return s.svc.SetFocusTaskID(id) }
 func (s *TaskService) QuickCapture(envID, text string) (tasks.Task, error) {
 	return s.scoped(envID).QuickCapture(text)
 }
@@ -173,9 +173,13 @@ func (s *TaskService) Milestones() ([]tasks.Milestone, error) { return s.svc.Mil
 func (s *TaskService) SetMilestone(id, milestoneID int64) error {
 	return s.svc.SetMilestone(id, milestoneID)
 }
-func (s *TaskService) CreateMilestone(name string) (tasks.Milestone, error) {
-	return s.svc.CreateMilestone(name)
+func (s *TaskService) CreateMilestone(name string, recorded bool) (tasks.Milestone, error) {
+	return s.svc.CreateMilestone(name, recorded)
 }
+func (s *TaskService) SetMilestoneRecorded(id int64, recorded bool) error {
+	return s.svc.SetMilestoneRecorded(id, recorded)
+}
+func (s *TaskService) FocusHeartbeat() error { return s.svc.FocusHeartbeat() }
 func (s *TaskService) RenameMilestone(id int64, name string) error {
 	return s.svc.RenameMilestone(id, name)
 }

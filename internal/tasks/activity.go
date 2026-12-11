@@ -14,10 +14,11 @@ type ActivityEvent struct {
 // ActivityRow is a task plus its observed history, in tree order.
 // No dates are required — every live task appears.
 type ActivityRow struct {
-	Task        Task            `json:"task"`
-	Depth       int             `json:"depth"`
-	HasChildren bool            `json:"hasChildren"`
-	Events      []ActivityEvent `json:"events"`
+	Task          Task            `json:"task"`
+	Depth         int             `json:"depth"`
+	HasChildren   bool            `json:"hasChildren"`
+	Events        []ActivityEvent `json:"events"`
+	FocusSessions []FocusSession  `json:"focusSessions,omitempty"`
 }
 
 // Activity returns every non-deleted task with its event history so the
@@ -30,6 +31,10 @@ func (s *Service) Activity(listID *int64) ([]ActivityRow, error) {
 		return nil, err
 	}
 	events, err := s.allTaskEvents()
+	if err != nil {
+		return nil, err
+	}
+	sessions, err := s.focusSessions()
 	if err != nil {
 		return nil, err
 	}
@@ -76,7 +81,7 @@ func (s *Service) Activity(listID *int64) ([]ActivityRow, error) {
 			}
 		}
 		out = append(out, ActivityRow{
-			Task: t, Depth: depth, HasChildren: len(children[t.ID]) > 0, Events: ev,
+			Task: t, Depth: depth, HasChildren: len(children[t.ID]) > 0, Events: ev, FocusSessions: sessions[t.ID],
 		})
 		for _, c := range children[t.ID] {
 			emit(c, depth+1)
