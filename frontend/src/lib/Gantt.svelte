@@ -206,6 +206,26 @@
     return out
   })
 
+  // Events within the chart window — context markers in activity mode.
+  let dayEvents = $state({})  // iso day -> [titles]
+  let evLoadKey = ''
+  $effect(() => {
+    if (mode !== 'activity') return
+    const key = `${window_.lo}:${window_.hi}`
+    if (key === evLoadKey) return
+    evLoadKey = key
+    TaskService.EventsIn(window_.lo, window_.hi).then(occs => {
+      if (!occs) return
+      const map = {}
+      for (let d = window_.lo; d <= window_.hi; d = addDays(d, 1)) {
+        for (const o of occs) {
+          if (o.day <= d && o.endDay >= d) (map[d] ??= []).includes(o.event.title) || (map[d] ??= []).push(o.event.title)
+        }
+      }
+      dayEvents = map
+    }).catch(() => {})
+  })
+
   const ROW_H = 34, LABEL_W = 240
   function barY(i) { return i * ROW_H + 6 }
   function rowOf(id) { return visible.findIndex(r => r.task.id === id) }
@@ -257,6 +277,15 @@
         {#if today() >= window_.lo && today() <= window_.hi}
           <line x1={LABEL_W + x(today())} y1={0} x2={LABEL_W + x(today())} y2={visible.length * ROW_H}
             stroke="var(--accent)" stroke-width="1" stroke-dasharray="3 3" opacity=".5" />
+        {/if}
+        <!-- event day markers (activity mode) -->
+        {#if mode === 'activity'}
+          {#each Object.keys(dayEvents) as ed}
+            <g transform="translate({LABEL_W + x(ed) + SCALES[scale] / 2},{visible.length * ROW_H + 12})">
+              <title>{dayEvents[ed].join(', ')}</title>
+              <rect x="-3" y="-3" width="6" height="6" rx="1" transform="rotate(45)" fill="var(--accent)" opacity="0.45" />
+            </g>
+          {/each}
         {/if}
         <!-- ticks -->
         {#each ticks as tk}

@@ -10,6 +10,7 @@
   let detail = $state(null)
   let queue = $state([])
   let err = $state('')
+  let todayEvents = $state([])
   let focusedSecs = $state(0)
 
   $effect(() => { init() })
@@ -56,6 +57,29 @@
     if (m < 60) return tr('focus.elapsed.min', { n: m })
     const h = Math.floor(m / 60), r = m % 60
     return tr(r ? 'focus.elapsed.hrmin' : 'focus.elapsed.hr', { h, m: r })
+  }
+
+  async function loadEvents() {
+    const todayISO = new Date().toISOString().slice(0, 10)
+    try { todayEvents = await TaskService.EventsIn(todayISO, todayISO) ?? [] } catch { todayEvents = [] }
+  }
+  loadEvents()
+
+  // Next upcoming timed event today — a gentle awareness chip, never an alarm.
+  function nextEvent() {
+    const now = new Date()
+    const nowMin = now.getHours() * 60 + now.getMinutes()
+    const timed = todayEvents
+      .filter(o => o.event.startMin != null && o.event.startMin > nowMin - 1)
+      .sort((a, b) => a.event.startMin - b.event.startMin)
+    return timed[0] ?? null
+  }
+  function fmtNext(o) {
+    const now = new Date()
+    const diff = o.event.startMin - (now.getHours() * 60 + now.getMinutes())
+    if (diff <= 0) return tr('focus.evNow', { title: o.event.title })
+    if (diff < 60) return tr('focus.evSoon', { title: o.event.title, n: diff })
+    return tr('focus.evLater', { title: o.event.title, h: Math.floor(diff / 60), m: diff % 60 })
   }
 
   async function init() {
@@ -123,6 +147,7 @@
 </script>
 
 <div class="focus">
+
   <div class="top">
     <button class="link" onclick={exit}>{tr('focus.back')}</button>
   </div>
@@ -147,6 +172,7 @@
         {#if detail.task.dueDate}<span class="chip">{tr('focus.due', { date: detail.task.dueDate })}</span>{/if}
         {#if detail.task.priority === 2}<span class="chip">{tr('focus.highPriority')}</span>{/if}
         <span class="chip calm">{fmtElapsed()}</span>
+        {#if nextEvent()}<span class="chip ev-chip">{fmtNext(nextEvent())}</span>{/if}
         {#if queue.length > 1}<span class="chip calm">{tr('focus.position', { i: idx() + 1, n: queue.length })}</span>{/if}
       </div>
 
@@ -227,4 +253,5 @@
   .nav:disabled { opacity: .4; cursor: default; }
   input[type="checkbox"] { width: 17px; height: 17px; }
   .sub { color: var(--mute); font-size: 13px; }
+  .ev-chip { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
 </style>

@@ -7,9 +7,10 @@ import "time"
 // The {greeting, items} contract is the future AI seam — stage 2 can swap the
 // implementation without touching shells or the task engine.
 type AssistantItem struct {
-	Kind   string `json:"kind"`  // today | continue | wip | overdue | upcoming | calm
-	Count  int    `json:"count"` // number of tasks the item refers to
-	TaskID int64  `json:"taskId,omitempty"`
+	Kind    string `json:"kind"`  // today | continue | wip | overdue | upcoming | events | calm
+	Count   int    `json:"count"` // number of tasks/events the item refers to
+	Minutes int    `json:"minutes,omitempty"` // committed minutes, events kind only
+	TaskID  int64  `json:"taskId,omitempty"`
 }
 
 type AssistantData struct {
@@ -47,6 +48,15 @@ func (s *Service) Assistant() (AssistantData, error) {
 	}
 	if n := len(h.Upcoming); n > 0 {
 		items = append(items, AssistantItem{Kind: "upcoming", Count: n, TaskID: h.Upcoming[0].ID})
+	}
+	// Events commit real time today — the assistant treats them as busy
+	// time so planning never pretends the day is empty.
+	todayISO := time.Now().Format("2006-01-02")
+	if events, err := s.Events(); err == nil {
+		occs := EventsInRange(events, todayISO, todayISO)
+		if len(occs) > 0 {
+			items = append(items, AssistantItem{Kind: "events", Count: len(occs), Minutes: BusyMinutes(occs, todayISO)})
+		}
 	}
 	if len(items) == 0 {
 		items = append(items, AssistantItem{Kind: "calm"})

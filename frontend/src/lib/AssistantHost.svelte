@@ -23,7 +23,15 @@
     } catch { failed = true; data = null }
   }
 
+  function fmtBusy(min) {
+    const h = Math.floor(min / 60), m = min % 60
+    return h && m ? `${h}h ${m}m` : h ? `${h}h` : `${m}m`
+  }
   function itemText(item) {
+    if (item.kind === 'events') {
+      if (item.count === 1) return tr('assist.events.one', { t: fmtBusy(item.minutes) })
+      return tr('assist.events', { n: item.count, t: fmtBusy(item.minutes) })
+    }
     if (item.count === 1 && ['today', 'wip', 'overdue', 'upcoming'].includes(item.kind)) return tr(`assist.${item.kind}.one`)
     const key = { continue: 'assist.continue', today: 'assist.today', wip: 'assist.wip', overdue: 'assist.overdue', upcoming: 'assist.upcoming', calm: 'assist.calm' }[item.kind]
     return tr(key ?? 'assist.calm', { n: item.count })

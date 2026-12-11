@@ -189,6 +189,30 @@ func (s *TaskService) ReorderMilestones(ids []int64) error {
 func (s *TaskService) DeleteMilestone(id int64) error     { return s.svc.DeleteMilestone(id) }
 func (s *TaskService) WIPCount(envID string) (int, error) { return s.scoped(envID).WIPCount() }
 
+// ---- events ----
+
+func (s *TaskService) CreateEvent(envID, title, day string, endDay string, startMin, endMin int, hasTime bool, recurrence, until, notes string) (tasks.Event, error) {
+	var ed, un *string
+	if endDay != "" {
+		ed = &endDay
+	}
+	if until != "" {
+		un = &until
+	}
+	var sm, em *int
+	if hasTime {
+		sm, em = &startMin, &endMin
+	}
+	return s.scoped(envID).CreateEvent(title, day, ed, sm, em, recurrence, un, notes)
+}
+func (s *TaskService) UpdateEvent(envID string, e tasks.Event) error {
+	return s.scoped(envID).UpdateEvent(e)
+}
+func (s *TaskService) DeleteEvent(envID string, id int64) error { return s.scoped(envID).DeleteEvent(id) }
+func (s *TaskService) EventsIn(envID, from, to string) ([]tasks.EventOccurrence, error) {
+	return s.scoped(envID).EventsIn(from, to)
+}
+
 // ---- dates & dependencies ----
 
 // SetDates updates a task's planned start/finish (empty string clears).

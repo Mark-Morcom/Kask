@@ -3,6 +3,7 @@
   import { TaskService } from './api.js'
   import { t as tr } from '../i18n/index.svelte.js'
   import { focus } from './focus.js'
+  import EventDialog from './EventDialog.svelte'
 
   let {
     savedState = {}, onState = () => {},
@@ -16,7 +17,9 @@
   let mode = $state(initial.mode ?? 'month')
   let cursor = $state(initial.cursor ?? today())           // anchor date (YYYY-MM-DD)
   let tasks = $state([])
+  let events = $state([])
   let err = $state('')
+  let evDialog = $state(null)  // {event?, day?} when the event dialog is open
   let addingDay = $state(initial.addingDay ?? null)
   let newTitle = $state(initial.newTitle ?? '')
   let creating = $state(false)
@@ -41,8 +44,11 @@
     err = ''
     try {
       const { from, to } = range()
-      const nextTasks = await TaskService.CalendarEntries(from, to)
-      if (version === loadVersion) tasks = nextTasks
+      const [nextTasks, nextEvents] = await Promise.all([
+        TaskService.CalendarEntries(from, to),
+        TaskService.EventsIn(from, to),
+      ])
+      if (version === loadVersion) { tasks = nextTasks; events = nextEvents ?? [] }
     } catch { if (version === loadVersion) err = tr('cal.loadErr') }
   }
 
@@ -84,6 +90,20 @@
     if (due) out.push({ day: due, kind: 'due' })
     if (t.isGanttMilestone && due) out.push({ day: due, kind: 'ms' })
     return out
+  }
+
+  function eventsFor(day) {
+    return events.filter(o => o.day <= day && o.endDay >= day)
+  }
+  function evTime(o) {
+    if (o.event.startMin == null) return ''
+    const m = o.event.startMin
+    return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+  }
+  function openEvent(o) { evDialog = { event: o.event, day: o.day } }
+  async function closeEventDialog(result) {
+    evDialog = null
+    if (result) { await load(); onChanged?.() }
   }
 
   function itemsFor(day) {
@@ -150,6 +170,7 @@
       <button class="mini" onclick={() => cursor = today()}>{tr('cal.today')}</button>
       <button class="mini" onclick={() => nav(1)}>→</button>
       <h1>{label()}</h1>
+      <button class="mini evt-add" title={tr('ev.new')} onclick={() => evDialog = { day: cursor }}>◇ {tr('ev.addEvent')}</button>
     </div>
     <div class="cal-modes">
       {#each MODES as m}
@@ -179,7 +200,12 @@
               onkeydown={(e) => { if (e.key === 'Enter') addTask(day); if (e.key === 'Escape') addingDay = null }}
               onblur={() => { if (!newTitle.trim()) addingDay = null }} />
           {/if}
-          {#each items.slice(0, 4) as it}
+          {#each eventsFor(day).slice(0, 2) as o}
+            <button class="ev evt" onclick={() => openEvent(o)} title={o.event.title}>
+              <span class="evt-time">{evTime(o) || '◆'}</span>{o.event.title}
+            </button>
+          {/each}
+          {#each items.slice(0, Math.max(4 - Math.min(eventsFor(day).length, 2), 2)) as it}
             <button class="ev" class:done={it.t.completedAt} data-k={it.kind}
               onclick={() => onOpen?.(it.t.id)}>
               {#if it.kind === 'due'}<span class="dot due"></span>
@@ -212,13 +238,18 @@
               onkeydown={(e) => { if (e.key === 'Enter') addTask(day); if (e.key === 'Escape') addingDay = null }}
               onblur={() => { if (!newTitle.trim()) addingDay = null }} />
           {/if}
+          {#each eventsFor(day) as o}
+            <button class="ev row evt" onclick={() => openEvent(o)}>
+              <span class="kind">{evTime(o) || tr('ev.allDay')}</span>{o.event.title}
+            </button>
+          {/each}
           {#each itemsFor(day) as it}
             <button class="ev row" class:done={it.t.completedAt} data-k={it.kind}
               onclick={() => onOpen?.(it.t.id)}>
               <span class="kind">{tr('cal.kind.' + it.kind)}</span>{it.t.title}
             </button>
           {/each}
-          {#if !itemsFor(day).length}<p class="none">{tr('cal.empty')}</p>{/if}
+          {#if !itemsFor(day).length && !eventsFor(day).length}<p class="none">{tr('cal.empty')}</p>{/if}
         </section>
       {/each}
     </div>
@@ -228,10 +259,16 @@
     <div class="agenda">
       {#each Array.from({ length: 30 }, (_, i) => addDays(cursor, i)) as day}
         {@const items = itemsFor(day)}
-        {#if items.length}
+        {@const evs = eventsFor(day)}
+        {#if items.length || evs.length}
           <h3 class:today={day === today()}>
             {parseISO(day).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })}
           </h3>
+          {#each evs as o}
+            <button class="ev row evt" onclick={() => openEvent(o)}>
+              <span class="kind">{evTime(o) || tr('ev.allDay')}</span>{o.event.title}
+            </button>
+          {/each}
           {#each items as it}
             <button class="ev row" class:done={it.t.completedAt} data-k={it.kind}
               onclick={() => onOpen?.(it.t.id)}>
@@ -240,7 +277,7 @@
           {/each}
         {/if}
       {/each}
-      {#if !tasks.length}<p class="none">{tr('cal.empty')}</p>{/if}
+      {#if !tasks.length && !events.length}<p class="none">{tr('cal.empty')}</p>{/if}
     </div>
   {/if}
 
@@ -253,6 +290,9 @@
         </button>
       {/each}
     </details>
+  {/if}
+  {#if evDialog}
+    <EventDialog event={evDialog.event ?? null} day={evDialog.day} onClose={closeEventDialog} />
   {/if}
 </div>
 
@@ -298,6 +338,10 @@
   .dot.span { background: var(--mute); border-radius: 2px; }
   .dot.ms { color: var(--accent); font-size: 8px; width: auto; height: auto; background: none; }
   .kind { font-size: 10px; color: var(--mute); text-transform: uppercase; letter-spacing: .3px; min-width: 44px; flex-shrink: 0; }
+  .ev.evt { color: var(--accent); }
+  .ev.evt:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .evt-time { font-size: 10px; color: var(--accent); opacity: 0.8; min-width: 30px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .evt-add { color: var(--accent); }
   .more { font-size: 10px; color: var(--mute); }
 
   .cols { flex: 1; display: grid; gap: 8px; min-height: 0; }

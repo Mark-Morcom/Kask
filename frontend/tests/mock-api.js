@@ -10,6 +10,33 @@ const lists = [{ id: 1, name: 'Foundation list', description: '', outstanding: 2
 const milestones = [{ id: 1, name: 'To Do', sortOrder: 0 }, { id: 2, name: 'In Progress', sortOrder: 1, isWip: true, isRecorded: true }, { id: 3, name: 'Done', sortOrder: 2, isDone: true }]
 const focusSessions = []
 let focusSessionSeq = 1
+const events = []
+let eventSeq = 1
+function eventOccursOn(e, iso) {
+  if (iso < e.day) return false
+  if (e.until && iso > e.until) return false
+  const wd = new Date(iso + 'T12:00:00').getDay()
+  switch (e.recurrence || '') {
+    case '': return e.startMin == null && e.endDay && e.endDay > e.day ? iso >= e.day && iso <= e.endDay : iso === e.day
+    case 'daily': return true
+    case 'weekdays': return wd !== 0 && wd !== 6
+    case 'weekly': return wd === new Date(e.day + 'T12:00:00').getDay()
+  }
+  return false
+}
+function expandEvents(from, to) {
+  const out = []
+  for (let d = from; d <= to; d = new Date(new Date(d + 'T12:00:00').getTime() + 86400000).toISOString().slice(0, 10)) {
+    for (const e of events) {
+      if (!eventOccursOn(e, d)) continue
+      let end = d
+      if (e.endDay && e.endDay > d && e.startMin == null && !e.recurrence) end = e.endDay
+      out.push({ event: { ...e }, day: d, endDay: end })
+    }
+    if (d === to) break
+  }
+  return out
+}
 const copy = value => structuredClone(value)
 const calls = {}
 const settings = { capacity: 'normal', language: 'en', last_view: 'home' }
@@ -221,6 +248,19 @@ const api = {
     return copy(m)
   },
   SetMilestoneRecorded: (id, recorded) => { const m = milestones.find(m => m.id === id); if (m) m.isRecorded = !!recorded },
+  CreateEvent: (env, title, day, endDay, startMin, endMin, hasTime, recurrence, until, notes) => {
+    const e = { id: eventSeq++, environmentId: env, title, notes: notes || '', day,
+      endDay: endDay || null, startMin: hasTime ? startMin : null, endMin: hasTime ? endMin : null,
+      recurrence: recurrence || '', until: until || null, createdAt: now, updatedAt: now }
+    events.push(e)
+    return copy(e)
+  },
+  UpdateEvent: (env, e) => {
+    const i = events.findIndex(x => x.id === e.id)
+    if (i >= 0) events[i] = { ...events[i], ...e }
+  },
+  DeleteEvent: (env, id) => { const i = events.findIndex(x => x.id === id); if (i >= 0) events.splice(i, 1) },
+  EventsIn: (env, from, to) => copy(expandEvents(from, to)),
   SetDates: (id, startDate, finishDate) => Object.assign(tasks.find(t => t.id === id), { startDate, finishDate }),
   TodayTasks: (env) => copy(visibleTasks(env)),
   OverdueTasks: () => [],
@@ -253,11 +293,21 @@ const api = {
     const due = vis.filter(t => t.dueDate)
     const items = []
     if (due.length) items.push({ kind: 'today', count: due.length, taskId: due[0].id })
+    const todayISO = new Date().toISOString().slice(0, 10)
+    const occs = expandEvents(todayISO, todayISO)
+    if (occs.length) {
+      let mins = 0
+      for (const o of occs) {
+        if (o.event.startMin == null) mins += 480
+        else if (o.event.endMin > o.event.startMin) mins += o.event.endMin - o.event.startMin
+      }
+      items.push({ kind: 'events', count: occs.length, minutes: mins })
+    }
     if (!items.length) items.push({ kind: 'calm' })
     return copy({ greeting: 'morning', items })
   },
 }
-const SCOPED_CALLS = new Set(['Lists','CreateList','RenameList','DeleteList','ReorderLists','TasksIn','AllTasks','Completed','Detail','Search','TodayTasks','OverdueTasks','Home','QuickCapture','Breakdown','CreateTask','Board','WIPCount','CalendarEntries','Gantt','Activity','Dependencies','Assistant'])
+const SCOPED_CALLS = new Set(['Lists','CreateList','RenameList','DeleteList','ReorderLists','TasksIn','AllTasks','Completed','Detail','Search','TodayTasks','OverdueTasks','Home','QuickCapture','Breakdown','CreateTask','Board','WIPCount','CalendarEntries','Gantt','Activity','CreateEvent','UpdateEvent','DeleteEvent','EventsIn','Dependencies','Assistant'])
 export const TaskService = trackService(Object.fromEntries(Object.entries(api).map(([key, fn]) => [key, async (...args) => {
   calls[key] = (calls[key] || 0) + 1
   if (SCOPED_CALLS.has(key)) return fn(globalThis.__tcEnv || 'everything', ...args)
@@ -266,7 +316,7 @@ export const TaskService = trackService(Object.fromEntries(Object.entries(api).m
 export const BackupService = { DatabasePath: async () => 'test.db' }
 export const NotificationService = {}
 export function SetThemeMode() {}
-globalThis.foundationMock = { calls, tasks, flags, lists, scopes, experienceSessions, api, focusSessions, milestones,
+globalThis.foundationMock = { calls, tasks, flags, lists, scopes, experienceSessions, api, focusSessions, milestones, events,
   saveScope: api.SaveEnvironmentScope,
   get record() { return environmentRecord(readEnvironments().active) },
   get environments() { return api.Environments() },

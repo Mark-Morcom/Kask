@@ -992,6 +992,45 @@ export async function runChecks() {
         assert(mock.milestones.find(m => m.name === 'Review').isRecorded === true, 'Created column did not carry the recording flag')
       } finally { frame.remove() }
     })
+    await check('Events can be created, surface across views, and expand recurrence', async () => {
+      const todayISO = new Date().toISOString().slice(0, 10)
+      const nowSec = Math.floor(Date.now() / 1000)
+      foundationMock.events.push(
+        { id: 901, environmentId: 'everything', title: 'Dentist', notes: '', day: todayISO, endDay: null, startMin: 840, endMin: 900, recurrence: '', until: null, createdAt: nowSec, updatedAt: nowSec },
+        { id: 902, environmentId: 'everything', title: 'Standup', notes: '', day: todayISO, endDay: null, startMin: null, endMin: null, recurrence: 'daily', until: null, createdAt: nowSec, updatedAt: nowSec },
+      )
+      await navigate('Calendar', '.cal')
+      // Create through the dialog.
+      const addBtn = await waitFor(() => [...document.querySelectorAll('.cal .mini')].find(b => b.classList.contains('evt-add')))
+      addBtn.click()
+      const dlg = await waitFor(() => document.querySelector('.evd'))
+      const titleIn = dlg.querySelector('.ttl')
+      titleIn.value = 'Conference'
+      titleIn.dispatchEvent(new Event('input', { bubbles: true }))
+      await pause()
+      ;[...dlg.querySelectorAll('button')].find(b => b.classList.contains('primary')).click()
+      await waitFor(() => foundationMock.events.some(e => e.title === 'Conference'))
+      assert(!document.querySelector('.evd'), 'dialog did not close after save')
+
+      // Calendar renders seeded events in today's month cell.
+      await waitFor(() => [...document.querySelectorAll('.ev.evt')].find(c => c.textContent.includes('Dentist')))
+      assert([...document.querySelectorAll('.ev.evt')].some(c => c.textContent.includes('Standup')), 'recurring event missing from calendar')
+
+      // Home surfaces today's events once reloaded.
+      await navigate('Home', '.continue, .cap, section')
+      await waitFor(() => [...document.querySelectorAll('.ev-title')].find(c => c.textContent.includes('Dentist')))
+      assert([...document.querySelectorAll('.ev-time')].some(c => c.textContent.includes('14:00')), 'event time missing in home')
+      assert([...document.querySelectorAll('.ev-title')].some(c => c.textContent.includes('Conference')), 'created event missing in home')
+      // Recurrence expansion: standup appears on tomorrow too in month grid.
+      await navigate('Calendar', '.cal')
+      await waitFor(() => document.querySelector('.grid'))
+      const tomorrowISO = new Date(Date.now() + 86400000).toISOString().slice(0, 10)
+      const cells = [...document.querySelectorAll('.grid .cell')]
+      const tomorrowCell = cells.find(c => c.querySelector('.num')?.textContent.trim() === String(+tomorrowISO.slice(8)) && !c.classList.contains('other'))
+      if (tomorrowCell) {
+        assert([...tomorrowCell.querySelectorAll('.ev.evt')].some(c => c.textContent.includes('Standup')), 'recurring event missing on tomorrow')
+      }
+    })
   } catch (error) {
     console.error(error)
   }

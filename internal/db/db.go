@@ -175,6 +175,24 @@ CREATE TABLE focus_sessions (
 );
 CREATE INDEX idx_focus_sessions_task ON focus_sessions(task_id, started_at);
 `},
+	{12, "events", `
+CREATE TABLE events (
+    id             INTEGER PRIMARY KEY,
+    environment_id TEXT NOT NULL,
+    title          TEXT NOT NULL,
+    notes          TEXT NOT NULL DEFAULT '',
+    day            TEXT NOT NULL,          -- 'YYYY-MM-DD' first/current occurrence
+    end_day        TEXT,                   -- multi-day span end, NULL = single day
+    start_min      INTEGER,                -- minutes since midnight, NULL = all-day
+    end_min        INTEGER,
+    recurrence     TEXT NOT NULL DEFAULT '',  -- '', 'daily', 'weekdays', 'weekly'
+    until          TEXT,                   -- recurrence end date, NULL = forever
+    created_at     INTEGER NOT NULL,
+    updated_at     INTEGER NOT NULL,
+    deleted_at     INTEGER
+);
+CREATE INDEX idx_events_env ON events(environment_id, day) WHERE deleted_at IS NULL;
+`},
 }
 
 // DB wraps the sql.DB and serialises operations that swap the connection

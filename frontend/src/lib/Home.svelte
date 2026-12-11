@@ -29,6 +29,7 @@
     { id: 'boardStrip', on: false },
     { id: 'weekStrip',  on: false },
     { id: 'capture',    on: true  },
+    { id: 'events',     on: true  },
   ]
 
   const initial = untrack(() => savedState.home ?? {})
@@ -48,8 +49,11 @@
   let editing = $state(false)
 
   $effect(() => { revision; load() })
+  let todayEvents = $state([])
   async function load() {
     home = await TaskService.Home()
+    const todayISO = new Date().toISOString().slice(0, 10)
+    try { todayEvents = await TaskService.EventsIn(todayISO, todayISO) ?? [] } catch { todayEvents = [] }
     const s = await TaskService.Settings()
     if (s.dashboard_layout) {
       try {
@@ -231,6 +235,18 @@
     </section>
   {/if}
 
+  {#if cid === 'events' && todayEvents.length}
+    <section>
+      <h2>{tr('home.eventsToday')}</h2>
+      {#each todayEvents as o (o.event.id + o.day)}
+        <div class="task-row ev-row">
+          <span class="ev-time">{o.event.startMin != null ? String(Math.floor(o.event.startMin / 60)).padStart(2, '0') + ':' + String(o.event.startMin % 60).padStart(2, '0') : tr('ev.allDay')}</span>
+          <span class="ev-title">{o.event.title}</span>
+        </div>
+      {/each}
+    </section>
+  {/if}
+
   {#if cid === 'due' && visibleDue.length}
     <section>
       <h2>{tr('home.dueToday')}</h2>
@@ -397,4 +413,7 @@
   .capture-in:focus { border-color: var(--accent); }
   .ok { color: var(--ok-line); font-size: 12.5px; margin-top: 4px; }
   input[type="checkbox"] { width: 16px; height: 16px; }
+  .ev-row { align-items: baseline; }
+  .ev-time { font-size: 11px; color: var(--accent); font-variant-numeric: tabular-nums; min-width: 42px; }
+  .ev-title { font-size: 13px; color: var(--ink); }
 </style>

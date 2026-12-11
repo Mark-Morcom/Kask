@@ -1,6 +1,9 @@
 package tasks
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestAssistantDeterministicGuidance(t *testing.T) {
 	s, done := svc(t)
@@ -60,5 +63,31 @@ func TestAssistantRespectsScope(t *testing.T) {
 	}
 	if len(a.Items) != 1 || a.Items[0].Kind != "calm" {
 		t.Fatalf("scoped assistant leaked tasks: %+v", a.Items)
+	}
+}
+
+func TestAssistantIncludesEvents(t *testing.T) {
+	svc, cleanup := newSvc(t)
+	defer cleanup()
+	today := time.Now().Format("2006-01-02")
+	start, end := 840, 900
+	if _, err := svc.CreateEvent("Dentist", today, nil, &start, &end, "", nil, ""); err != nil {
+		t.Fatal(err)
+	}
+	data, err := svc.Assistant()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ev *AssistantItem
+	for i := range data.Items {
+		if data.Items[i].Kind == "events" {
+			ev = &data.Items[i]
+		}
+	}
+	if ev == nil {
+		t.Fatalf("no events item: %+v", data.Items)
+	}
+	if ev.Count != 1 || ev.Minutes != 60 {
+		t.Fatalf("events item = %+v, want count 1 minutes 60", *ev)
 	}
 }
