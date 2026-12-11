@@ -14,7 +14,7 @@
   </description>
   <launchable type="desktop-id">com.guavatree.thoughtcompass.desktop</launchable>
   <releases>
-    <release version="0.22.0" date="2026-01-11">
+    <release version="0.22.0" date="2026-12-11">
       <description>
         <p>Active-work tracking: focus sessions are now recorded with a heartbeat and combined with the time tasks spend in recording-enabled board columns. The activity timeline shows active-work envelopes with focus overlays and compact effort labels. Kanban columns gain a per-column "count time as active work" option at creation and in edit mode.</p>
       </description>
