@@ -64,14 +64,6 @@ export function parseEditorSession(payload) {
   if (state.editors.length ? !state.editors.some(e => e.id === state.activeId) : state.activeId !== null) throw new Error('Invalid active editor')
   return state
 }
-export function closeEditor(editors, activeId, closed, id) {
-  const index = editors.findIndex(e => e.id === id)
-  if (index < 0) return { editors, activeId, closed }
-  const removed = editors[index]
-  const remaining = editors.filter(e => e.id !== id)
-  return { editors: remaining, activeId: activeId === id ? remaining[Math.min(index, remaining.length - 1)]?.id ?? null : activeId,
-    closed: [removed, ...closed.filter(e => e.id !== id)].slice(0, 10) }
-}
 export function hasEditorDraft(context, depth = 0) {
   if (!context || typeof context !== 'object') return false
   if (depth > 32) return true
@@ -80,27 +72,4 @@ export function hasEditorDraft(context, depth = 0) {
     || (/^(capture|newTitle|newTask|newCol|newListName|newSub|stepsText)$/.test(key) && typeof value === 'string' && value.trim())
     || (key === 'columnDrafts' && value && Object.keys(value).length > 0)
     || (value && typeof value === 'object' && hasEditorDraft(value, depth + 1)))
-}
-export function duplicateContext(context) {
-  const clone = JSON.parse(JSON.stringify(context))
-  function clear(value) {
-    if (!value || typeof value !== 'object') return
-    for (const key of Object.keys(value)) {
-      if (/^(capture|newTitle|newTask|newCol|newListName|newSub|stepsText)$/.test(key)) value[key] = ''
-      else if (['adding', 'addingList'].includes(key)) value[key] = false
-      else if (['addingDay', 'addingCol', 'inspector'].includes(key)) value[key] = null
-      else if (key === 'columnDrafts') value[key] = {}
-      else clear(value[key])
-    }
-  }
-  clear(clone)
-  return clone
-}
-export function moveEditor(editors, id, delta) {
-  const from = editors.findIndex(e => e.id === id)
-  const to = from + delta
-  if (from < 0 || to < 0 || to >= editors.length) return editors
-  const next = [...editors]
-  ;[next[from], next[to]] = [next[to], next[from]]
-  return next
 }

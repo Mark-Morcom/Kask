@@ -14,6 +14,11 @@
   </description>
   <launchable type="desktop-id">com.guavatree.thoughtcompass.desktop</launchable>
   <releases>
+    <release version="0.24.0" date="2026-12-11">
+      <description>
+        <p>Single-tool workspace: tabs are gone. One tool is open at a time; each quietly remembers where you were while you visit others, and data refreshes on every return. Sub-project boards drill in place. The result is a calmer, smaller Studio.</p>
+      </description>
+    </release>
     <release version="0.23.0" date="2026-12-11">
       <description>
         <p>Events: time-bound commitments now live alongside tasks. Timed or all-day, single or multi-day, with daily/weekday/weekly recurrence. Events surface in the calendar, on the Home dashboard, in the assistant's capacity awareness, as upcoming-commitment chips in focus mode, and as day markers in the activity timeline.</p>

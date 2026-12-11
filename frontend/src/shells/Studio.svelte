@@ -7,8 +7,7 @@
   import ActivityBar from '../lib/ActivityBar.svelte'
   import EditorHost from '../lib/EditorHost.svelte'
   import { activityFor } from '../lib/shell-state.js'
-  import { newEditor, parseEditorSession, closeEditor, moveEditor, hasEditorDraft, duplicateContext } from '../lib/editor-state.js'
-  import TabStrip from '../lib/TabStrip.svelte'
+  import { newEditor, parseEditorSession, hasEditorDraft } from '../lib/editor-state.js'
   import EnvironmentControls from '../lib/EnvironmentControls.svelte'
   import { awaitServiceIdle } from '../lib/service-lifecycle.js'
   import { askConfirm } from '../lib/confirm.svelte.js'
@@ -22,7 +21,6 @@
   const initialEditor = newEditor('home')
   let editors = $state([initialEditor])
   let activeId = $state(initialEditor.id)
-  let closedEditors = $state([])
   const activeEditor = $derived(editors.find(editor => editor.id === activeId))
   let inspector = $state(null)
   let navigationBusy = false
@@ -130,15 +128,6 @@
       return
     }
     if ((e.ctrlKey || e.metaKey) && !e.altKey) {
-      if (e.key.toLowerCase() === 'w') { e.preventDefault(); if (activeId) closeTab(activeId); return }
-      if (e.shiftKey && e.key.toLowerCase() === 't') { e.preventDefault(); reopenTab(); return }
-      if (e.key === 'PageUp' || e.key === 'PageDown') {
-        e.preventDefault()
-        const index = editors.findIndex(editor => editor.id === activeId)
-        const next = editors[(index + (e.key === 'PageUp' ? -1 : 1) + editors.length) % editors.length]
-        if (next) activateEditor(next.id)
-        return
-      }
     }
     if (e.key === 'Escape') {
       if (focusMode) { focusMode = false; refresh(); return }
@@ -277,6 +266,10 @@
     addingList = context.addingList ?? false
     if (loadData) await loadView(editor.kind === 'gantt' && editor.mode === 'activity' ? 'activity' : editor.kind)
     else view = editor.kind
+    // Reactivated editors keep their UI state but must see fresh data —
+    // in the single-tool memory model nothing remounts, so the data
+    // reload that unmounting used to imply has to be explicit.
+    refreshKey++
     // Navigating to another editor is a decision to leave focus mode —
     // the chrome stays visible, so using it must release the mode.
     if (focusMode) focusMode = false
@@ -285,13 +278,13 @@
     if (main) { main.scrollTop = context.scrollTop || 0; main.scrollLeft = context.scrollLeft || 0 }
     return true
   }
-  async function openEditor(kind, listID = 0, duplicate = false, scope = null) {
+  async function openEditor(kind, listID = 0, scope = null) {
     const mode = kind === 'activity' ? 'activity' : 'planned'
     if (kind === 'activity') kind = 'gantt'
-    const existing = !duplicate && editors.filter(e => e.kind === kind && e.listID === listID && (kind !== 'gantt' || e.mode === mode)
+    const existing = editors.filter(e => e.kind === kind && e.listID === listID && (kind !== 'gantt' || e.mode === mode)
       && (kind !== 'board' || ((e.context.boardScope?.listID ?? 0) === (scope?.listID ?? 0) && (e.context.boardScope?.parentID ?? 0) === (scope?.parentID ?? 0))))
       .sort((a, b) => (b.lastUsed ?? 0) - (a.lastUsed ?? 0))[0]
-    if (existing?.id === activeId) return true
+    if (existing?.id === activeId) { refreshKey++; return true }  // explicit navigation always refreshes data
     if (!await prepareNavigation()) return false
     if (existing) return activateEditor(existing.id, true)
     if (editors.length >= 64) return false
@@ -311,40 +304,6 @@
   async function navigate(kind) {
     if (kind === 'focus') { if (await prepareNavigation()) focusMode = true; return }
     return openEditor(kind)
-  }
-  function editorTitle(editor) {
-    const base = editor.kind === 'list' ? lists.find(l => l.id === editor.listID)?.name ?? tr('tabs.unavailable')
-      : tr(editor.kind === 'gantt' && editor.mode === 'activity' ? 'gantt.activity' : 'nav.' + (editor.kind === 'dashboard' ? 'lists' : editor.kind))
-    const matching = editors.filter(e => e.kind === editor.kind && e.listID === editor.listID && e.mode === editor.mode)
-    return base + (matching.length > 1 ? ` · ${matching.findIndex(e => e.id === editor.id) + 1}` : '')
-  }
-  async function closeTab(id) {
-    if (!sessionReady || environmentBusy) return
-    if (closedEditors.length >= 10 && hasEditorDraft(closedEditors[9].context) && !await askConfirm(tr('tabs.evictDraft'))) return
-    const closingActive = id === activeId
-    if (closingActive && !await prepareNavigation()) return
-    const next = closeEditor(editors, activeId, closedEditors, id)
-    editors = next.editors
-    closedEditors = next.closed
-    activeId = next.activeId
-    if (!closingActive) return
-    if (activeId) await activateEditor(activeId, true)
-    await tick()
-    document.getElementById(activeId ? 'tab-' + activeId : 'main-editor')?.focus()
-  }
-  async function reopenTab() {
-    if (!closedEditors.length || editors.length >= 64 || !await prepareNavigation()) return
-    const [editor, ...rest] = closedEditors
-    closedEditors = rest
-    editors = [...editors, editor]
-    await activateEditor(editor.id, true)
-  }
-  async function duplicateTab() {
-    if (!activeEditor || editors.length >= 64 || !await prepareNavigation()) return
-    const editor = newEditor(activeEditor.kind, activeEditor.listID, activeEditor.mode)
-    editor.context = duplicateContext(activeEditor.context)
-    editors = [...editors, editor]
-    await activateEditor(editor.id, true)
   }
 
   async function openDetail(id) {
@@ -458,7 +417,7 @@
 
   function sessionSnapshot() {
     return JSON.stringify({ version: 2, sidebar: { visible: sidebarVisible, width: sidebarWidth }, activeId,
-      editors: editors.map(editor => editor.id === activeId ? { ...editor, mode: timelineMode, context: currentContext() } : editor), closed: closedEditors })
+      editors: editors.map(editor => editor.id === activeId ? { ...editor, mode: timelineMode, context: currentContext() } : editor), closed: [] })
   }
 
   async function applySession(state, loadData = true) {
@@ -476,7 +435,6 @@
       sidebarVisible = state.sidebar.visible
       sidebarWidth = state.sidebar.width
       editors = state.editors
-      closedEditors = state.closed
       activeId = state.activeId
       if (activeId) await activateEditor(activeId, true, loadData)
     } else {
@@ -487,7 +445,6 @@
       const kind = previous === 'list' && l ? 'list' : ['home', 'dashboard', 'all', 'today', 'completed', 'search', 'settings', 'board', 'calendar', 'gantt'].includes(previous) ? previous : 'home'
       const editor = newEditor(kind, kind === 'list' ? l.id : 0)
       editors = [editor]
-      closedEditors = []
       activeId = editor.id
       await activateEditor(editor.id, true, loadData) // activateEditor() also loads the view's data
     }
@@ -645,7 +602,7 @@
   }
 
   async function resetShell() {
-    if ([...editors, ...closedEditors].some(editor => hasEditorDraft(editor.context)) && !await askConfirm(tr('tabs.resetDrafts'))) return
+    if (editors.some(editor => hasEditorDraft(editor.context)) && !await askConfirm(tr('tabs.resetDrafts'))) return
     try {
       await drainSessionWrites()
       const record = await TaskService.EnvironmentSession(environmentId)
@@ -658,7 +615,6 @@
       const editor = newEditor('home')
       editors = [editor]
       activeId = editor.id
-      closedEditors = []
       sessionLoadFailed = false
       await activateEditor(editor.id, true)
       sessionReady = true
@@ -729,7 +685,7 @@
       <Sidebar {view} {lists} {selectedListID} {activity} width={sidebarWidth}
         onNavigate={navigate} onSelectList={selectList} onListsChanged={refresh}
         onClose={toggleSidebar} onResize={(width) => sidebarWidth = width}
-        onSelectBoard={(l) => openEditor('board', 0, false, { listID: l.id, title: l.name })} />
+        onSelectBoard={(l) => openEditor('board', 0, { listID: l.id, title: l.name })} />
     </div>
   {/if}
   <div class="workspace-column">
@@ -758,9 +714,6 @@
         <button data-reset-layout onclick={resetShell}>{tr('shell.resetLayout')}</button>
       </div>
     {/if}
-    <TabStrip {editors} {activeId} closedCount={closedEditors.length} titleFor={editorTitle}
-      onActivate={activateEditor} onClose={closeTab} onMove={(id, delta) => { if (sessionReady) editors = moveEditor(editors, id, delta) }}
-      onDuplicate={duplicateTab} onReopen={reopenTab} />
     <div class="editor-surface">
     {#if !sessionReady}
       <main id="main-editor" class="empty-workspace" aria-busy="true">{tr('tabs.loading')}</main>
@@ -771,7 +724,7 @@
       onBoard={(id, name, listID) => {
         const scope = id ? { parentID: id, title: name } : { listID, title: name }
         if (view === 'board') openBoard(scope)
-        else openEditor('board', 0, false, scope)
+        else openEditor('board', 0, scope)
       }}>
     {#if view === 'dashboard'}
       <h1>{tr('nav.lists')}</h1>
@@ -989,7 +942,7 @@
     <DetailPanel savedDraft={activeEditor.context.inspector} onDraft={(draft) => activeEditor.context.inspector = draft}
       bind:this={inspector} taskId={detailID} {lists}
       onClose={closeDetail} onNavigate={panelNavigate} onChanged={refresh} {offerUndo}
-      onBoard={async (id, name) => { if (await closeDetail()) await openEditor('board', 0, false, { parentID: id, title: name }) }} />
+      onBoard={async (id, name) => { if (await closeDetail()) await openEditor('board', 0, { parentID: id, title: name }) }} />
     {/key}
   {/if}
 

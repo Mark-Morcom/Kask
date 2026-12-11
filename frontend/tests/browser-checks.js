@@ -200,52 +200,32 @@ export async function runChecks() {
       await waitFor(() => !document.querySelector('.session-error') && document.querySelector('.home'))
       await waitFor(() => savedEditor().kind === 'home')
     })
-    await check('Two Calendars keep independent dates and modes; navigation reuses the recent instance', async () => {
+    await check('Calendar remembers mode and date while visiting other tools', async () => {
       await navigate('Calendar', '.cal')
       document.querySelectorAll('.cal-modes button')[1].click()
       document.querySelectorAll('.cal-nav button')[2].click()
       await pause()
-      const first = document.querySelector('.tab[aria-selected="true"]').id
-      const firstHeading = document.querySelector('.cal h1').textContent
-      click('.tab-tool')
-      await waitFor(() => document.querySelector('.tab[aria-selected="true"]').id !== first)
-      document.querySelectorAll('.cal-modes button')[2].click()
-      document.querySelectorAll('.cal-nav button')[0].click()
-      await pause()
-      const second = document.querySelector('.tab[aria-selected="true"]').id
-      const secondHeading = document.querySelector('.cal h1').textContent
+      const heading = document.querySelector('.cal h1').textContent
       await navigate('Home', '.home')
       await navigate('Calendar', '.cal')
-      assert(document.querySelector('.tab[aria-selected="true"]').id === second, 'Navigation did not reuse recent Calendar')
-      document.getElementById(first).click()
-      await waitFor(() => document.getElementById(first).getAttribute('aria-selected') === 'true')
-      assert(document.querySelector('.cal-modes .sel').textContent === 'Week', 'First Calendar lost mode')
-      assert(document.querySelector('.cal h1').textContent === firstHeading, 'First Calendar lost date')
-      document.getElementById(second).click()
-      await waitFor(() => document.getElementById(second).getAttribute('aria-selected') === 'true')
-      assert(document.querySelector('.cal h1').textContent === secondHeading, 'Second Calendar lost date')
-      assert(document.querySelectorAll('.cal').length === 1, 'Inactive Calendar is mounted')
+      assert(document.querySelector('.cal-modes .sel').textContent === 'Week', 'Calendar lost mode while away')
+      assert(document.querySelector('.cal h1').textContent === heading, 'Calendar lost date while away')
+      assert(document.querySelectorAll('.cal').length === 1, 'Multiple Calendars mounted')
     })
-    await check('Two Boards retain independent editing state and unfinished column input', async () => {
+    await check('Board remembers editing state and unfinished column input while away', async () => {
       await navigate('Board', '.board-wrap')
       click('.board-top .mini')
       const field = await waitFor(() => document.querySelector('.add-col input'))
       field.value = 'Unfinished column'
       field.dispatchEvent(new Event('input', { bubbles: true }))
       await pause()
-      const first = document.querySelector('.tab[aria-selected="true"]').id
-      click('.tab-tool')
-      await waitFor(() => document.querySelector('.tab[aria-selected="true"]').id !== first)
-      assert(document.querySelector('.add-col input').value === '', 'Duplicate copied a pending submission')
-      click('.board-top .mini')
-      await pause()
-      assert(!document.querySelector('.col-name'), 'Second Board did not exit editing')
-      document.getElementById(first).click()
-      await waitFor(() => document.getElementById(first).getAttribute('aria-selected') === 'true' && document.querySelector('.add-col input'))
-      assert(document.querySelector('.add-col input').value === 'Unfinished column', 'First Board lost unfinished input')
-      assert(document.querySelectorAll('.board-wrap').length === 1, 'Inactive Board is mounted')
+      await navigate('Home', '.home')
+      await navigate('Board', '.board-wrap')
+      await waitFor(() => document.querySelector('.add-col input'))
+      assert(document.querySelector('.add-col input').value === 'Unfinished column', 'Board lost unfinished input while away')
+      assert(document.querySelectorAll('.board-wrap').length === 1, 'Multiple Boards mounted')
     })
-    await check('Task hierarchy and quick-add drafts survive tab switching and close/reopen', async () => {
+    await check('Task hierarchy and quick-add drafts survive switching tools', async () => {
       await navigate('All tasks', '.tasklist')
       click('.tasklist .exp')
       await waitFor(() => document.querySelectorAll('.tasklist .title').length === 2)
@@ -255,30 +235,12 @@ export async function runChecks() {
       field.value = 'Unfinished task'
       field.dispatchEvent(new Event('input', { bubbles: true }))
       await pause()
-      const id = document.querySelector('.tab[aria-selected="true"]').id
       await navigate('Home', '.home')
       assert(!foundationMock.calls.CreateTask, 'Blur implicitly submitted a draft')
-      document.getElementById(id).click()
-      await waitFor(() => document.getElementById(id).getAttribute('aria-selected') === 'true' && document.querySelector('.tasklist input.add-input'))
+      await navigate('All tasks', '.tasklist')
+      await waitFor(() => document.querySelector('.tasklist input.add-input'))
       assert(document.querySelector('.tasklist input.add-input').value === 'Unfinished task', 'Task draft was lost')
-      const count = document.querySelectorAll('.tab').length
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', ctrlKey: true }))
-      await waitFor(() => document.querySelectorAll('.tab').length === count - 1)
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'T', ctrlKey: true, shiftKey: true }))
-      await waitFor(() => document.getElementById(id)?.getAttribute('aria-selected') === 'true' && document.querySelector('.tasklist input.add-input'))
-      assert(document.querySelector('.tasklist input.add-input').value === 'Unfinished task', 'Reopen lost task draft')
       await waitFor(() => document.querySelectorAll('.tasklist .title').length === 2)
-    })
-    await check('Tab reordering works without dragging', async () => {
-      const tab = document.querySelector('.tab[aria-selected="true"]')
-      const before = [...document.querySelectorAll('.tab')].map(node => node.id)
-      const index = before.indexOf(tab.id)
-      const direction = index > 0 ? -1 : 1
-      tab.dispatchEvent(new KeyboardEvent('keydown', { key: direction < 0 ? 'ArrowLeft' : 'ArrowRight', altKey: true, bubbles: true }))
-      await pause()
-      const after = [...document.querySelectorAll('.tab')].map(node => node.id)
-      assert(after[index + direction] === tab.id, 'Keyboard reorder failed')
-      assert(document.querySelector('.tab[aria-selected="true"]').id === tab.id, 'Reorder changed active editor')
     })
     await check('Failed inspector saves block tab switching and retain a recoverable draft', async () => {
       click('.tasklist .title')
@@ -288,10 +250,9 @@ export async function runChecks() {
       field.dispatchEvent(new Event('input', { bubbles: true }))
       field.dispatchEvent(new FocusEvent('blur'))
       await waitFor(() => document.querySelector('.panel')?.textContent.includes('Simulated save failure'))
-      const id = document.querySelector('.tab[aria-selected="true"]').id
       click('[data-activity="home"]')
       await pause()
-      assert(document.querySelector('.tab[aria-selected="true"]').id === id, 'Failed save allowed tab switch')
+      assert(document.querySelector('.tasklist'), 'Failed save allowed navigation away')
       assert(document.querySelector('.panel .desc').value === 'Keep this failed save', 'Failed input was discarded')
       await waitFor(() => savedEditor().context.inspector?.description === 'Keep this failed save')
       foundationMock.flags.failUpdate = false
@@ -319,14 +280,14 @@ export async function runChecks() {
       assert(foundationMock.tasks.length === before + 1, 'Capture did not create exactly one task')
       assert(foundationMock.calls.QuickCapture === beforeCalls + 1, 'Repeated submission was not guarded')
     })
-    await check('Layout save can be retried without resetting tabs or unfinished input', async () => {
-      const count = document.querySelectorAll('.tab').length
+    await check('Layout save can be retried without resetting editors or unfinished input', async () => {
+      const count = JSON.parse(foundationMock.record.payload).editors.length
       foundationMock.flags.failNextSave = true
       click('#sidebar-toggle')
       await waitFor(() => document.querySelector('.session-error'))
       click('[data-retry-session]')
       await waitFor(() => !document.querySelector('.session-error') && JSON.parse(foundationMock.record.payload).sidebar.visible === false)
-      assert(document.querySelectorAll('.tab').length === count, 'Retry reset open tabs')
+      assert(JSON.parse(foundationMock.record.payload).editors.length === count, 'Retry reset open editors')
       assert(JSON.parse(foundationMock.record.payload).editors.some(editor => editor.context.board?.newCol === 'Unfinished column'), 'Retry discarded inactive draft')
       click('#sidebar-toggle')
       await waitFor(() => document.querySelector('#context-sidebar'))
@@ -339,7 +300,7 @@ export async function runChecks() {
       click('[data-environment-create]')
       const personal = await waitFor(() => foundationMock.environments.find(env => env.name === 'Personal'))
       await waitFor(() => foundationMock.activeEnvironment === personal.id && !document.querySelector('.app').inert && document.querySelector('.home'))
-      assert(document.querySelectorAll('.tab').length === 1, 'New environment inherited source tabs')
+      assert(JSON.parse(foundationMock.record.payload).editors.length === 1, 'New environment inherited source editors')
       assert(document.querySelector('.capture-in').value === '', 'New environment copied an unfinished submission')
       await typeInput('.capture-in', 'Personal environment draft')
       await navigate('Calendar', '.cal')
@@ -416,7 +377,7 @@ export async function runChecks() {
     })
     await check('Failed environment activation leaves the current environment usable', async () => {
       const personal = foundationMock.environments.find(env => env.name === 'Personal')
-      const before = document.querySelectorAll('.tab').length
+      const before = JSON.parse(foundationMock.record.payload).editors.length
       foundationMock.flags.failActivation = true
       const select = document.querySelector('[data-environment-switch]')
       select.value = personal.id
@@ -424,7 +385,7 @@ export async function runChecks() {
       await pause()
       await waitFor(() => select.value === 'everything' && !document.querySelector('.app').inert)
       assert(foundationMock.activeEnvironment === 'everything', 'Failed activation changed active preference')
-      assert(document.querySelectorAll('.tab').length === before && document.querySelector('.capture-in').value === 'Retry environment draft', 'Failed activation replaced local state')
+      assert(JSON.parse(foundationMock.record.payload).editors.length === before && document.querySelector('.capture-in').value === 'Retry environment draft', 'Failed activation replaced local state')
       foundationMock.flags.failActivation = false
       await chooseEnvironment(personal.id)
       await chooseEnvironment('everything')
@@ -475,7 +436,7 @@ export async function runChecks() {
       await waitFor(() => foundationMock.environmentRecord(personal.id).payload === snapshot.payload && !document.querySelector('.app').inert)
       await pause()
       await chooseEnvironment(personal.id)
-      assert(document.querySelector('.tab[aria-selected="true"]').id === 'tab-' + JSON.parse(snapshot.payload).activeId, 'Recovery did not restore the selected instance')
+      assert(document.querySelector('#main-editor')?.dataset.editorKind === JSON.parse(snapshot.payload).editors.find(e => e.id === JSON.parse(snapshot.payload).activeId)?.kind, 'Recovery did not restore the selected instance')
       assert(foundationMock.tasks.length === taskCount, 'Layout recovery changed tasks')
       await chooseEnvironment('everything')
     })
@@ -508,12 +469,11 @@ export async function runChecks() {
         await waitFor(() => frame.contentDocument?.querySelector('#main-editor[data-editor-kind="calendar"]'))
         assert(!frame.contentDocument.querySelector('#context-sidebar'), 'Restored sidebar visibility is wrong')
         const stored = JSON.parse(foundationMock.record.payload)
-        assert(frame.contentDocument.querySelectorAll('.tab').length === stored.editors.length, 'Open tabs were not restored')
-        assert(frame.contentDocument.querySelector('.tab[aria-selected="true"]').id === 'tab-' + stored.activeId, 'Active instance was not restored')
+        assert(frame.contentDocument.querySelector('#main-editor')?.dataset.editorKind === stored.editors.find(e => e.id === stored.activeId)?.kind, 'Active instance was not restored')
         assert(!frame.contentWindow.foundationMock.calls.Home && !frame.contentWindow.foundationMock.calls.Board, 'Inactive editors eagerly loaded data')
         const active = stored.editors.find(editor => editor.id === stored.activeId)
         assert(frame.contentDocument.querySelector('.cal-modes .sel').textContent.trim().toLowerCase() === active.context.calendar.mode, 'Restored Calendar mode is wrong')
-        assert(stored.editors.filter(editor => editor.kind === 'calendar').length === 2, 'Independent Calendar descriptors were lost')
+        assert(stored.editors.filter(editor => editor.kind === 'calendar').length === 1, 'Calendar duplicated instead of remembered')
         assert(frame.contentDocument.documentElement.scrollWidth <= 640, 'Narrow restored shell overflows window')
       } finally { frame.remove() }
     })
@@ -533,29 +493,7 @@ export async function runChecks() {
         } finally { frame.remove() }
       }
     })
-    await check('Closing the final tab persists an empty workspace and reopening never deletes tasks', async () => {
-      const frame = document.createElement('iframe')
-      frame.src = '/?restore-check=1'
-      document.body.append(frame)
-      try {
-        await waitFor(() => frame.contentDocument?.querySelector('.tab[aria-selected="true"]'))
-        const count = frame.contentWindow.foundationMock.tasks.length
-        for (let guard = 0; guard < 64 && frame.contentDocument.querySelector('.tab'); guard++) {
-          const before = frame.contentDocument.querySelectorAll('.tab').length
-          frame.contentWindow.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown', { key: 'w', ctrlKey: true }))
-          await waitFor(() => frame.contentDocument.querySelectorAll('.tab').length === before - 1)
-        }
-        await waitFor(() => JSON.parse(frame.contentWindow.foundationMock.record.payload).editors.length === 0)
-        assert(frame.contentWindow.foundationMock.tasks.length === count, 'Closing tabs changed task records')
-        const previousDocument = frame.contentDocument
-        frame.src = '/?restore-check=1&empty=1'
-        await waitFor(() => frame.contentDocument !== previousDocument && frame.contentDocument?.querySelector('.empty-workspace')?.textContent.includes('No views open'))
-        assert(!frame.contentDocument.querySelector('.tab') && !frame.contentDocument.querySelector('.home'), 'Restart forcibly reopened Home')
-        frame.contentDocument.querySelectorAll('.tab-tool')[1].click()
-        await waitFor(() => frame.contentDocument.querySelector('.tab[aria-selected="true"]'))
-      } finally { frame.remove() }
-    })
-    await check('Board instances restore independent nested scroll positions', async () => {
+    await check('Board nested scroll position survives switching tools', async () => {
       const frame = document.createElement('iframe')
       frame.src = '/?restore-check=1&scroll=1'
       frame.style.width = '640px'
@@ -564,24 +502,19 @@ export async function runChecks() {
       try {
         await waitFor(() => frame.contentDocument?.querySelector('#app > *'))
         const doc = frame.contentDocument
-        // Deterministic starting point: land on Home first (the restored
-        // editor varies with leftover session state), then open Board.
         doc.querySelector('[data-activity="home"]')?.click()
         await waitFor(() => doc.querySelector('.home'))
         doc.querySelector('[data-activity="boards"]').click()
         await waitFor(() => doc.querySelector('.board .col'))
         await pause()
-        const first = doc.querySelector('.tab[aria-selected="true"]').id
         doc.querySelector('.board').scrollLeft = 60
         doc.querySelector('.board').dispatchEvent(new Event('scroll'))
-        await waitFor(() => Object.values(JSON.parse(frame.contentWindow.foundationMock.record.payload).editors.find(editor => 'tab-' + editor.id === first).context.scrollPositions ?? {}).some(offset => offset[1] === 60))
-        doc.querySelector('.tab-tool').click()
-        await waitFor(() => doc.querySelector('.tab[aria-selected="true"]').id !== first && doc.querySelector('.board')?.scrollLeft === 60)
-        doc.querySelector('.board').scrollLeft = 0
-        doc.querySelector('.board').dispatchEvent(new Event('scroll'))
-        await pause()
-        doc.getElementById(first).click()
-        await waitFor(() => doc.getElementById(first).getAttribute('aria-selected') === 'true' && doc.querySelector('.board')?.scrollLeft === 60)
+        await waitFor(() => Object.values(JSON.parse(frame.contentWindow.foundationMock.record.payload).editors.find(e => e.kind === 'board')?.context.scrollPositions ?? {}).some(offset => offset[1] === 60))
+        // Away and back: the board's own scroll memory returns.
+        doc.querySelector('[data-activity="home"]').click()
+        await waitFor(() => doc.querySelector('.home'))
+        doc.querySelector('[data-activity="boards"]').click()
+        await waitFor(() => doc.querySelector('.board') && doc.querySelector('.board').scrollLeft === 60)
       } finally { frame.remove() }
     })
     await check('Organisational scope filters views and routes capture without duplicating tasks', async () => {
@@ -687,7 +620,7 @@ export async function runChecks() {
         assert(doc.querySelector('[data-environment-switch]').value === id, 'Named environment preference was not restored')
         assert(!doc.querySelector('#context-sidebar'), 'Named environment layout was not restored')
         assert(!frame.contentWindow.foundationMock.calls.Home, 'Inactive named Home loaded eagerly')
-        assert(doc.querySelectorAll('.tab').length === 2, 'Named environment inherited another environment’s tabs')
+        assert(JSON.parse(frame.contentWindow.foundationMock.record.payload || '{}').editors?.length === 2, 'Named environment inherited another environment’s editors')
         doc.querySelector('[data-activity="home"]').click()
         await waitFor(() => doc.querySelector('.capture-in')?.value === 'Restart environment draft')
       } finally { frame.remove() }
@@ -715,11 +648,11 @@ export async function runChecks() {
         const doc = frame.contentDocument
         const mock = frame.contentWindow.foundationMock
         const envBefore = mock.activeEnvironment
-        // Open a second tab and wait until the workspace session records it.
-        doc.querySelector('.tab-tool').click()
-        await waitFor(() => doc.querySelectorAll('.tab').length === 2
+        // Open a second tool and wait until the workspace session records it.
+        doc.querySelector('[data-activity="calendar"]')?.click()
+        await waitFor(() => doc.querySelector('.cal')
           && JSON.parse(mock.record.payload || '{}').editors?.length === 2)
-        const tabsBefore = doc.querySelectorAll('.tab').length
+        const editorsBefore = JSON.parse(mock.record.payload || '{}').editors?.length
         switchIn(frame, 'guided')
         await waitFor(() => doc.querySelector('.guided .assistant'))
         assert(doc.querySelector('.guided .assistant .atext'), 'Assistant produced no guidance')
@@ -739,10 +672,9 @@ export async function runChecks() {
         assert(mock.experienceSessions.guided.payload.includes('"experience":"guided"'), 'Guided state not persisted')
         // Back to Studio: same tabs, same environment.
         switchIn(frame, 'studio')
-        await waitFor(() => doc.querySelector('.app .tab'))
-        const tabsAfter = doc.querySelectorAll('.tab').length
-        const recordTabs = JSON.parse(mock.record.payload || '{}').editors?.length
-        assert(tabsAfter === tabsBefore, `Tabs changed across experience switch: before=${tabsBefore} after=${tabsAfter} record=${recordTabs}`)
+        await waitFor(() => doc.querySelector('.app'))
+        const editorsAfter = JSON.parse(mock.record.payload || '{}').editors?.length
+        assert(editorsAfter === editorsBefore, `Editors changed across experience switch: before=${editorsBefore} after=${editorsAfter}`)
         assert(mock.activeEnvironment === envBefore, 'Workspace changed across experience switch')
       } finally { frame.remove() }
     })
@@ -767,7 +699,7 @@ export async function runChecks() {
         const studioPayload = JSON.parse(mock.experienceSessions.studio.payload || '{}')
         assert(!studioPayload.layout, 'Guided layout leaked into Studio state')
         switchIn(frame, 'studio')
-        await waitFor(() => doc.querySelector('.app .tab'))
+        await waitFor(() => doc.querySelector('.app #main-editor, .app .home, .app .cal'))
         switchIn(frame, 'guided')
         await waitFor(() => doc.querySelector('.guided .grid'))
         await pause()
@@ -900,7 +832,6 @@ export async function runChecks() {
       assert(!focusEl.closest('.editor-surface'), 'Focus mode renders as tab content instead of an app-level mode')
       assert(focusEl.closest('.workspace-column'), 'Focus mode does not cover the workspace column')
       assert(document.querySelector('.activity-bar'), 'Activity bar hidden by focus mode')
-      assert(!document.querySelector('.tab'), 'Tab strip should be covered by focus mode')
       const rect = focusEl.getBoundingClientRect()
       const bar = document.querySelector('.activity-bar').getBoundingClientRect()
       assert(rect.left >= bar.right - 1, 'Focus mode overlaps the activity bar')
@@ -1000,6 +931,9 @@ export async function runChecks() {
         { id: 902, environmentId: 'everything', title: 'Standup', notes: '', day: todayISO, endDay: null, startMin: null, endMin: null, recurrence: 'daily', until: null, createdAt: nowSec, updatedAt: nowSec },
       )
       await navigate('Calendar', '.cal')
+      // Editor memory may hold a cursor away from today — return first.
+      document.querySelectorAll('.cal-nav button')[1].click()
+      await pause()
       // Create through the dialog.
       const addBtn = await waitFor(() => [...document.querySelectorAll('.cal .mini')].find(b => b.classList.contains('evt-add')))
       addBtn.click()
@@ -1023,6 +957,9 @@ export async function runChecks() {
       assert([...document.querySelectorAll('.ev-title')].some(c => c.textContent.includes('Conference')), 'created event missing in home')
       // Recurrence expansion: standup appears on tomorrow too in month grid.
       await navigate('Calendar', '.cal')
+      document.querySelectorAll('.cal-modes button')[0].click()
+      document.querySelectorAll('.cal-nav button')[1].click()
+      await pause()
       await waitFor(() => document.querySelector('.grid'))
       const tomorrowISO = new Date(Date.now() + 86400000).toISOString().slice(0, 10)
       const cells = [...document.querySelectorAll('.grid .cell')]
