@@ -146,15 +146,19 @@ export async function runChecks() {
       assert(document.querySelectorAll('.tasklist .title').length === 2, 'Expanded children disappeared')
       closeDetail()
     })
-    await check('Search sends task ID to detail panel', async () => {
+    await check('Search is available on every view without leaving it', async () => {
+      const cal = await navigate('Calendar', '.cal')
       window.dispatchEvent(new KeyboardEvent('keydown', { key: '/' }))
-      const field = await waitFor(() => document.querySelector('input.search'))
+      assert(document.activeElement?.id === 'global-search', '/ did not focus the header search field')
+      const field = document.querySelector('#global-search')
       field.value = 'Foundation'
       field.dispatchEvent(new Event('input', { bubbles: true }))
-      await waitFor(() => document.querySelector('.hit'))
-      click('.hit')
+      await waitFor(() => document.querySelector('.searchbox-hit'), 4000)
+      assert(document.querySelector('.cal') === cal, 'Searching remounted the editor')
+      document.querySelector('.searchbox-hit').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
       await waitFor(() => document.querySelector('.panel .title-in'))
       closeDetail()
+      assert(document.querySelector('.cal') === cal, 'Picking a result remounted the editor')
     })
     await check('Sidebar hides without unmounting the editor and returns keyboard focus', async () => {
       const calendar = await navigate('Calendar', '.cal')
@@ -906,7 +910,8 @@ export async function runChecks() {
         editBtn.click()
         await waitFor(() => doc.querySelector('.rec-check'))
         const toggles = doc.querySelectorAll('.rec-check')
-        assert(toggles.length >= 3, 'Recording toggles missing in column edit mode')
+        // The Done column cannot record by design (v0.24.1) — 3 columns yield 2 toggles.
+        assert(toggles.length === 2, 'Recording toggles missing in column edit mode')
         assert(toggles[1].checked === true, 'Default In Progress column should record (seeded from wip)')
         // Toggle the first column on and confirm the service write.
         toggles[0].click()

@@ -9,6 +9,7 @@
   import { GUIDED_COMPONENTS } from '../lib/experience-state.js'
   import AssistantHost from '../lib/AssistantHost.svelte'
   import ExperienceSwitcher from '../lib/ExperienceSwitcher.svelte'
+  import SearchBox from '../lib/SearchBox.svelte'
   import DetailPanel from '../lib/DetailPanel.svelte'
   import Board from '../lib/Board.svelte'
   import Calendar from '../lib/Calendar.svelte'
@@ -232,6 +233,7 @@
       <span class="gtitle">{tr('guided.title')}</span>
     {/if}
     <span class="grow"></span>
+    <SearchBox onPick={(id) => openDetail(id)} />
     {#if !frame}
       <button class="mini" class:sel={editing} onclick={() => editing = !editing}>
         {editing ? tr('guided.editDone') : tr('guided.editLayout')}

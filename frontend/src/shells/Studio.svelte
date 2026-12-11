@@ -1,5 +1,6 @@
 <script>
   import { TaskService, BackupService, NotificationService } from '../lib/api.js'
+  import SearchBox from '../lib/SearchBox.svelte'
   import Sidebar from '../lib/Sidebar.svelte'
   import TaskList from '../lib/TaskList.svelte'
   import DetailPanel from '../lib/DetailPanel.svelte'
@@ -59,6 +60,7 @@
 
   // search
   let query = $state('')
+  let searchBox
   let results = $state(null)
 
   // dashboard quick add
@@ -138,7 +140,7 @@
     const tag = e.target?.tagName
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return
     const nav = { h: 'home', t: 'today', b: 'board', c: 'calendar', g: 'gantt', l: 'all' }
-    if (e.key === '/') { e.preventDefault(); navigate('search'); return }
+    if (e.key === '/') { e.preventDefault(); searchBox?.focus(); return }
     if (e.key === 'f') { navigate('focus'); return }
     if (nav[e.key] && view !== nav[e.key]) navigate(nav[e.key])
   }
@@ -716,6 +718,8 @@
           onTaskName={async (id) => await TaskService.Detail('everything', id)} />
       </div>
       <ExperienceSwitcher {experience} busy={experienceBusy || environmentBusy || sessionBlocked} onSwitch={onSwitchExperience} />
+      <span class="hdr-spacer"></span>
+      <SearchBox bind:this={searchBox} onPick={(id) => openDetail(id)} />
       <span class="editor-label">{tr(view === 'list' ? 'nav.lists' : view === 'gantt' && timelineMode === 'activity' ? 'gantt.activity' : 'nav.' + (view === 'dashboard' ? 'lists' : view))}</span>
     </header>
     {#if sessionError}
@@ -988,6 +992,7 @@
   .app { display: flex; height: 100%; position: relative; }
   .sidebar-slot { flex-shrink: 0; min-height: 0; }
   .workspace-column { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+  .hdr-spacer { flex: 1 1 auto; }
   .workspace-header { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
   .workspace-header button, .session-error button { border: 1px solid var(--line); background: var(--card); border-radius: 5px; color: var(--ink); cursor: pointer; padding: 5px 10px; }
   .workspace-name { display: flex; align-items: center; gap: 6px; font-size: 12px; min-width: 0; }
