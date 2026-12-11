@@ -175,7 +175,7 @@
 
 <style>
   .focus {
-    position: fixed; inset: 0; z-index: 20;
+    flex: 1; min-height: 0; width: 100%;
     background: var(--paper); display: flex; flex-direction: column;
     align-items: center; overflow-y: auto;
   }

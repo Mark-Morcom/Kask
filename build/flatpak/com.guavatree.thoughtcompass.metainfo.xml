@@ -14,6 +14,9 @@
   </description>
   <launchable type="desktop-id">com.guavatree.thoughtcompass.desktop</launchable>
   <releases>
+    <release version="0.21.12" date="2026-12-11">
+      <description><p>Focus mode is now an application-level mode: it fills the whole workspace while the navigation sidebar stays visible, so you can always navigate away — doing so gently releases the mode. Previously it was a full-screen overlay that hid all navigation.</p></description>
+    </release>
     <release version="0.21.11" date="2026-12-11">
       <description><p>Assistant copy now uses proper plurals in all 26 languages ("2 things planned" instead of "2 thing(s) planned"), with correct singular forms throughout. The Guided dashboard and Studio home are now centred in wide windows instead of clustering left, and muted-text contrast fully meets accessibility standards in the light theme.</p></description>
     </release>

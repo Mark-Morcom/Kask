@@ -887,6 +887,37 @@ export async function runChecks() {
         assert(mock.tasks[0].completedAt, 'Retried completion did not persist')
       } finally { frame.remove() }
     })
+    await check('Focus mode keeps navigation visible and releases when navigating away', async () => {
+      // Enter focus from the Home focus row.
+      await navigate('Home', '.home')
+      const focusBtn = await waitFor(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Focus'))
+      focusBtn.click()
+      const focusEl = await waitFor(() => document.querySelector('.focus'))
+
+      // Focus mode is an app-level mode: it covers the whole workspace
+      // column — header, tab strip and editors — but never the navigation
+      // chrome, so the user can always navigate away.
+      assert(!focusEl.closest('.editor-surface'), 'Focus mode renders as tab content instead of an app-level mode')
+      assert(focusEl.closest('.workspace-column'), 'Focus mode does not cover the workspace column')
+      assert(document.querySelector('.activity-bar'), 'Activity bar hidden by focus mode')
+      assert(!document.querySelector('.tab'), 'Tab strip should be covered by focus mode')
+      const rect = focusEl.getBoundingClientRect()
+      const bar = document.querySelector('.activity-bar').getBoundingClientRect()
+      assert(rect.left >= bar.right - 1, 'Focus mode overlaps the activity bar')
+
+      // Navigating away via the sidebar releases the mode.
+      click('[data-activity="calendar"]')
+      await waitFor(() => !document.querySelector('.focus'))
+      assert(document.querySelector('#main-editor'), 'Editor did not return after leaving focus')
+
+      // Escape still releases the mode too.
+      navigate('Home', '.home')
+      const focusBtn2 = await waitFor(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Focus'))
+      focusBtn2.click()
+      await waitFor(() => document.querySelector('.focus'))
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      await waitFor(() => !document.querySelector('.focus'))
+    })
   } catch (error) {
     console.error(error)
   }

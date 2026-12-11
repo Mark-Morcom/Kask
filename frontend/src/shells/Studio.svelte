@@ -277,6 +277,9 @@
     addingList = context.addingList ?? false
     if (loadData) await loadView(editor.kind === 'gantt' && editor.mode === 'activity' ? 'activity' : editor.kind)
     else view = editor.kind
+    // Navigating to another editor is a decision to leave focus mode —
+    // the chrome stays visible, so using it must release the mode.
+    if (focusMode) focusMode = false
     await tick()
     const main = document.getElementById('main-editor')
     if (main) { main.scrollTop = context.scrollTop || 0; main.scrollLeft = context.scrollLeft || 0 }
@@ -730,6 +733,9 @@
     </div>
   {/if}
   <div class="workspace-column">
+    {#if focusMode}
+      <FocusMode onExit={exitFocus} onChanged={refresh} />
+    {:else}
     <header class="workspace-header">
       <button id="sidebar-toggle" aria-controls="context-sidebar" aria-expanded={sidebarVisible}
         aria-label={tr(sidebarVisible ? 'shell.hideSidebar' : 'shell.showSidebar')}
@@ -988,11 +994,8 @@
   {/if}
 
     </div>
+    {/if}
   </div>
-
-  {#if focusMode}
-    <FocusMode onExit={exitFocus} onChanged={refresh} />
-  {/if}
 
   {#if errMsg}
     <div class="undo-toast error-toast" role="alert">

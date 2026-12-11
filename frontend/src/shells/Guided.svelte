@@ -241,6 +241,9 @@
   </header>
 
   <main class="gmain">
+  {#if focusMode}
+    <FocusMode onExit={() => { focusMode = false; refresh() }} onChanged={refresh} />
+  {:else}
   {#if !frame}
     {#if editing}
       <div class="editor">
@@ -446,6 +449,7 @@
     {/if}
     {/key}
   {/if}
+    {/if}
   </main>
 
   {#if detailID && !focusMode}
@@ -453,10 +457,6 @@
       bind:this={inspector}
       onClose={closeDetail} onNavigate={panelNavigate} onChanged={refresh} {offerUndo}
       onBoard={async (id, name) => { if (await closeDetail()) openFeature('board', { parentID: id, title: name }) }} />
-  {/if}
-
-  {#if focusMode}
-    <FocusMode onExit={() => { focusMode = false; refresh() }} onChanged={refresh} />
   {/if}
 
   {#if errMsg}
