@@ -3,30 +3,34 @@
 Ordered by impact on the founding mission (see `docs/MISSION.md`).
 Each milestone is a shippable `0.x.0` version; patches become `0.x.y`.
 
-## Forward plan — refinement era (agreed 2026-12-09)
+## Forward plan — evaluation & release programme (agreed 2026-12-11)
 
-New feature expansion (Focus/0.22, onboarding, AI) is paused. The product is
-refined as it stands, in two phases. Patches install locally each time.
+Feature expansion is paused. The product moves from building to proving:
+live-in evaluation, personalised onboarding, and public-release preparation.
+Philosophy: the software adapts to the person; nothing is added because it
+is possible. Full brief in the v0.25+ programme documents.
 
-### Phase 1 — code refinement
+### Milestones
 
-1. **User-facing correctness** — translation coverage (all 99 missing keys,
-   all 25 locales, machine-translated in batches); replace `window.confirm`
-   with calm in-app confirmations; keyboard/focus/error-path consistency
-   across Guided and Studio. Guided refinement is audit-driven.
-2. **Per-feature strengthening** — rolling audit-driven pass over Board,
-   Calendar, Timeline, TaskList, DetailPanel, FocusMode, environments/scopes,
-   backup/recovery: error paths, edge cases, efficiency, test depth.
-3. **Structural hygiene** — assistant/Home dedupe, i18n namespace consistency,
-   harness hardening (partly done in 0.21.2).
+| Version | Milestone | Depends on |
+|---|---|---|
+| **0.25.0** | Calendar overflow "+N more" — the one identified usability defect (docs/CALENDAR-OVERFLOW.md) | nothing — can start immediately |
+| **0.26.0** | Personalised onboarding — 5-question flow, per-experience configuration, upgrade-safe migration (docs/ONBOARDING-SPEC.md) | nothing architecturally, but largest single item |
+| **0.27.0** | Release preparation — user documentation, packaging/distribution execution, data-safety docs (docs/RELEASE-READINESS.md) | 0.26.0 (docs must describe the real first-use experience) |
+| **1.0.0** | Public release | evaluation concluded + 0.27.0 |
 
-### Phase 2 — visual adjustments
+### Parallel tracks (no version of their own)
 
-Deeper design refinement within the current layout structure: visual
-hierarchy, card/panel design, spacing/typography system, density and
-text-size tuning, theme/wallpaper polish, dark/light contrast audit, Guided
-visual distinctiveness.
+- **Live-in product evaluation** (docs/PRODUCT-EVALUATION.md + EVALUATION-JOURNAL.md) — starts now, ends when evidence is sufficient. Gates 1.0.0.
+- **Focus-experience question** — the original app-shelf Focus concept vs the shipped focus mode: evidence-gathering only. A proposal may be written from journal evidence; nothing is implemented without a demonstrated user need.
+- **Defect fixes** found during evaluation land as 0.2x.y patches.
 
+### Independence and ordering
+
+- 0.25.0 is fully independent — small, safe, can ship immediately without waiting for anything
+- 0.26.0 is independent of 0.25.0 but is the largest item; both may proceed in either order, though shipping the small one first keeps momentum and isolates regression surface
+- 0.27.0 documentation depends on onboarding existing (the docs describe it)
+- 1.0.0 depends on everything above plus the evaluation verdict
 
 ## Workspace evolution — rolling check (2026-12-09)
 
