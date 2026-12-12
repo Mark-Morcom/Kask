@@ -8,10 +8,12 @@ import (
 	"runtime"
 	"strings"
 
+	"sync/atomic"
 	"thoughtcompass/internal/db"
 	"thoughtcompass/internal/tasks"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 )
 
@@ -20,6 +22,9 @@ var assets embed.FS
 
 //go:embed VERSION
 var version string
+
+//go:embed build/thoughtcompass-icon.png
+var trayIcon []byte
 
 // Version returns the application version (embedded at build time).
 func (s *TaskService) Version() string { return strings.TrimSpace(version) }
@@ -100,6 +105,33 @@ func main() {
 		BackgroundColour: application.NewRGB(250, 250, 248),
 	})
 	taskSvc.window = win
+
+	// Close hides to the tray rather than quitting — ThoughtCompass is a
+	// companion, and companions don't storm off when you're not looking.
+	// Real quits happen deliberately, from the tray menu.
+	var quitting atomic.Bool
+	win.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		if quitting.Load() {
+			return
+		}
+		e.Cancel()
+		win.Hide()
+	})
+
+	tray := app.SystemTray.New()
+	menu := application.NewMenu()
+	menu.Add("Open ThoughtCompass").OnClick(func(*application.Context) {
+		win.Show().Focus()
+	})
+	menu.AddSeparator()
+	menu.Add("Quit ThoughtCompass").OnClick(func(*application.Context) {
+		quitting.Store(true)
+		app.Quit()
+	})
+	tray.SetIcon(trayIcon)
+	tray.SetMenu(menu)
+	tray.SetTooltip("ThoughtCompass")
+	tray.AttachWindow(win)
 
 	if err := app.Run(); err != nil {
 		log.Fatal(err)

@@ -14,6 +14,11 @@
   </description>
   <launchable type="desktop-id">com.guavatree.thoughtcompass.desktop</launchable>
   <releases>
+    <release version="0.25.2" date="2026-12-12">
+      <description>
+        <p>Closing the window now minimises ThoughtCompass to the system tray instead of quitting — it stays companion-ready in the background. Quit deliberately from the tray menu.</p>
+      </description>
+    </release>
     <release version="0.25.1" date="2026-12-12">
       <description>
         <p>Fix: the calendar week/day all-day header now aligns exactly with the time-grid columns below it.</p>
