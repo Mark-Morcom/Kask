@@ -206,6 +206,7 @@ export default {
   'cal.overdue': '期限切れ',
   'cal.loadErr': 'カレンダーを読み込めませんでした',
   'cal.addErr': 'タスクを作成できませんでした',
+  'cal.moveErr': ' — ',
   'cal.kind.start': '開始',
   'cal.kind.finish': '完了',
   'cal.kind.due': '期限',

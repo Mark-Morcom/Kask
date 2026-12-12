@@ -206,6 +206,7 @@ export default {
   'cal.overdue': 'Forfaldet',
   'cal.loadErr': 'Kunne ikke indlæse kalenderen',
   'cal.addErr': 'Kunne ikke oprette opgaven',
+  'cal.moveErr': 'Kunne ikke flytte — intet blev ændret',
   'cal.kind.start': 'Start',
   'cal.kind.finish': 'Slut',
   'cal.kind.due': 'Forfaldsdato',

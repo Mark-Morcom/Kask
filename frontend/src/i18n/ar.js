@@ -206,6 +206,7 @@ export default {
   'cal.overdue': 'متأخرة',
   'cal.loadErr': 'تعذر تحميل التقويم',
   'cal.addErr': 'تعذر إنشاء المهمة',
+  'cal.moveErr': 'تعذّر النقل — لم يتغير شيء',
   'cal.kind.start': 'بداية',
   'cal.kind.finish': 'نهاية',
   'cal.kind.due': 'موعد الاستحقاق',

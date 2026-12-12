@@ -293,6 +293,7 @@ export default {
   'cal.overdue': 'Overdue',
   'cal.loadErr': 'Could not load the calendar',
   'cal.addErr': 'Could not create the task',
+  'cal.moveErr': 'Could not move it — nothing was changed',
   'cal.kind.start': 'Start',
   'cal.kind.finish': 'Finish',
   'cal.kind.due': 'Due',

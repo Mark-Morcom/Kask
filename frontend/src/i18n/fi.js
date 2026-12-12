@@ -206,6 +206,7 @@ export default {
   'cal.overdue': 'Myöhässä',
   'cal.loadErr': 'Kalenteria ei voitu ladata',
   'cal.addErr': 'Tehtävää ei voitu luoda',
+  'cal.moveErr': 'Siirto epäonnistui — mitään ei muutettu',
   'cal.kind.start': 'Alku',
   'cal.kind.finish': 'Loppu',
   'cal.kind.due': 'Eräpäivä',

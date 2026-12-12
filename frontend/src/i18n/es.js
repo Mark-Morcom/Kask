@@ -218,6 +218,7 @@ export default {
   'cal.overdue': 'Vencidas',
   'cal.loadErr': 'No se pudo cargar el calendario',
   'cal.addErr': 'No se pudo crear la tarea',
+  'cal.moveErr': 'No se pudo mover — no se cambió nada',
   'cal.kind.start': 'Inicio',
   'cal.kind.finish': 'Fin',
   'cal.kind.due': 'Vence',

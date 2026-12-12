@@ -206,6 +206,7 @@ export default {
   'cal.overdue': 'Omeškané',
   'cal.loadErr': 'Kalendár sa nepodarilo načítať',
   'cal.addErr': 'Úlohu sa nepodarilo vytvoriť',
+  'cal.moveErr': 'Nepodarilo sa presunúť — nič sa nezmenilo',
   'cal.kind.start': 'Začiatok',
   'cal.kind.finish': 'Koniec',
   'cal.kind.due': 'Termín',

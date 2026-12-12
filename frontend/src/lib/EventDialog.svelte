@@ -7,7 +7,7 @@
   import { t as tr } from '../i18n/index.svelte.js'
   import { focus } from './focus.js'
 
-  let { event = null, day = '', onClose = () => {} } = $props()
+  let { event = null, day = '', startMin = null, endMin = null, onClose = () => {} } = $props()
 
   function minToTime(m) {
     if (m == null) return ''
@@ -23,9 +23,9 @@
   let title = $state(event?.title ?? '')
   let evDay = $state(event?.day ?? day ?? today())
   let endDay = $state(event?.endDay ?? '')
-  let timed = $state(event?.startMin != null)
-  let startT = $state(minToTime(event?.startMin) || '09:00')
-  let endT = $state(minToTime(event?.endMin) || '10:00')
+  let timed = $state(event?.startMin != null || (!event && startMin != null))
+  let startT = $state(minToTime(event?.startMin ?? startMin) || '09:00')
+  let endT = $state(minToTime(event?.endMin ?? endMin) || '10:00')
   let recurrence = $state(event?.recurrence ?? '')
   let until = $state(event?.until ?? '')
   let notes = $state(event?.notes ?? '')

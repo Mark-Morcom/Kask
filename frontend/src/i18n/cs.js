@@ -206,6 +206,7 @@ export default {
   'cal.overdue': 'Zpožděné',
   'cal.loadErr': 'Kalendář se nepodařilo načíst',
   'cal.addErr': 'Úkol se nepodařilo vytvořit',
+  'cal.moveErr': 'Nepodařilo se přesunout — nic se nezměnilo',
   'cal.kind.start': 'Začátek',
   'cal.kind.finish': 'Konec',
   'cal.kind.due': 'Termín',

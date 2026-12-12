@@ -206,6 +206,7 @@ export default {
   'cal.overdue': 'Gecikmiş',
   'cal.loadErr': 'Takvim yüklenemedi',
   'cal.addErr': 'Görev oluşturulamadı',
+  'cal.moveErr': 'Taşınamadı — hiçbir şey değiştirilmedi',
   'cal.kind.start': 'Başlangıç',
   'cal.kind.finish': 'Bitiş',
   'cal.kind.due': 'Son tarih',

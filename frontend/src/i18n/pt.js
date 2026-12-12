@@ -206,6 +206,7 @@ export default {
   'cal.overdue': 'Em atraso',
   'cal.loadErr': 'Não foi possível carregar o calendário',
   'cal.addErr': 'Não foi possível criar a tarefa',
+  'cal.moveErr': 'Não foi possível mover — nada foi alterado',
   'cal.kind.start': 'Início',
   'cal.kind.finish': 'Fim',
   'cal.kind.due': 'Vencimento',

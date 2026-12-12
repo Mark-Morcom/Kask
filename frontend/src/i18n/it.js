@@ -206,6 +206,7 @@ export default {
   'cal.overdue': 'In ritardo',
   'cal.loadErr': 'Impossibile caricare il calendario',
   'cal.addErr': 'Impossibile creare l’attività',
+  'cal.moveErr': 'Impossibile spostare — nulla è stato modificato',
   'cal.kind.start': 'Inizio',
   'cal.kind.finish': 'Fine',
   'cal.kind.due': 'Scadenza',

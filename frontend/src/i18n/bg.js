@@ -206,6 +206,7 @@ export default {
   'cal.overdue': 'Просрочена',
   'cal.loadErr': 'Календарът не се зареди',
   'cal.addErr': 'Задачата не можа да се създаде',
+  'cal.moveErr': '     —    ',
   'cal.kind.start': 'Начало',
   'cal.kind.finish': 'Край',
   'cal.kind.due': 'Срок',

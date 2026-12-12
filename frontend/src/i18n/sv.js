@@ -206,6 +206,7 @@ export default {
   'cal.overdue': 'Försenad',
   'cal.loadErr': 'Kunde inte ladda kalendern',
   'cal.addErr': 'Kunde inte skapa uppgiften',
+  'cal.moveErr': 'Kunde inte flytta — inget ändrades',
   'cal.kind.start': 'Start',
   'cal.kind.finish': 'Slut',
   'cal.kind.due': 'Förfallodatum',

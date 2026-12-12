@@ -218,6 +218,7 @@ export default {
   'cal.overdue': 'Agterstallig',
   'cal.loadErr': 'Kon nie die kalender laai nie',
   'cal.addErr': 'Kon nie die taak skep nie',
+  'cal.moveErr': 'Kon dit nie skuif nie — niks is verander nie',
   'cal.kind.start': 'Begin',
   'cal.kind.finish': 'Einde',
   'cal.kind.due': 'Verval',

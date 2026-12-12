@@ -206,6 +206,7 @@ export default {
   'cal.overdue': 'Întârziată',
   'cal.loadErr': 'Calendarul nu s-a putut încărca',
   'cal.addErr': 'Sarcina nu s-a putut crea',
+  'cal.moveErr': 'Nu s-a putut muta — nimic nu a fost schimbat',
   'cal.kind.start': 'Început',
   'cal.kind.finish': 'Final',
   'cal.kind.due': 'Scadență',

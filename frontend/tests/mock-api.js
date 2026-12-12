@@ -174,7 +174,7 @@ const api = {
   Board: (env, listID, parentID) => copy(milestones.map(m => ({ ...m, tasks: visibleTasks(env).filter(t => t.milestoneId === m.id && t.parentId === (parentID || null)) }))),
   Milestones: () => copy(milestones),
   WIPCount: () => 0,
-  CalendarEntries: (env, from) => copy(visibleTasks(env).filter(t => t.dueDate).map(t => ({ ...t, startDate: null, finishDate: null, dueDate: from }))),
+  CalendarEntries: (env, from) => copy(visibleTasks(env).filter(t => t.dueDate || t.startDate || t.finishDate)),
   Gantt: (env) => copy({ rows: visibleTasks(env).map((task, i) => ({ task, depth: i, hasChildren: i === 0, effectiveStart: day, effectiveFinish: day, childCount: task.childCount, completedChildCount: 0 })), edges: [] }),
   Activity: (env) => copy(visibleTasks(env).map((task, i) => ({ task, depth: i, hasChildren: i === 0, events: [{ kind: 'created', at: now - 86400 }], focusSessions: focusSessions.filter(fs => fs.taskId === task.id) }))),
   Detail: (env, id) => {

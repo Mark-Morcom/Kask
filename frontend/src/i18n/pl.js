@@ -206,6 +206,7 @@ export default {
   'cal.overdue': 'Zaległe',
   'cal.loadErr': 'Nie udało się wczytać kalendarza',
   'cal.addErr': 'Nie udało się utworzyć zadania',
+  'cal.moveErr': 'Nie udało się przenieść — nic nie zmieniono',
   'cal.kind.start': 'Start',
   'cal.kind.finish': 'Koniec',
   'cal.kind.due': 'Termin',

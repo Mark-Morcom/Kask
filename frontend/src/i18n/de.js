@@ -218,6 +218,7 @@ export default {
   'cal.overdue': 'Überfällig',
   'cal.loadErr': 'Kalender konnte nicht geladen werden',
   'cal.addErr': 'Aufgabe konnte nicht erstellt werden',
+  'cal.moveErr': 'Verschieben nicht möglich — nichts wurde geändert',
   'cal.kind.start': 'Beginn',
   'cal.kind.finish': 'Ende',
   'cal.kind.due': 'Fällig',

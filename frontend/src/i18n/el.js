@@ -206,6 +206,7 @@ export default {
   'cal.overdue': 'Εκπρόθεσμη',
   'cal.loadErr': 'Το ημερολόγιο δεν φόρτωσε',
   'cal.addErr': 'Η εργασία δεν δημιουργήθηκε',
+  'cal.moveErr': '   —    ',
   'cal.kind.start': 'Έναρξη',
   'cal.kind.finish': 'Λήξη',
   'cal.kind.due': 'Προθεσμία',

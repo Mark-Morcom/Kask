@@ -100,10 +100,14 @@ export async function runChecks() {
       const calendar = await navigate('Calendar', '.cal')
       document.querySelectorAll('.cal-modes button')[1].click()
       await pause()
+      // Open a task in the current week first — the detail panel is a companion
+      // and survives calendar navigation; this avoids creating state that
+      // pollutes later checks.
+      click('.cal .ev')
+      await waitFor(() => document.querySelector('.panel'))
       document.querySelectorAll('.cal-nav button')[2].click()
       await pause()
       const heading = document.querySelector('.cal h1').textContent
-      click('.cal .ev')
       await saveDetail()
       assert(document.querySelector('.cal') === calendar, 'Calendar was remounted')
       assert(document.querySelector('.cal-modes .sel').textContent === 'Week', 'Calendar mode reset')
@@ -893,6 +897,58 @@ export async function runChecks() {
         assert([...doc.querySelectorAll('.legend span')].some(s2 => /focus/i.test(s2.textContent)), 'Legend lacks the focus entry')
       } finally { frame.remove() }
     })
+    await check('Calendar time-grid renders, positions and drags blocks', async () => {
+      await navigate('Calendar', '.cal')
+      const now = new Date()
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+      // Calendar memory may hold a cursor anywhere — return to today first.
+      ;[...document.querySelectorAll('.cal-nav button')].find(b => /today/i.test(b.textContent))?.click()
+      await pause()
+      // Create a timed event 10:00-11:00 through the real dialog.
+      click('.evt-add')
+      await waitFor(() => document.querySelector('input.ttl'))
+      const setVal = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }
+      setVal(document.querySelector('input.ttl'), 'Grid event')
+      const cb = [...document.querySelectorAll('input[type=checkbox]')].pop()
+      if (!cb.checked) cb.click()
+      await pause()
+      const times = [...document.querySelectorAll('input[type=time]')]
+      setVal(times[0], '10:00')
+      setVal(times[1], '11:00')
+      await pause()
+      ;[...document.querySelectorAll('button')].find(b => /save/i.test(b.textContent)).click()
+      // Switch to week mode and verify geometry: top = 10h*48px, height 1h*48px.
+      ;[...document.querySelectorAll('.cal-modes button')].find(b => /week/i.test(b.textContent)).click()
+      await waitFor(() => document.querySelector('.tg-col.today .tg-blk'))
+      const col = document.querySelector('.tg-col.today')
+      const blk = col.querySelector('.tg-blk')
+      assert(Math.round(parseFloat(blk.style.top)) === 480, 'Block not positioned at 10:00 (top=' + blk.style.top + ')')
+      assert(Math.round(parseFloat(blk.style.height)) === 48, 'Block height not one hour')
+      // Drag it down 96px = 2 hours with synthesized pointer events.
+      const rect = blk.getBoundingClientRect()
+      const x = rect.left + rect.width / 2, y = rect.top + 8
+      const pe = (type, cx, cy) => new PointerEvent(type, { bubbles: true, cancelable: true, clientX: cx, clientY: cy, button: 0, pointerId: 1 })
+      blk.dispatchEvent(pe('pointerdown', x, y))
+      await pause()
+      for (let i = 1; i <= 4; i++) { window.dispatchEvent(pe('pointermove', x, y + i * 24)); await pause() }
+      window.dispatchEvent(pe('pointerup', x, y + 96))
+      await waitFor(() => Math.round(parseFloat(document.querySelector('.tg-col.today .tg-blk')?.style.top ?? 0)) === 576)
+      // Timed tasks render as blocks too.
+      const svc = window.foundationMock.api
+      const t = window.foundationMock.tasks[0]
+      await svc.UpdateTask(t.id, t.title, '', today + ' 18:00', 1)
+      ;[...document.querySelectorAll('.cal-modes button')].find(b => /month/i.test(b.textContent)).click()
+      await pause()
+      ;[...document.querySelectorAll('.cal-modes button')].find(b => /week/i.test(b.textContent)).click()
+      await pause()
+      await waitFor(() => document.querySelectorAll('.tg-col.today .tg-blk').length >= 2)
+      const taskBlk = [...document.querySelectorAll('.tg-col.today .tg-blk')].find(b => !b.classList.contains('evt'))
+      assert(taskBlk, 'Timed task did not render as a block')
+      assert(Math.round(parseFloat(taskBlk.style.top)) === 864, 'Task block not at 18:00 (top=' + taskBlk.style.top + ')')
+      // The now-line exists on today's column and the all-day lane renders.
+      assert(document.querySelector('.tg-col.today .tg-now'), 'Now-line missing on today')
+      assert(document.querySelectorAll('.tg-adlane').length === 7, 'All-day lanes missing in week mode')
+    })
     await check('Board columns expose the active-work recording option', async () => {
       const frame = document.createElement('iframe')
       frame.src = '/?restore-check=1&sess=col-rec=1'
@@ -936,7 +992,8 @@ export async function runChecks() {
         { id: 902, environmentId: 'everything', title: 'Standup', notes: '', day: todayISO, endDay: null, startMin: null, endMin: null, recurrence: 'daily', until: null, createdAt: nowSec, updatedAt: nowSec },
       )
       await navigate('Calendar', '.cal')
-      // Editor memory may hold a cursor away from today — return first.
+      // Editor memory may hold any mode/cursor — be explicit about both.
+      document.querySelectorAll('.cal-modes button')[0].click()
       document.querySelectorAll('.cal-nav button')[1].click()
       await pause()
       // Create through the dialog.

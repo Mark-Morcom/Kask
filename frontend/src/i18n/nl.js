@@ -206,6 +206,7 @@ export default {
   'cal.overdue': 'Te laat',
   'cal.loadErr': 'Kon de kalender niet laden',
   'cal.addErr': 'Kon de taak niet aanmaken',
+  'cal.moveErr': 'Verplaatsen mislukt — er is niets gewijzigd',
   'cal.kind.start': 'Start',
   'cal.kind.finish': 'Einde',
   'cal.kind.due': 'Vervaldatum',

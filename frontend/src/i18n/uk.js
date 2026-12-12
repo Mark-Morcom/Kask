@@ -206,6 +206,7 @@ export default {
   'cal.overdue': 'Прострочене',
   'cal.loadErr': 'Календар не вдалося завантажити',
   'cal.addErr': 'Завдання не вдалося створити',
+  'cal.moveErr': '   —   ',
   'cal.kind.start': 'Початок',
   'cal.kind.finish': 'Кінець',
   'cal.kind.due': 'Термін',

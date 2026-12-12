@@ -206,6 +206,7 @@ export default {
   'cal.overdue': 'Lejárt',
   'cal.loadErr': 'A naptár nem tölthető be',
   'cal.addErr': 'A feladat nem hozható létre',
+  'cal.moveErr': 'Nem sikerült áthelyezni — semmi sem változott',
   'cal.kind.start': 'Kezdés',
   'cal.kind.finish': 'Befejezés',
   'cal.kind.due': 'Határidő',

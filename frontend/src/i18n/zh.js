@@ -206,6 +206,7 @@ export default {
   'cal.overdue': '已逾期',
   'cal.loadErr': '无法加载日历',
   'cal.addErr': '无法创建任务',
+  'cal.moveErr': ' — ',
   'cal.kind.start': '开始',
   'cal.kind.finish': '完成',
   'cal.kind.due': '截止',
