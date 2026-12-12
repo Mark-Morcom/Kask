@@ -14,6 +14,9 @@
   </description>
   <launchable type="desktop-id">com.guavatree.thoughtstudio.desktop</launchable>
   <releases>
+    <release version="0.26.1" date="2026-12-12">
+      <description><p>Fix experience switching: the selector displayed Workshop regardless of the active experience, which made switching to Workshop impossible. Remove the Focus experience option until its interface genuinely exists — it previously opened Workshop, which was indistinguishable and confusing.</p></description>
+    </release>
     <release version="0.26.0" date="2026-12-12">
       <description><p>ThoughtCompass becomes Thought Studio, with a new application identity. Existing data migrates automatically on first launch. The Studio experience is renamed Workshop in the interface. Search is available from every view; the calendar is a full time-grid with drag interaction; closing the window minimises to the system tray.</p></description>
     </release>

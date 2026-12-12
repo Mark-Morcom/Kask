@@ -1,7 +1,7 @@
 <script>
   // Small, consistent experience selector — identifies the current experience
   // and switches deliberately (a select requires an explicit change, no
-  // accidental activation). Focus/Guided/Studio are the approved names.
+  // accidental activation). Guided/Workshop exist today; Focus joins them when its interface is implemented.
   import { EXPERIENCES } from './experience-state.js'
   import { t as tr } from '../i18n/index.svelte.js'
 
@@ -12,7 +12,7 @@
   <span class="exp-label">{tr('exp.label')}</span>
   <select value={active} disabled={busy} aria-label={tr('exp.switch')}
     onchange={(e) => onSwitch(e.target.value)}>
-    {#each EXPERIENCES as id}
+    {#each EXPERIENCES.filter(id => id !== 'focus') as id}
       <option value={id} selected={id === active}>{tr('exp.' + id)}</option>
     {/each}
   </select>

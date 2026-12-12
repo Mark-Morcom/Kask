@@ -664,6 +664,12 @@ export async function runChecks() {
         switchIn(frame, 'guided')
         await waitFor(() => doc.querySelector('.guided .assistant'))
         assert(doc.querySelector('.guided .assistant .atext'), 'Assistant produced no guidance')
+        // The switcher must display the active experience — not a stale default.
+        // (Regression: a prop-name mismatch once pinned the display to 'studio',
+        // which also meant real users could never select Workshop — picking the
+        // already-displayed option fires no change event.)
+        const displayed = () => doc.querySelector('.exp-switch select')?.selectedOptions?.[0]?.value
+        assert(displayed() === 'guided', `Switcher displays ${displayed()} while Guided is active`)
         // Components are interactive, not read-only: open a task from Today.
         const row = await waitFor(() => doc.querySelector('.guided .card .task-link'))
         row.click()
@@ -681,6 +687,7 @@ export async function runChecks() {
         // Back to Studio: same tabs, same environment.
         switchIn(frame, 'studio')
         await waitFor(() => doc.querySelector('.app'))
+        assert(displayed() === 'studio', `Switcher displays ${displayed()} while Studio is active`)
         const editorsAfter = JSON.parse(mock.record.payload || '{}').editors?.length
         assert(editorsAfter === editorsBefore, `Editors changed across experience switch: before=${editorsBefore} after=${editorsAfter}`)
         assert(mock.activeEnvironment === envBefore, 'Workspace changed across experience switch')

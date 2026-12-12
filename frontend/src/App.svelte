@@ -94,6 +94,9 @@
   onMount(async () => {
     let id = 'studio'
     try { id = await TaskService.ActiveExperience() } catch { /* offline-safe default */ }
+    // 'focus' has no shell of its own — it always rendered Studio. Treat the
+    // stored value as what it already was rather than pretend otherwise.
+    if (id === 'focus') id = 'studio'
     await mountExperience(SHELLS[id] ? id : 'studio')
   })
 </script>

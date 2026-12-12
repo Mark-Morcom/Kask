@@ -239,7 +239,7 @@
         {editing ? tr('guided.editDone') : tr('guided.editLayout')}
       </button>
     {/if}
-    <ExperienceSwitcher {experience} busy={experienceBusy} onSwitch={onSwitchExperience} />
+    <ExperienceSwitcher active={experience} busy={experienceBusy} onSwitch={onSwitchExperience} />
   </header>
 
   <main class="gmain">

@@ -717,7 +717,7 @@
           onAllLists={() => TaskService.Lists('everything')}
           onTaskName={async (id) => await TaskService.Detail('everything', id)} />
       </div>
-      <ExperienceSwitcher {experience} busy={experienceBusy || environmentBusy || sessionBlocked} onSwitch={onSwitchExperience} />
+      <ExperienceSwitcher active={experience} busy={experienceBusy || environmentBusy || sessionBlocked} onSwitch={onSwitchExperience} />
       <span class="hdr-spacer"></span>
       <SearchBox bind:this={searchBox} onPick={(id) => openDetail(id)} />
       <span class="editor-label">{tr(view === 'list' ? 'nav.lists' : view === 'gantt' && timelineMode === 'activity' ? 'gantt.activity' : 'nav.' + (view === 'dashboard' ? 'lists' : view))}</span>
@@ -829,7 +829,7 @@
       <div class="settings">
         <h2>{tr('settings.comfort')}</h2>
         <div class="srow"><span>{tr('exp.current')}</span>
-          <ExperienceSwitcher {experience} busy={experienceBusy} onSwitch={onSwitchExperience} />
+          <ExperienceSwitcher active={experience} busy={experienceBusy} onSwitch={onSwitchExperience} />
         </div>
         <label class="srow">{tr('settings.language')}
           <select value={appSettings.language || 'default'}
