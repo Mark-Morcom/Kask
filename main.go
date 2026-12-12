@@ -58,11 +58,37 @@ func dataDir() (string, error) {
 	return filepath.Join(base, name), nil
 }
 
+
+func copyTree(src, dst string) error {
+	return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(src, path)
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(dst, rel)
+		if info.IsDir() {
+			return os.MkdirAll(target, 0o755)
+		}
+		if !info.Mode().IsRegular() {
+			return nil
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(target, data, info.Mode())
+	})
+}
+
 func main() {
 	dir, err := dataDir()
 	if err != nil {
 		log.Fatal(err)
 	}
+
 	database, err := db.Open(filepath.Join(dir, "tasks.db"))
 	if err != nil {
 		log.Fatalf("open database: %v", err)
@@ -73,7 +99,7 @@ func main() {
 	taskSvc := NewTaskService(svc)
 
 	app := application.New(application.Options{
-		Name:        "ThoughtCompass",
+		Name:        "Thought Studio",
 		Description: "Hierarchical task manager",
 		Services: []application.Service{
 			application.NewService(taskSvc),
@@ -88,7 +114,7 @@ func main() {
 		Linux: application.LinuxOptions{
 			// Must match the flatpak app-id so WebKit's sandboxed web
 			// process may own its a11y bus name.
-			ApplicationID: "com.guavatree.thoughtcompass",
+			ApplicationID: "com.guavatree.thoughtstudio",
 		},
 	})
 
@@ -96,7 +122,7 @@ func main() {
 	app.RegisterService(application.NewService(NewBackupService(database, app)))
 
 	win := app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:         "ThoughtCompass",
+		Title:         "Thought Studio",
 		Width:         1100,
 		Height:        720,
 		MinWidth:      640,
@@ -120,17 +146,17 @@ func main() {
 
 	tray := app.SystemTray.New()
 	menu := application.NewMenu()
-	menu.Add("Open ThoughtCompass").OnClick(func(*application.Context) {
+	menu.Add("Open Thought Studio").OnClick(func(*application.Context) {
 		win.Show().Focus()
 	})
 	menu.AddSeparator()
-	menu.Add("Quit ThoughtCompass").OnClick(func(*application.Context) {
+	menu.Add("Quit Thought Studio").OnClick(func(*application.Context) {
 		quitting.Store(true)
 		app.Quit()
 	})
 	tray.SetIcon(trayIcon)
 	tray.SetMenu(menu)
-	tray.SetTooltip("ThoughtCompass")
+	tray.SetTooltip("Thought Studio")
 	tray.AttachWindow(win)
 
 	if err := app.Run(); err != nil {

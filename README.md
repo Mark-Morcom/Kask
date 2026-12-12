@@ -1,10 +1,10 @@
-# ThoughtCompass
+# Thought Studio
 
 A lightweight, local-first, cross-platform desktop application that helps
 people whose cognitive abilities have been affected by neurological conditions
 or acquired brain injury manage everyday life with greater independence.
 
-ThoughtCompass provides external support for memory, planning, organisation, task
+Thought Studio provides external support for memory, planning, organisation, task
 initiation, attention, continuity and goal management — built on an
 **unlimited hierarchical task engine** inspired by Remember The Milk.
 
@@ -15,14 +15,14 @@ lives in a local SQLite database on your machine.
 > the cognitive-support experience is in active development — see
 > [docs/MISSION.md](docs/MISSION.md).
 
-## Why ThoughtCompass exists
+## Why Thought Studio exists
 
 For someone living with encephalitis, an acquired or traumatic brain injury,
 stroke, or another condition affecting memory, attention, executive function
 or processing speed, everyday task management can take real effort — and
 difficulty completing tasks is not a failure of motivation or discipline.
 
-ThoughtCompass acts as an external support for the cognitive work of daily life. It
+Thought Studio acts as an external support for the cognitive work of daily life. It
 remembers so you don't have to, helps you get started when the backlog is
 overwhelming, and adapts to days when your capacity is low rather than
 expecting you to adapt to it.
@@ -100,21 +100,21 @@ to the database before every migration and restore.
 
 ### Upgrading from the Kask Flatpak
 
-ThoughtCompass uses `com.guavatree.thoughtcompass`; the legacy Kask Flatpak used
+Thought Studio uses `com.guavatree.thoughtcompass`; the legacy Kask Flatpak used
 `com.guavatree.kask`. These are separate Flatpak applications, not an automatic
-in-place upgrade. ThoughtCompass does not automatically move the old sandbox.
+in-place upgrade. Thought Studio does not automatically move the old sandbox.
 
 1. In Kask, use the backup/export control to save a database backup to a folder
    you control outside the application sandbox. Keep the original installation.
-2. Close Kask, install ThoughtCompass, and launch it.
-3. If ThoughtCompass already contains work, export a separate backup first.
+2. Close Kask, install Thought Studio, and launch it.
+3. If Thought Studio already contains work, export a separate backup first.
    Restore replaces the current database; it does not merge two databases.
-4. Use ThoughtCompass's restore control to select the Kask backup.
+4. Use Thought Studio's restore control to select the Kask backup.
 5. Confirm your lists, tasks, settings and activity history before retiring Kask.
    Keep the exported backup even after successful verification.
 
 If you have already moved the legacy data directory, check your existing data
-in ThoughtCompass before restoring anything. Do not copy a live `tasks.db`
+in Thought Studio before restoring anything. Do not copy a live `tasks.db`
 alone: SQLite may have pending changes in its WAL file. If Kask cannot launch,
 retain its entire data directory and seek recovery help rather than deleting it.
 
@@ -181,7 +181,7 @@ Versioned milestones toward v1.0 — see
 [docs/ROADMAP.md](docs/ROADMAP.md) and
 [docs/VERSIONING.md](docs/VERSIONING.md).
 
-Cognitive support is the foundation of ThoughtCompass (see
+Cognitive support is the foundation of Thought Studio (see
 [docs/MISSION.md](docs/MISSION.md) and [docs/AUDIT.md](docs/AUDIT.md)).
 Implemented so far: cognitive home, capacity selector, focus picks, Focus
 Mode with persisted position, guided breakdown, quick capture, last-opened
@@ -189,7 +189,7 @@ continuity, adjustable text size, in-app break reminders.
 
 Still to come: native OS notifications (investigating Wails v3 support —
 platform limitations will be documented rather than claimed), further
-personalisation, and usability testing with the people ThoughtCompass is designed for.
+personalisation, and usability testing with the people Thought Studio is designed for.
 
 ## License
 

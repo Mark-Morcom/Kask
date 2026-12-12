@@ -346,7 +346,7 @@ export default {
   "exp.label": "Prostředí",
   "exp.focus": "Fokus",
   "exp.guided": "Vedené",
-  "exp.studio": "Studio",
+  "exp.studio": "Dílna",
   "exp.switch": "Přepnout prostředí",
   "exp.switching": "Přepínání…",
   "exp.switchError": "Prostředí nelze přepnout — vaše práce je beze změny.",

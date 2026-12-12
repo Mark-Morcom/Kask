@@ -1,7 +1,7 @@
 version: '3'
 
 vars:
-  APP_NAME: thoughtcompass
+  APP_NAME: thoughtstudio
   APP_VERSION:
     sh: cat VERSION
   BIN_DIR: bin
@@ -40,8 +40,29 @@ tasks:
     deps:
       - task: build
     cmds:
-      - flatpak-builder --force-clean --user --repo=build/flatpak/repo build/flatpak/build-dir build/flatpak/com.guavatree.thoughtcompass.yml
-      - flatpak build-bundle build/flatpak/repo bin/thoughtcompass-{{.APP_VERSION}}-x86_64.flatpak com.guavatree.thoughtcompass
+      - flatpak-builder --force-clean --user --repo=build/flatpak/repo build/flatpak/build-dir build/flatpak/com.guavatree.thoughtstudio.yml
+      - flatpak build-bundle build/flatpak/repo bin/thoughtstudio-{{.APP_VERSION}}-x86_64.flatpak com.guavatree.thoughtstudio
+
+  migrate:legacy-data:
+    summary: Copy pre-rename ThoughtCompass flatpak data into the Thought Studio store (host-side; sandboxed apps cannot see each other's data)
+    cmds:
+      - |
+        python3 - <<'EOF'
+        import sqlite3, os
+        base = os.path.expanduser('~/.var/app')
+        legacy = f'{base}/com.guavatree.thoughtcompass/data/taskmanager/tasks.db'
+        target = f'{base}/com.guavatree.thoughtstudio/data/taskmanager/tasks.db'
+        if not os.path.exists(legacy):
+            print('no legacy data — nothing to migrate')
+        elif os.path.exists(target):
+            print('thoughtstudio data already exists — leaving both untouched')
+        else:
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            src = sqlite3.connect(f'file:{legacy}?mode=ro', uri=True)
+            src.execute("VACUUM INTO ?", (target,))
+            src.close()
+            print('migrated legacy data (legacy copy left in place)')
+        EOF
 
   generate:bindings:
     cmds:
@@ -53,6 +74,6 @@ tasks:
       - task: generate:bindings
       - go test ./internal/...
       - cd frontend && pnpm build
-      - go build -o bin/thoughtcompass .
+      - go build -o bin/thoughtstudio .
       - task: package:flatpak
       - cmd: 'echo "Tagged: git tag v{{.APP_VERSION}} && git push --tags"'

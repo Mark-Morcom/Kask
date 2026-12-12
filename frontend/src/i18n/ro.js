@@ -346,7 +346,7 @@ export default {
   "exp.label": "Experiență",
   "exp.focus": "Focus",
   "exp.guided": "Ghidat",
-  "exp.studio": "Studio",
+  "exp.studio": "Atelier",
   "exp.switch": "Schimbă experiența",
   "exp.switching": "Se schimbă…",
   "exp.switchError": "Experiența nu a putut fi schimbată — munca ta este neschimbată.",

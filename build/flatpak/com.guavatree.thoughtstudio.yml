@@ -1,0 +1,26 @@
+app-id: com.guavatree.thoughtstudio
+runtime: org.gnome.Platform
+runtime-version: '49'
+sdk: org.gnome.Sdk
+command: thoughtstudio
+
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --device=dri
+  - --filesystem=home
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.kde.StatusNotifierWatcher
+
+modules:
+  - name: thoughtstudio
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 bin/thoughtstudio /app/bin/thoughtstudio
+      - install -Dm644 build/flatpak/com.guavatree.thoughtstudio.desktop /app/share/applications/com.guavatree.thoughtstudio.desktop
+      - install -Dm644 build/flatpak/com.guavatree.thoughtstudio.metainfo.xml /app/share/metainfo/com.guavatree.thoughtstudio.metainfo.xml
+      - install -Dm644 build/flatpak/icon512.png /app/share/icons/hicolor/512x512/apps/com.guavatree.thoughtstudio.png
+    sources:
+      - type: dir
+        path: ../..

@@ -346,7 +346,7 @@ export default {
   "exp.label": "Середовище",
   "exp.focus": "Фокус",
   "exp.guided": "Кероване",
-  "exp.studio": "Студія",
+  "exp.studio": "",
   "exp.switch": "Перемкнути середовище",
   "exp.switching": "Перемикання…",
   "exp.switchError": "Середовище не вдалося перемкнути — ваша робота не змінилася.",

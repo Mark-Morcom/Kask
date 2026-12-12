@@ -346,7 +346,7 @@ export default {
   "exp.label": "Εμπειρία",
   "exp.focus": "Εστίαση",
   "exp.guided": "Καθοδηγούμενη",
-  "exp.studio": "Στούντιο",
+  "exp.studio": " ",
   "exp.switch": "Εναλλαγή εμπειρίας",
   "exp.switching": "Εναλλαγή…",
   "exp.switchError": "Η εμπειρία δεν μπόρεσε να αλλάξει — η εργασία σας παραμένει αμετάβλητη.",

@@ -346,7 +346,7 @@ export default {
   "exp.label": "Środowisko pracy",
   "exp.focus": "Fokus",
   "exp.guided": "Prowadzone",
-  "exp.studio": "Studio",
+  "exp.studio": "Warsztat",
   "exp.switch": "Przełącz środowisko pracy",
   "exp.switching": "Przełączanie…",
   "exp.switchError": "Nie można przełączyć środowiska — Twoja praca jest niezmieniona.",

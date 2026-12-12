@@ -346,7 +346,7 @@ export default {
   "exp.label": "Deneyim",
   "exp.focus": "Odak",
   "exp.guided": "Rehberli",
-  "exp.studio": "Stüdyo",
+  "exp.studio": "Atölye",
   "exp.switch": "Deneyim değiştir",
   "exp.switching": "Değiştiriliyor…",
   "exp.switchError": "Deneyim değiştirilemedi — çalışmanız değişmedi.",

@@ -346,7 +346,7 @@ export default {
   "exp.label": "Élmény",
   "exp.focus": "Fókusz",
   "exp.guided": "Vezetett",
-  "exp.studio": "Stúdió",
+  "exp.studio": "Műhely",
   "exp.switch": "Élmény váltása",
   "exp.switching": "Váltás…",
   "exp.switchError": "Az élményt nem sikerült váltani — munkája változatlan.",

@@ -18,7 +18,7 @@ const server = await createServer({
         window.__confirmHook = () => true
         // Make it unmistakable that this is the automated check runner, not the app.
         const notice = document.createElement('div')
-        notice.textContent = 'TEST HARNESS — automated checks are driving this interface. Use the installed ThoughtCompass app instead.'
+        notice.textContent = 'TEST HARNESS — automated checks are driving this interface. Use the installed Thought Studio app instead.'
         notice.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:9999;background:#7a4a00;color:#fff;font:12px/1.6 monospace;padding:4px 12px;pointer-events:none'
         document.body.append(notice)
         window.__errors = []

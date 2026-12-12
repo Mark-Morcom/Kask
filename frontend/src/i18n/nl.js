@@ -346,7 +346,7 @@ export default {
   "exp.label": "Ervaring",
   "exp.focus": "Focus",
   "exp.guided": "Begeleid",
-  "exp.studio": "Studio",
+  "exp.studio": "Werkplaats",
   "exp.switch": "Ervaring wisselen",
   "exp.switching": "Wisselen…",
   "exp.switchError": "De ervaring kon niet worden gewisseld — je werk is ongewijzigd.",

@@ -346,7 +346,7 @@ export default {
   "exp.label": "التجربة",
   "exp.focus": "تركيز",
   "exp.guided": "موجَّه",
-  "exp.studio": "استوديو",
+  "exp.studio": " ",
   "exp.switch": "تبديل التجربة",
   "exp.switching": "جارٍ التبديل…",
   "exp.switchError": "تعذّر تبديل التجربة — عملك لم يتغير.",

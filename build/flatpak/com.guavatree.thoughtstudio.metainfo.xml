@@ -1,19 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>com.guavatree.thoughtcompass</id>
-  <name>ThoughtCompass</name>
+  <id>com.guavatree.thoughtstudio</id>
+  <name>Thought Studio</name>
   <summary>Local-first hierarchical task manager</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>Apache-2.0</project_license>
   <description>
     <p>
-      ThoughtCompass is a lightweight, single-user desktop task manager. Organise tasks
+      Thought Studio is a lightweight, single-user desktop task manager. Organise tasks
       into unlimited hierarchies, capture work quickly, and track completion —
       all stored locally in SQLite. No account, no cloud, fully offline.
     </p>
   </description>
-  <launchable type="desktop-id">com.guavatree.thoughtcompass.desktop</launchable>
+  <launchable type="desktop-id">com.guavatree.thoughtstudio.desktop</launchable>
   <releases>
+    <release version="0.26.0" date="2026-12-12">
+      <description><p>ThoughtCompass becomes Thought Studio, with a new application identity. Existing data migrates automatically on first launch. The Studio experience is renamed Workshop in the interface. Search is available from every view; the calendar is a full time-grid with drag interaction; closing the window minimises to the system tray.</p></description>
+    </release>
     <release version="0.25.2" date="2026-12-12">
       <description>
         <p>Closing the window now minimises ThoughtCompass to the system tray instead of quitting — it stays companion-ready in the background. Quit deliberately from the tray menu.</p>

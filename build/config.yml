@@ -6,8 +6,8 @@ version: '3'
 # This information is used to generate the build assets.
 info:
   companyName: "Guavatree Studios" # The name of the company
-  productName: "ThoughtCompass" # The name of the application
-  productIdentifier: "com.guavatree.thoughtcompass" # The unique product identifier
+  productName: "Thought Studio" # The name of the application
+  productIdentifier: "com.guavatree.thoughtstudio" # The unique product identifier
   description: "Local-first cognitive support and hierarchical task management" # The application description
   copyright: "(c) 2026, Guavatree Studios" # Copyright text
   comments: "Offline desktop cognitive support" # Comments

@@ -346,7 +346,7 @@ export default {
   "exp.label": "Opplevelse",
   "exp.focus": "Fokus",
   "exp.guided": "Veiledet",
-  "exp.studio": "Studio",
+  "exp.studio": "Verksted",
   "exp.switch": "Bytt opplevelse",
   "exp.switching": "Bytter…",
   "exp.switchError": "Opplevelsen kunne ikke byttes — arbeidet ditt er uendret.",

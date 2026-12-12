@@ -359,7 +359,7 @@ export default {
   "exp.label": "Erlebnis",
   "exp.focus": "Fokus",
   "exp.guided": "Geführt",
-  "exp.studio": "Studio",
+  "exp.studio": "Werkstatt",
   "exp.switch": "Erlebnis wechseln",
   "exp.switching": "Wechselt…",
   "exp.switchError": "Das Erlebnis konnte nicht gewechselt werden — deine Arbeit ist unverändert.",

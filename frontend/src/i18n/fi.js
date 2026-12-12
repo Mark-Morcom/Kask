@@ -346,7 +346,7 @@ export default {
   "exp.label": "Kokemus",
   "exp.focus": "Fokus",
   "exp.guided": "Ohjattu",
-  "exp.studio": "Studio",
+  "exp.studio": "Verstas",
   "exp.switch": "Vaihda kokemusta",
   "exp.switching": "Vaihdetaan…",
   "exp.switchError": "Kokemusta ei voitu vaihtaa — työsi on ennallaan.",

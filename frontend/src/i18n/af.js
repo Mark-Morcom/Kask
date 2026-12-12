@@ -359,7 +359,7 @@ export default {
   "exp.label": "Ervaring",
   "exp.focus": "Fokus",
   "exp.guided": "Geleid",
-  "exp.studio": "Ateljee",
+  "exp.studio": "Werkswinkel",
   "exp.switch": "Wissel ervaring",
   "exp.switching": "Wissel…",
   "exp.switchError": "Die ervaring kon nie gewissel word nie — jou werk is onveranderd.",

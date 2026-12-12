@@ -158,7 +158,7 @@
       if (appSettings.notify_native === '1') {
         try {
           await NotificationService.SendNotification({
-            id: 'thoughtcompass-break', title: 'ThoughtCompass', body: tr('prompt.break'),
+            id: 'thoughtcompass-break', title: 'Thought Studio', body: tr('prompt.break'),
           })
           return
         } catch { /* fall back to in-app toast */ }
@@ -708,7 +708,7 @@
       <button id="sidebar-toggle" aria-controls="context-sidebar" aria-expanded={sidebarVisible}
         aria-label={tr(sidebarVisible ? 'shell.hideSidebar' : 'shell.showSidebar')}
         title={tr(sidebarVisible ? 'shell.hideSidebar' : 'shell.showSidebar')} onclick={toggleSidebar}>☰</button>
-      <div class="workspace-name">ThoughtCompass <span aria-hidden="true">/</span>
+      <div class="workspace-name">Thought Studio <span aria-hidden="true">/</span>
         <EnvironmentControls {environments} activeId={environmentId} disabled={!sessionReady || environmentBusy || focusMode}
           onSwitch={switchEnvironment} onCreate={createEnvironment} onSaveAs={saveEnvironmentAs} onRename={renameEnvironment} onDelete={deleteEnvironment}
           onRefresh={async () => environments = await TaskService.Environments()} onHistory={TaskService.EnvironmentHistory} onRecover={recoverEnvironment}
@@ -926,7 +926,7 @@
               onchange={(e) => setPref('notify_native', e.target.checked ? '1' : '0')} />
           </label>
           <button class="mini-btn" onclick={async () => {
-            try { await NotificationService.SendNotification({ id: 'thoughtcompass-test', title: 'ThoughtCompass', body: tr('settings.breaks.testBody') }) }
+            try { await NotificationService.SendNotification({ id: 'thoughtcompass-test', title: 'Thought Studio', body: tr('settings.breaks.testBody') }) }
             catch { msg = tr('settings.breaks.nativeUnavailable') }
           }}>{tr('settings.breaks.test')}</button>
           <p class="hint">{tr('settings.breaks.hint')}</p>
@@ -942,7 +942,7 @@
         <p class="hint">{tr('settings.backupHint')}</p>
         <h2>{tr('settings.keys')}</h2>
         <p class="hint">{tr('settings.keysHint')}</p>
-        <p class="version">ThoughtCompass v{appVersion}</p>
+        <p class="version">Thought Studio v{appVersion}</p>
       </div>
     {/if}
     </EditorHost>

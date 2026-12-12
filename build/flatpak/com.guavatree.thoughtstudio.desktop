@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=ThoughtCompass
+Name=Thought Studio
 GenericName=Task Manager
 Comment=Local-first hierarchical task manager
-Exec=thoughtcompass
-Icon=com.guavatree.thoughtcompass
+Exec=thoughtstudio
+Icon=com.guavatree.thoughtstudio
 Categories=Utility;
 Terminal=false
 StartupNotify=true

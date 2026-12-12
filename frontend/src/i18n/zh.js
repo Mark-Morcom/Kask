@@ -346,7 +346,7 @@ export default {
   "exp.label": "体验",
   "exp.focus": "专注",
   "exp.guided": "引导",
-  "exp.studio": "工作室",
+  "exp.studio": "",
   "exp.switch": "切换体验",
   "exp.switching": "切换中…",
   "exp.switchError": "无法切换体验——你的工作未变。",

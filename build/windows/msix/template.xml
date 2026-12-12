@@ -10,11 +10,11 @@
     <Installer
         Path="thoughtcompass"
         Arguments=""
-        InstallLocation="C:\Program Files\My Company\ThoughtCompass">
+        InstallLocation="C:\Program Files\My Company\Thought Studio">
     </Installer>
     <PackageInformation
-        PackageName="ThoughtCompass"
-        PackageDisplayName="ThoughtCompass"
+        PackageName="Thought Studio"
+        PackageDisplayName="Thought Studio"
         PublisherName="CN=My Company"
         PublisherDisplayName="My Company"
         Version="0.1.0.0"
@@ -27,7 +27,7 @@
             <Application
                 Id="com.wails."
                 Description="My Product Description"
-                DisplayName="ThoughtCompass"
+                DisplayName="Thought Studio"
                 ExecutableName="thoughtcompass"
                 EntryPoint="Windows.FullTrustApplication">
                 
@@ -41,7 +41,7 @@
         </Dependencies>
         <Properties>
             <Framework>false</Framework>
-            <DisplayName>ThoughtCompass</DisplayName>
+            <DisplayName>Thought Studio</DisplayName>
             <PublisherDisplayName>My Company</PublisherDisplayName>
             <Description>My Product Description</Description>
             <Logo>Assets\AppIcon.png</Logo>

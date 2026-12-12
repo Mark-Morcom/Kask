@@ -346,7 +346,7 @@ export default {
   "exp.label": "Среда",
   "exp.focus": "Фокус",
   "exp.guided": "Водена",
-  "exp.studio": "Студио",
+  "exp.studio": " ",
   "exp.switch": "Смяна на средата",
   "exp.switching": "Смяна…",
   "exp.switchError": "Средата не можа да бъде сменена — работата ви е непроменена.",

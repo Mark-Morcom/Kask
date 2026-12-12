@@ -346,7 +346,7 @@ export default {
   "exp.label": "エクスペリエンス",
   "exp.focus": "フォーカス",
   "exp.guided": "ガイド",
-  "exp.studio": "スタジオ",
+  "exp.studio": " ",
   "exp.switch": "エクスペリエンスを切り替え",
   "exp.switching": "切り替え中…",
   "exp.switchError": "エクスペリエンスを切り替えられませんでした——作業は変更されていません。",

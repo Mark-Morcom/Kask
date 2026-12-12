@@ -346,7 +346,7 @@ export default {
   "exp.label": "Upplevelse",
   "exp.focus": "Fokus",
   "exp.guided": "Guidad",
-  "exp.studio": "Studio",
+  "exp.studio": "Verkstad",
   "exp.switch": "Byt upplevelse",
   "exp.switching": "Byter…",
   "exp.switchError": "Upplevelsen kunde inte bytas — ditt arbete är oförändrat.",
