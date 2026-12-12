@@ -423,6 +423,7 @@
   {:else if mode === 'week' || mode === 'day'}
     {@const days = mode === 'week' ? weekDays() : [cursor]}
     <div class="tg">
+      <div class="tg-scroll">
       <div class="tg-allday" style="grid-template-columns: 44px repeat({days.length}, 1fr)">
         <div class="tg-corner"></div>
         {#each days as day}
@@ -454,7 +455,6 @@
           </div>
         {/each}
       </div>
-      <div class="tg-scroll">
         <div class="tg-grid" style="grid-template-columns: 44px repeat({days.length}, 1fr)">
           <div class="tg-hours">
             {#each Array.from({ length: 24 }, (_, h) => h) as h}
@@ -588,7 +588,7 @@
 
   .ev.ad { font-size: 11px; padding: 1px 4px; }
   .tg { flex: 1; display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--card) 70%, transparent); }
-  .tg-allday { display: grid; gap: 0; border-bottom: 2px solid var(--line); max-height: 148px; overflow-y: auto; flex-shrink: 0; }
+  .tg-allday { display: grid; gap: 0; border-bottom: 2px solid var(--line); position: sticky; top: 0; z-index: 8; background: var(--panel); max-height: 140px; overflow-y: auto; }
   .tg-corner { border-right: 1px solid var(--line); }
   .tg-adlane { padding: 4px 5px 6px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .tg-adlane.today { background: color-mix(in srgb, var(--accent) 5%, transparent); }
